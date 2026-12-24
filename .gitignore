@@ -10,3 +10,6 @@ dist/
 .dev.vars*
 
 .DS_Store
+
+# raw history from scripts/backfill.mjs, local only
+.import/
