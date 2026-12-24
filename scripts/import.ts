@@ -2,7 +2,8 @@
 //   node scripts/import.ts            write the file and print the counts
 //   node scripts/import.ts --local    also load it into the local database
 // Optional decisions, made by hand: .import/hold.json and .import/allow.json, lists of
-// entry ids to keep out, and of unlisted posts to let in.
+// entry ids to keep out, and to let in: unlisted posts, and own replies whose first post
+// stays out, which then stand alone.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,7 +73,10 @@ const all = [
   ...fedi, ...bsky, ...neodb, ...lines<Block>('arena.jsonl').map(fromBlock).filter((e) => e !== null),
   ...parseStatuses(read('status.atom')), ...posts.values(), ...[...byDay].map(([day, l]) => dayOfMusic(day, l)),
 ];
-const shown = withThreads(all.filter((e) => !hold.has(e.id)), () => undefined);
+const open = all.filter((e) => !hold.has(e.id));
+const linked = new Set(withThreads(open, () => undefined).map((s) => s.entry.id));
+for (const e of open) if (allow.has(e.id) && !linked.has(e.id)) delete e.parent;
+const shown = withThreads(open, () => undefined);
 const bad = shown.filter(({ entry: e }) => !Number.isFinite(e.at) || !e.url.startsWith('https://'));
 if (bad.length) throw new Error(`bad entries: ${bad.map((b) => b.entry.id).join(', ')}`);
 
@@ -110,7 +114,7 @@ writeFileSync(join(DIR, 'import.sql'), sql.join('\n'));
 const count = <T>(list: T[], key: (x: T) => string) => Object.fromEntries(Map.groupBy(list, key).entries().map(([k, v]) => [k, v.length]));
 console.log('entries', shown.length, count(shown, (s) => s.entry.source));
 console.log('own replies', count(shown.filter((s) => s.thread), (s) => s.entry.source), 'threads', new Set(shown.flatMap((s) => s.thread ?? [])).size);
-console.log('replies left out, chain not own or not public', all.filter((e) => !hold.has(e.id)).length - shown.length);
+console.log('replies left out, chain not own or not public', open.length - shown.length);
 console.log('Bluesky copies left to the Fediverse', twins, '| held', hold.size, '| with media', shown.filter((s) => s.entry.media).length);
 console.log('first day', shown.map((s) => dayOf(s.entry.at)).sort()[0], '| statements', sql.length, '| listens', listens.length);
 
