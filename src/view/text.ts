@@ -1,3 +1,5 @@
+import { decode } from '../text.ts';
+
 export const esc = (s: string | number) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export const OUT = 'target="_blank" rel="noopener"';
@@ -6,7 +8,7 @@ export const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostnam
 
 type Emoji = Record<string, string> | undefined;
 const web = (url: string) => /^https?:\/\//.test(url);
-const emojis = (html: string, emoji: Emoji) =>
+export const emojis = (html: string, emoji: Emoji) =>
   !emoji ? html : html.replace(/:(\w+):/g, (all, name: string) =>
     emoji[name] ? `<img class="x-emoji" src="${esc(emoji[name])}" alt="${all}" title="${all}" loading="lazy">` : all);
 
@@ -36,6 +38,34 @@ export function plainHtml(text: string, emoji?: Emoji): string {
     s.split(/>!([\s\S]*?)!</).map((t, i) => (i % 2 ? `<span class="x-spoil" role="button" tabindex="0" aria-label="Spoiler. Press to show"><span>${inline(t)}</span></span>` : inline(t))).join('');
   // A spoiler may run over several paragraphs, so covers come first.
   return spoil(text).split('<br><br>').map((p) => `<p>${p}</p>`).join('');
+}
+
+const KEEP = new Map(Object.entries({
+  p: 'p', strong: 'strong', b: 'strong', em: 'em', i: 'em', u: 'u', del: 's', s: 's', sub: 'sub', sup: 'sup', code: 'code', pre: 'pre',
+  blockquote: 'blockquote', ul: 'ul', ol: 'ol', li: 'li', h1: 'h4', h2: 'h4', h3: 'h4', h4: 'h4', h5: 'h4', h6: 'h4',
+}));
+/** Formatted text from a source. Written anew from a short list of tags; no attribute gets through but a link's address. */
+export function richHtml(html: string, emoji?: Emoji): string {
+  const open: string[] = [];
+  let out = '';
+  for (const [piece] of html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').matchAll(/<\/?[a-z][^>]*>|[^<]+|</gi)) {
+    const m = /^<(\/?)([a-z][a-z0-9]*)\b([^>]*)>$/i.exec(piece);
+    if (!m) { out += open.includes('code') || open.includes('pre') ? esc(decode(piece)) : emojis(esc(decode(piece)), emoji); continue; }
+    const name = m[2]!.toLowerCase();
+    if (name === 'br' || name === 'hr') { out += `<${name}>`; continue; }
+    const tag = name === 'a' ? 'a' : KEEP.get(name);
+    if (!tag) continue;
+    if (!m[1]) {
+      const href = tag === 'a' ? decode(/\bhref\s*=\s*"([^"]*)"/i.exec(m[3]!)?.[1] ?? '') : '';
+      if (tag === 'a' && !web(href)) continue;
+      open.push(tag);
+      out += tag === 'a' ? `<a href="${esc(href)}" ${OUT}>` : tag === 'code' ? '<code class="lok-code">' : `<${tag}>`;
+    } else if (open.includes(tag)) {
+      // Closes what was left open inside, too
+      for (let t = open.pop(); ; t = open.pop()) { out += `</${t}>`; if (t === tag) break; }
+    }
+  }
+  return out + open.reverse().map((t) => `</${t}>`).join('');
 }
 
 /** The Markdown that the journal and the reviews use. Everything else stays text. */

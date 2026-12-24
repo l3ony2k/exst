@@ -7,6 +7,9 @@ export const decode = (s: string) =>
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
   });
 
+/** Whether HTML holds more than paragraphs, line breaks and links. */
+export const isRich = (html: string) => /<(strong|b|em|i|u|del|s|code|pre|blockquote|ul|ol|h[1-6]|hr|sub|sup)\b/i.test(html);
+
 /** HTML to plain text. Links become their full address; mentions and tags keep their text. */
 export function plain(html: string): string {
   const text = html

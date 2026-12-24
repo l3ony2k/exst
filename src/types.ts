@@ -23,6 +23,8 @@ export interface Entry {
   text?: string;
   /** How to read `text`. Plain text unless set. */
   format?: 'md';
+  /** The text with its formatting, as the source sent it. Only when it has any; `richHtml` makes it safe. */
+  html?: string;
   media?: Media[];
   card?: Card;
   /** Content warning. */

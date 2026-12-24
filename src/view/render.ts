@@ -1,7 +1,7 @@
 // How entries look, as HTML text. The Worker and the browser both use this.
 import { dayOf, timeOf } from '../days.ts';
 import type { Media, Row, Shown, SourceId } from '../types.ts';
-import { briefHtml, esc, hostOf, mdHtml, OUT, plainHtml, plural } from './text.ts';
+import { briefHtml, emojis, esc, hostOf, mdHtml, OUT, plainHtml, plural, richHtml } from './text.ts';
 
 export const SRC: Record<SourceId, { name: string; short: string; place: string; url: string }> = {
   fediverse: { name: 'Fediverse', short: 'Fedi', place: 'rex.cat/@lok', url: 'https://rex.cat/@lok' },
@@ -49,7 +49,7 @@ export function brief(x: Row): string {
 export const more = (x: Row) => (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
 function briefOne(x: Shown): string {
   if (x.gone) return '<span class="x-quiet">Deleted where it was posted</span>';
-  if (x.fold && !opened.has(x.id)) return `<span class="x-quiet">Folded: ${esc(x.fold)}</span>`;
+  if (x.fold && !opened.has(x.id)) return `<span class="x-quiet">Folded: ${emojis(esc(x.fold), x.emoji)}</span>`;
   if (x.music) {
     const { plays, top, tracks } = x.music;
     const own = tracks.reduce((n, t) => n + (t.artist === top ? t.plays : 0), 0);
@@ -89,7 +89,7 @@ function mediaHtml(list: Media[], url: string): string {
 }
 
 const foldHtml = (x: Shown) =>
-  `<div class="x-fold" data-fold="${esc(x.id)}"><p>${esc(x.fold!)}</p><button class="lok-btn" type="button" data-open="${esc(x.id)}">Open</button></div>`;
+  `<div class="x-fold" data-fold="${esc(x.id)}"><p>${emojis(esc(x.fold!), x.emoji)}</p><button class="lok-btn" type="button" data-open="${esc(x.id)}">Open</button></div>`;
 
 function bodyHtml(x: Shown): string {
   if (x.gone) return '<p class="x-quiet">This was deleted where it was posted. Only its moment is left.</p>';
@@ -102,7 +102,7 @@ function bodyHtml(x: Shown): string {
     };
     return `<ol class="x-tracks">${tracks.map(line).join('')}</ol>${rest > 0 ? `<p class="lok-muted">and ${rest} more</p>` : ''}`;
   }
-  const text = !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
+  const text = x.html ? richHtml(x.html, x.emoji) : !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
   if (x.work) {
     const w = x.work;
     const facts = `<span class="lok-meta"><span>${esc(w.kind === 'tv' ? 'TV' : w.kind)}</span><span>${verb(w)}</span>${w.rating ? `<span>${w.rating} / 10</span>` : ''}</span>`;

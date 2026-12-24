@@ -6,7 +6,7 @@ import { page, THEME } from '../src/page.ts';
 import { foldSql, save } from '../src/store.ts';
 import type { Row } from '../src/types.ts';
 import { brief, cover, full, opened } from '../src/view/render.ts';
-import { mdHtml, plainHtml } from '../src/view/text.ts';
+import { mdHtml, plainHtml, richHtml } from '../src/view/text.ts';
 import { testDb } from './d1.ts';
 
 const at = Date.UTC(2026, 0, 10);
@@ -70,4 +70,13 @@ test('a page comes with its newest months drawn, and nothing folded in its HTML'
 test('the policy allows the one script inside the page', () => {
   const hash = createHash('sha256').update(THEME).digest('base64');
   expect(readFileSync(join(import.meta.dirname, '../src/worker.ts'), 'utf8')).toContain(`'sha256-${hash}'`);
+});
+
+test('formatted posts keep their formatting, and only that', () => {
+  expect(richHtml('<p>a <b>b</b> :cat:</p><ul><li><code>x &lt; :cat:</code></li></ul>', { cat: 'https://e/c.png' })).toMatch(
+    /^<p>a <strong>b<\/strong> <img class="x-emoji" src="https:\/\/e\/c.png"[^>]*><\/p><ul><li><code class="lok-code">x &lt; :cat:<\/code><\/li><\/ul>$/);
+  expect(richHtml('<a class="u" href="https://a.example/?x=1&amp;y=2" onclick="x()">t</a>')).toBe('<a href="https://a.example/?x=1&amp;y=2" target="_blank" rel="noopener">t</a>');
+  expect(richHtml('<a href="javascript:x()">t</a><script>x()</script><img src=x onerror=x()><p style="x">y')).toBe('t<p>y</p>');
+  expect(richHtml('<ul><li><b>a</li></ul></div>')).toBe('<ul><li><strong>a</strong></li></ul>');
+  expect(richHtml('1 &lt;script&gt; 2 < 3')).toBe('1 &lt;script&gt; 2 &lt; 3');
 });

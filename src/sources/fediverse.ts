@@ -1,5 +1,5 @@
 import { getJson } from '../http.ts';
-import { plain } from '../text.ts';
+import { isRich, plain } from '../text.ts';
 import type { Entry, Media, Source } from '../types.ts';
 
 export interface Status {
@@ -38,6 +38,7 @@ export function fromStatus(s: Status, allow = ['public']): Entry | null {
     at: Date.parse(s.created_at),
     url: s.url,
     text: plain(s.content) || undefined,
+    html: isRich(s.content) ? s.content : undefined,
     media: media.length ? media : undefined,
     card: s.card && !media.length
       ? { url: s.card.url, title: s.card.title || undefined, text: s.card.description || undefined, image: s.card.image ?? undefined }

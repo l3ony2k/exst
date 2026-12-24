@@ -65,7 +65,8 @@ a:hover>.x-out{translate:1px -1px}
 .x-nocover{width:80px;height:115px;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner);box-sizing:border-box}
 .x-work .lok-meta{text-transform:none}.x-work .lok-meta>span:first-child::first-letter{text-transform:uppercase}
 .x-tracks small{color:var(--lok-muted)}
-/* Markdown */
+/* formatted text */
+.x-full pre{margin:0 0 .8em;padding:10px 12px;overflow:auto;white-space:pre-wrap;background:var(--lok-sunken);border:1px solid var(--lok-line-inner)}.x-full pre code{padding:0;border:0;background:none}
 .x-full h4{margin:1.2em 0 .4em;font-size:14px;line-height:1.5}.x-full h4:first-child{margin-top:0}
 .x-full :is(ul,ol:not(.x-tracks,.x-parts)){margin:0 0 .8em;padding-inline-start:1.4em}
 .x-full blockquote{margin:0 0 .8em;padding-inline-start:12px;border-inline-start:2px solid var(--lok-line-outer);color:var(--lok-muted)}
