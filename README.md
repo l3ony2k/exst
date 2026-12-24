@@ -11,7 +11,7 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 | `src/sync.ts` | which source is next, longer waits after failures |
 | `src/worker.ts` | `/api/overview`, `/api/month/2026-12`, the scheduled run |
 | `migrations/` | database tables |
-| `scripts/` | the one-time import of old entries |
+| `scripts/` | the one-time import of old entries, and `fold.ts` |
 
 ## Rules
 
@@ -19,6 +19,7 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 - Media is never stored, only its address.
 - An entry that is missing at its source twice in a row is emptied and keeps only its date.
 - Ids in the `held` table never come in.
+- Entries can be folded: they keep their place, and open on request. A content warning at the source folds by itself, and a choice in the `folds` table wins over it. A fold on a first post covers its thread.
 
 ## Work on it
 
@@ -29,4 +30,5 @@ npm run check                   # types and tests
 node scripts/backfill.mjs       # slow download into .import/, which is never committed
 node scripts/import.ts --local  # fill the local database
 npm run dev
+node scripts/fold.ts <id or url> --note "Spoilers"
 ```

@@ -3,7 +3,7 @@
 //   node scripts/import.ts --local    also load it into the local database
 // Optional decisions, made by hand: .import/hold.json and .import/allow.json, lists of
 // entry ids to keep out, and to let in: unlisted posts, and own replies whose first post
-// stays out, which then stand alone.
+// stays out, which then stand alone. .import/fold.json maps ids to the words on their fold.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +23,7 @@ const lines = <T>(name: string): T[] => read(name).split('\n').filter(Boolean).m
 const ids = (name: string) => new Set<string>(existsSync(join(DIR, name)) ? JSON.parse(read(name)) : []);
 const hold = ids('hold.json');
 const allow = ids('allow.json');
+const folds = Object.entries<string | null>(existsSync(join(DIR, 'fold.json')) ? JSON.parse(read('fold.json')) : {});
 
 // Fediverse. Posts a NeoDB mark sent there are left to NeoDB.
 const statuses = [...new Map(lines<Status>('fediverse.jsonl').map((s) => [s.id, s])).values()];
@@ -78,6 +79,8 @@ const linked = new Set(withThreads(open, () => undefined).map((s) => s.entry.id)
 for (const e of open) if (allow.has(e.id) && !linked.has(e.id)) delete e.parent;
 const shown = withThreads(open, () => undefined);
 const bad = shown.filter(({ entry: e }) => !Number.isFinite(e.at) || !e.url.startsWith('https://'));
+const strayFolds = folds.filter(([id]) => !shown.some((s) => s.entry.id === id));
+if (strayFolds.length) throw new Error(`folds without an entry: ${strayFolds.join(', ')}`);
 if (bad.length) throw new Error(`bad entries: ${bad.map((b) => b.entry.id).join(', ')}`);
 
 const q = (v: string | number | null) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replaceAll("'", "''")}'`);
@@ -105,6 +108,7 @@ function insert(table: string, columns: string, rows: (string | number | null)[]
 }
 const sql = [
   ...insert('held', 'id', [...hold].map((id) => [id])),
+  ...insert('folds', 'id, folded, note', folds.map(([id, note]) => [id, 1, note])),
   ...insert('entries', 'id, source, at, day, thread, body, updated',
     shown.map(({ entry: e, thread }) => [e.id, e.source, e.at, dayOf(e.at), thread, JSON.stringify(e), now])),
   ...insert('listens', 'at, track, artist, url', listens.map((l) => [l.at, l.track, l.artist, l.url])),
@@ -122,7 +126,7 @@ if (process.argv.includes('--local')) {
   const run = (...args: string[]) => execFileSync(join(import.meta.dirname, '../node_modules/.bin/cf'), ['d1', ...args, '--local', '--quiet'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
   const db = '00000000-0000-4000-8000-000000000000';
   run('migrations', 'apply', db);
-  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM held;');
+  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM held; DELETE FROM folds;');
   // Starting the CLI is the slow part, so send as many statements at once as a command line can hold.
   let batch: { sql: string }[] = [];
   let size = 0;

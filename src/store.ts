@@ -74,7 +74,18 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
       ).bind(now, source),
     );
   }
-  if (writes.length) await db.batch(writes);
+  if (writes.length) {
+    // A thread is shown whole in every month it touches, so all of those months are new now.
+    const roots = JSON.stringify([...new Set(visible.map((v) => v.thread ?? v.entry.id))]);
+    writes.push(
+      db.prepare(
+        `WITH roots AS (SELECT COALESCE(thread, id) AS id FROM entries WHERE source = ?1 AND updated = ?2
+                        AND (gone = 1 OR COALESCE(thread, id) IN (SELECT value FROM json_each(?3))))
+         UPDATE entries SET updated = ?2 WHERE updated <> ?2 AND (id IN (SELECT id FROM roots) OR thread IN (SELECT id FROM roots))`,
+      ).bind(source, now, roots),
+    );
+    await db.batch(writes);
+  }
   return changed;
 }
 
@@ -96,6 +107,21 @@ async function saveListens(db: D1Database, listens: Listen[]): Promise<Entry[]> 
       db.prepare('SELECT at, track, artist, url FROM listens WHERE at >= ? AND at < ?').bind(startOf(day), startOf(day) + DAY)),
   );
   return days.map((day, i) => dayOfMusic(day, rows[i]!.results));
+}
+
+/** Said on a fold that has no words of its own. */
+export const FOLD_NOTE = 'Folded by lok. Open to read.';
+
+/**
+ * Two statements: store the choice (null forgets it), then renew the months that show these entries.
+ * `quote` turns a value into SQL text, as scripts run through a command line.
+ */
+export function foldSql(ids: string[], choice: { folded: boolean; note?: string } | null, now: number, quote: (v: string | null) => string): string {
+  const list = ids.map(quote).join(', ');
+  const roots = `(SELECT COALESCE(thread, id) FROM entries WHERE id IN (${list}))`;
+  const rows = ids.map((id) => `(${quote(id)}, ${Number(choice?.folded)}, ${quote(choice?.note ?? null)})`).join(', ');
+  return `${choice ? `INSERT OR REPLACE INTO folds (id, folded, note) VALUES ${rows}` : `DELETE FROM folds WHERE id IN (${list})`};
+UPDATE entries SET updated = ${now} WHERE id IN ${roots} OR thread IN ${roots};`;
 }
 
 export interface Overview {
@@ -121,7 +147,13 @@ export async function overview(db: D1Database): Promise<Overview> {
   return out;
 }
 
-export type Shown = Partial<Entry> & Pick<Entry, 'id' | 'source' | 'at'> & { day: string; thread?: string; gone?: true };
+export type Shown = Partial<Omit<Entry, 'warning'>> & Pick<Entry, 'id' | 'source' | 'at'> & {
+  day: string;
+  thread?: string;
+  gone?: true;
+  /** Set when the entry is folded: the words to show until it is opened. On a first post it covers the thread. */
+  fold?: string;
+};
 
 /** The entries of a month, newest first, plus the rest of any thread that touches it. */
 export async function month(db: D1Database, name: string): Promise<Shown[]> {
@@ -129,17 +161,23 @@ export async function month(db: D1Database, name: string): Promise<Shown[]> {
     .prepare(
       `WITH here AS (SELECT id, thread FROM entries WHERE day >= ?1 || '-01' AND day <= ?1 || '-31'),
             roots AS (SELECT DISTINCT thread AS id FROM here WHERE thread IS NOT NULL)
-       SELECT day, thread, gone, body FROM entries
+       SELECT day, thread, gone, body, folded, note FROM entries LEFT JOIN folds USING (id)
        WHERE id IN (SELECT id FROM here) OR id IN (SELECT id FROM roots)
           OR thread IN (SELECT id FROM roots) OR thread IN (SELECT id FROM here)
        ORDER BY at DESC`,
     )
     .bind(name)
-    .all<{ day: string; thread: string | null; gone: number; body: string }>();
-  return results.map((r) => ({
-    ...(JSON.parse(r.body) as Entry),
-    day: r.day,
-    ...(r.thread && { thread: r.thread }),
-    ...(r.gone && { gone: true as const }),
-  }));
+    .all<{ day: string; thread: string | null; gone: number; body: string; folded: number | null; note: string | null }>();
+  return results.map((r) => {
+    const { warning, ...entry } = JSON.parse(r.body) as Entry;
+    // A choice made here wins over the content warning at the source.
+    const folded = !r.gone && (r.folded ?? (warning ? 1 : 0));
+    return {
+      ...entry,
+      day: r.day,
+      ...(r.thread && { thread: r.thread }),
+      ...(r.gone && { gone: true as const }),
+      ...(folded && { fold: r.note ?? warning ?? FOLD_NOTE }),
+    };
+  });
 }

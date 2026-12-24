@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { dayOf, month, overview, save } from '../src/store.ts';
+import { dayOf, FOLD_NOTE, foldSql, month, overview, save } from '../src/store.ts';
 import { syncNext, wait } from '../src/sync.ts';
 import type { Entry, Secrets, Source } from '../src/types.ts';
 import { testDb } from './d1.ts';
@@ -90,4 +90,37 @@ test('a source that fails waits longer and does not hold up the others', async (
   expect(await syncNext(db, secrets, 20 * 60_000, [bad, good])).toMatchObject({ source: 'blog' });
   expect(wait(10, 1)).toBe(20 * 60_000);
   expect(wait(10, 99)).toBe(12 * 3_600_000);
+});
+
+const quote = (v: string | null) => (v === null ? 'NULL' : `'${v.replaceAll("'", "''")}'`);
+const fold = async (ids: string[], choice: Parameters<typeof foldSql>[1], now: number) => {
+  for (const sql of foldSql(ids, choice, now, quote).split(';\n')) await db.prepare(sql).run();
+};
+const folds = async () => Object.fromEntries((await month(db, '2026-01')).map((e) => [e.id, e.fold]));
+
+test('folds: own words, usual words, the warning at the source, and staying open', async () => {
+  const pull = { entries: [entry(1), entry(2), entry(3, { warning: 'food' }), entry(4, { warning: 'film' }), entry(5)] };
+  await save(db, 'status', pull, 1);
+  await fold(['status:1'], { folded: true, note: "it's heavy" }, 2);
+  await fold(['status:2'], { folded: true }, 2);
+  await fold(['status:4'], { folded: false }, 2);
+  const want = { 'status:1': "it's heavy", 'status:2': FOLD_NOTE, 'status:3': 'food', 'status:4': undefined, 'status:5': undefined };
+  expect(await folds()).toEqual(want);
+  // An edit at the source does not undo a choice.
+  await save(db, 'status', { entries: [entry(1, { text: 'edited' })] }, 3);
+  expect(await folds()).toEqual(want);
+  await fold(['status:1', 'status:4'], null, 4);
+  expect(await folds()).toMatchObject({ 'status:1': undefined, 'status:4': 'film' });
+});
+
+test('every month that shows a thread is renewed when a part of it changes', async () => {
+  const late = entry(9, { at: Date.UTC(2026, 1, 3), parent: 'status:1' });
+  await save(db, 'status', { entries: [entry(1), late, entry(5, { at: Date.UTC(2026, 2, 3) })] }, 1);
+  const months = async () => (await overview(db)).months;
+  await fold(['status:1'], { folded: true }, 2);
+  expect(await months()).toEqual({ '2026-01': 2, '2026-02': 2, '2026-03': 1 });
+  await save(db, 'status', { entries: [{ ...late, text: 'edited' }] }, 3);
+  expect(await months()).toEqual({ '2026-01': 3, '2026-02': 3, '2026-03': 1 });
+  for (const now of [4, 5]) await save(db, 'status', { entries: [], present: ['status:9', 'status:5'], completeSince: at }, now);
+  expect(await months()).toEqual({ '2026-01': 5, '2026-02': 5, '2026-03': 1 });
 });
