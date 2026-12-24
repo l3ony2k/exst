@@ -1,0 +1,32 @@
+{
+ "name": "lok",
+ "version": "0.2.1",
+ "files": {
+  "fonts.css": "8366861728681d08",
+  "tokens.css": "044455cf0f3ab152",
+  "colors.css": "8d8f8f81b00851d5",
+  "components.css": "38c143f3f3706f8b",
+  "kit.js": "e1f0d1911fb2bbd0",
+  "more.css": "63db1ebec280fed5",
+  "code.css": "a35b497e69b3d6ad",
+  "scroll.js": "f641082a053c70ca",
+  "markdown.css": "b740d25c0e5151bc",
+  "desktop.css": "1df48b47a3475726",
+  "desktop.js": "b203e4f6af9fe8d9",
+  "fonts/IoskeleyMono-Italic.woff2": "8bc9f5f21f96f6b1",
+  "fonts/IoskeleyMono-Regular.woff2": "d4b8c42ab9943905",
+  "fonts/IoskeleyMono-SemiBold.woff2": "03a1a51d4e2262e5",
+  "fonts/LICENSE-IBM-Plex.txt": "7e6b2818edbd8f6a",
+  "fonts/LICENSE-Ioskeley-Mono.txt": "d90cef622171c6c5",
+  "fonts/PlexMono-Italic.woff2": "2024bf2b08027dcd",
+  "fonts/PlexMono-Regular.woff2": "ba204497f16b6d33",
+  "fonts/PlexMono-SemiBold.woff2": "6a825b4824c01cbb",
+  "fonts/PlexSans-Italic.woff2": "5eeffbe5e6de923c",
+  "fonts/PlexSans-Regular.woff2": "78efbe80177406a1",
+  "fonts/PlexSans-SemiBold.woff2": "0fe2655c3c88b0b4",
+  "fonts/PlexSansArabic-Regular.woff2": "74112e1b7bf2e2c5",
+  "fonts/PlexSansArabic-SemiBold.woff2": "869b2acd0a966060",
+  "fonts/PlexSansThai-Regular.woff2": "0350508969dad82f",
+  "fonts/PlexSansThai-SemiBold.woff2": "83f9d86c099e0006"
+ }
+}

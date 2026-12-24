@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ex.st tape</title>
+<meta name="description" content="exist, with the i missing. What lok leaves around the web, one day at a time.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!--theme-->
+<link rel="stylesheet" href="/src/client/app.css">
+<link rel="stylesheet" href="/src/client/tape.css">
+<script type="module" src="/src/client/tape.ts"></script>
+</head>
+<body>
+<!--top-->
+<main id="tape" tabindex="0" aria-label="Timeline"><div id="in"></div></main>
+<span class="lok-seg" id="zoom" role="radiogroup" aria-label="Scale"><label><input type="radio" name="z" value="48" checked><span>Days</span></label><label><input type="radio" name="z" value="14"><span>Months</span></label><label><input type="radio" name="z" value="4"><span>Years</span></label></span>
+<div id="map" aria-hidden="true"></div>
+<dialog class="lok-dialog" id="dlg" aria-labelledby="dt"><h2 class="lok-window-title"><span class="lok-cut" id="dt"></span><button class="lok-btn lok-btn-icon" data-close aria-label="Close"><svg class="lok-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></h2><div class="lok-dialog-body" id="db"></div><div class="foot"><div id="way"></div><span class="lok-join"><button class="lok-btn" type="button" id="older">Older</button><button class="lok-btn" type="button" id="newer">Newer</button></span></div></dialog>
+<!--bottom-->
+<!--data-->
+</body>
+</html>

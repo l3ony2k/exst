@@ -7,8 +7,9 @@
   },
   "scripts": {
     "dev": "cf dev",
-    "check": "tsc --noEmit && vitest run",
-    "build": "tsc --noEmit && cf build",
+    "types": "tsc --noEmit && tsc --noEmit -p tsconfig.client.json",
+    "check": "npm run types && vitest run",
+    "build": "npm run types && cf build",
     "deploy": "npm run check && cf deploy"
   },
   "devDependencies": {

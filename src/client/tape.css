@@ -1,0 +1,33 @@
+html,body{height:100%;overflow:hidden}
+#tape{position:fixed;inset:35px 0 91px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;overscroll-behavior:contain}
+#tape.drag{cursor:grabbing;user-select:none}
+#in{position:relative;height:100%}
+#axis{position:absolute;left:0;right:0;height:1px;background:var(--lok-line-outer)}
+.w{opacity:.28;position:absolute;background:var(--lok-text)}
+.t{position:absolute;top:0;height:100%;border-left:1px solid var(--lok-line-inner);padding:6px 0 0 6px;font-size:12px;line-height:16px;color:var(--lok-muted);white-space:nowrap;box-sizing:border-box;pointer-events:none}
+.t.week{border-color:transparent}.t.y{color:var(--lok-text);font-weight:600}
+.stem{position:absolute;width:1px;background:var(--lok-line-outer)}
+.c{position:absolute;display:grid;grid-template-columns:minmax(0,1fr) auto;width:210px;height:88px;padding:0;overflow:hidden;text-align:start;font:inherit;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card);z-index:1}
+.c:hover{background:var(--lok-row-hover);z-index:2}
+.c:focus-visible{outline:2px solid var(--lok-focus)}
+.c>span{padding:8px 10px;overflow:hidden}
+.c small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:3px;font-size:11px;line-height:14px;color:var(--lok-muted)}
+.c .b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:13px/19px var(--lok-sans)}
+.c>img{width:64px;height:86px;object-fit:cover;background:var(--lok-placeholder);border-left:1px solid var(--lok-line-inner)}
+.c.s-blog{border-width:2px}.c.s-blog b{font-size:14px}
+.p{position:absolute;width:15px;height:15px;margin:-7px;padding:0;border:0;background:none;display:grid;place-items:center;z-index:1}
+.p::before{content:"";width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-text)}
+.p:hover::before{background:var(--lok-text)}
+.p.gone::before{border-style:dashed}
+#map{position:fixed;left:0;right:0;bottom:35px;height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none;user-select:none}
+#map i{position:absolute;bottom:0;background:var(--lok-line-hover)}
+#map span{position:absolute;top:4px;padding-left:4px;font-size:11px;line-height:12px;color:var(--lok-muted);border-left:1px solid var(--lok-line-inner)}
+#map u{position:absolute;top:0;bottom:0;min-width:4px;border:1px solid var(--lok-text);background:color-mix(in srgb,var(--lok-text) 10%,transparent);box-sizing:border-box}
+#dlg{width:min(520px,calc(100vw - 32px))}
+/* one bar: the way out at the start, the steps at the end */
+.foot{display:flex;flex:none;align-items:center;height:var(--lok-bar-h);box-sizing:border-box;padding-inline-end:5px;border-top:1px solid var(--lok-line-inner);background:var(--lok-sunken)}
+#way{flex:1;min-width:0;align-self:stretch;margin-inline-end:5px}
+#way .x-bar{height:100%;justify-content:flex-start;gap:6px;border:0;background:none}#way .x-bar:hover{background:var(--lok-row-hover)}
+#way .x-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zoom{position:fixed;right:12px;bottom:101px;z-index:5}
+@media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}.c{width:180px}}

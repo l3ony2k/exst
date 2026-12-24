@@ -1,0 +1,85 @@
+html{scrollbar-width:none}
+/* what a row, a day and a year take, for months that are not drawn yet */
+:root{--row:34px;--day:14px;--year:96px}
+.month:empty{height:var(--size)}
+/* past the title, the bar takes over: name, month, how far back */
+.x-brand,.x-where{transition:opacity .15s,visibility .15s}.at-top :is(.x-brand,.x-where){opacity:0;visibility:hidden}
+.year{margin:0;position:relative;display:flex;align-items:baseline;gap:16px;padding:44px 0 20px 128px;font-size:24px;line-height:32px;font-weight:600}
+.year span{font-size:12px;font-weight:400;color:var(--lok-muted)}
+.year::before{content:"";position:absolute;top:0;bottom:0;left:115px;width:1px;background:var(--lok-line-outer)}
+.year::after{content:"";position:absolute;top:60px;left:104px;width:23px;height:1px;background:var(--lok-line-outer)}
+.wrap{max-width:46rem;margin:0 auto;padding:64px 28px 120px 0}
+.hero{padding:0 0 56px 128px}
+.hero h1{margin:0 0 20px;font-size:56px;line-height:1}
+.hero p{margin:0;max-width:34em;line-height:1.7}
+.month{content-visibility:auto;contain-intrinsic-size:auto var(--size)}
+.day{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:24px}
+/* the thread */
+.day::before,.gap::before{content:"";position:absolute;top:0;bottom:0;left:115px;width:1px;background:var(--lok-line-outer)}
+.day>time{position:sticky;top:44px;align-self:start;padding:7px 0;text-align:right;color:var(--lok-muted);font-size:12px;line-height:20px;white-space:nowrap}
+.day.first>time{color:var(--lok-text);font-weight:600}
+.recs{padding:0 0 14px}
+.rec{position:relative}
+.rec::before{content:"";position:absolute;left:-16px;top:13px;width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-line-outer);box-sizing:border-box;z-index:1}
+.inline .rec.open .row{position:sticky;top:35px;z-index:2;background:var(--lok-bg)}.inline .rec.open .row:hover{background:var(--lok-row-hover)}
+.rec.open::before,.rec:hover::before{background:var(--lok-text)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;width:100%;padding:6px 8px;text-align:start;font:inherit;line-height:22px;color:var(--lok-text);background:none;border:0}
+.row:hover{background:var(--lok-row-hover)}
+.row:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
+.row .b{display:flex;min-width:0}.row .b>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .x-more{flex:none}
+.row b{font-weight:600}
+.row .s{color:var(--lok-muted);font-size:12px}
+/* the source name is the way out; it lies over the row's own label */
+.go{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:2px;font-size:12px;line-height:22px;color:transparent;text-decoration:none}
+.go .x-out{margin-inline-start:-16px}
+.go:is(:hover,:focus-visible){color:var(--lok-link)}.go:focus-visible{outline:2px solid var(--lok-focus)}
+.rec:has(.go:is(:hover,:focus-visible)) .s{visibility:hidden}
+.rec:hover .go .x-out{color:var(--lok-muted)}.rec .go:hover .x-out{color:inherit}
+.rec:not(.open):has(.go:hover) .row{background:var(--lok-row-hover)}
+.inline .rec.open .go{display:none}
+.s-music .b{color:var(--lok-muted)}
+.s-blog .b{font-size:18px;line-height:28px}.s-blog .row .b>span:first-child{white-space:normal}.s-blog::before{top:16px;width:11px;height:11px;left:-18px;background:var(--lok-text)}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1)}
+.body>div{overflow:hidden;min-height:0}
+.inline .rec.open .body{grid-template-rows:1fr}
+.row .o{display:none;color:var(--lok-muted);font-size:12px}.inline .rec.open .b{display:none}.inline .rec.open .o{display:block}
+.body .lok-card{margin:2px 6px 18px 8px;padding:0}.in-place>div{padding:16px}
+.gap{position:relative;color:var(--lok-muted);font-size:12px;display:flex;align-items:center;padding-left:128px}
+.gap::before{width:0;background:none;border-left:1px dashed var(--lok-line-inner)}
+.end{padding:0 0 0 128px;color:var(--lok-muted)}
+/* deleted at the source: the dot stays, hollow */
+.rec.gone::before{border-style:dashed}.rec.gone .row .b{font-style:italic}
+/* wide windows: the thread stays still and records open beside it, on a leader line */
+.wide .wrap{position:relative;transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+.wide .rec.open .row{background:var(--lok-row-on)}
+.wide .rec.hot .row{background:var(--lok-control-on)}
+#side{position:absolute;top:0;left:0;width:0;height:0}.inline #side{display:none}
+#side>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#side>svg path{fill:none;stroke:var(--lok-line-outer);stroke-width:1}
+#side>svg path.hot{stroke:var(--lok-text);stroke-width:2}
+.side{position:absolute;top:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 110px);padding:0;animation:in .16s ease-out}
+.side.hot{border-color:var(--lok-text)}
+.side .lok-window-title{flex:none;margin:0}.side .lok-window-title small{font-size:12px;font-weight:400;color:var(--lok-muted);margin-inline-start:1em}
+.side .in{padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain}
+.side.out,#side>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
+@keyframes in{from{opacity:0}}
+#closeall{min-width:calc(9ch + 22px);justify-content:center}
+/* six years at the edge of the window */
+.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;user-select:none;z-index:5}
+.rail i{position:absolute;right:0;height:max(1px,calc(100%/var(--n) - 1px));background:var(--lok-line-inner)}
+.rail span{position:absolute;right:26px;font-size:11px;line-height:1;color:var(--lok-muted)}
+.rail u{position:absolute;right:0;width:26px;height:2px;margin-top:-1px;background:var(--lok-text)}
+.rail:hover i{background:var(--lok-line-hover)}
+.rail em{position:absolute;right:32px;margin-top:-11px;padding:0 6px;font-style:normal;font-size:12px;line-height:20px;white-space:nowrap;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu);opacity:0;pointer-events:none}
+.rail:hover em,.rail.drag em{opacity:1}
+@media(max-width:767px){
+ :root{--row:40px;--day:50px;--year:76px}
+ .wrap{padding:36px 14px 90px 0}.hero{padding:0 0 32px 8px}.hero h1{font-size:44px}
+ .day{display:block;padding-left:22px}.day::before,.gap::before{left:8px}
+ .day>time{display:block;position:static;text-align:start;padding:8px 8px 2px}
+ .year{padding:32px 0 12px 30px}.year::before{left:8px}.year::after{top:48px;left:3px;width:11px}
+ .inline .rec.open .row{top:43px}.rec::before{left:-17px;top:17px}.s-blog::before{left:-19px}.row{padding:9px 8px}
+ .row .s,.go{display:none}.gap,.end{padding-left:30px}
+ .rail{width:26px}.rail span{display:none}.rail i{max-width:14px}
+}
+@media(prefers-reduced-motion:reduce){.body{transition:none}.side{animation:none}.wide .wrap{transition:none}}

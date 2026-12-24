@@ -13,7 +13,8 @@ import { fromFeedItem, type FeedItem } from '../src/sources/bluesky.ts';
 import { fromStatus, type Status } from '../src/sources/fediverse.ts';
 import { dayOfMusic, fromListen, type RawListen } from '../src/sources/music.ts';
 import { fromMark, fromReview, type Mark, type Review } from '../src/sources/neodb.ts';
-import { dayOf, withThreads } from '../src/store.ts';
+import { dayOf } from '../src/days.ts';
+import { withThreads } from '../src/store.ts';
 import { decode, plain } from '../src/text.ts';
 import type { Entry, Listen } from '../src/types.ts';
 
@@ -126,7 +127,7 @@ if (process.argv.includes('--local')) {
   const run = (...args: string[]) => execFileSync(join(import.meta.dirname, '../node_modules/.bin/cf'), ['d1', ...args, '--local', '--quiet'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
   const db = '00000000-0000-4000-8000-000000000000';
   run('migrations', 'apply', db);
-  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM held; DELETE FROM folds;');
+  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
   // Starting the CLI is the slow part, so send as many statements at once as a command line can hold.
   let batch: { sql: string }[] = [];
   let size = 0;

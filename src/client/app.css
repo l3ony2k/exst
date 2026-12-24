@@ -1,0 +1,83 @@
+@import "./lok/fonts.css";
+@import "./lok/tokens.css";
+@import "./lok/components.css";
+@import "./lok/more.css";
+
+/* ex.st: the dot of the address is the dot of the missing i. Point at it and the i comes back. */
+.x-mark{display:inline-flex;font-family:var(--lok-mono);font-weight:600;line-height:1}
+.x-mark i{position:relative;width:.6em;height:1em}
+.x-mark i::before,.x-mark i::after{content:"";position:absolute;left:50%;width:.14em;margin-left:-.07em;background:currentColor;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.x-mark i::before{height:.14em;bottom:.12em}
+.x-mark i::after{height:.53em;bottom:.12em;transform:scaleY(0);transform-origin:bottom}
+:is(a,button,h1):hover>.x-mark i::before,.x-mark:hover i::before{transform:translateY(-.66em)}
+:is(a,button,h1):hover>.x-mark i::after,.x-mark:hover i::after{transform:none}
+.x-brand{color:var(--lok-text);font-size:16px;padding:4px 0}
+.lok-btn[aria-current]{color:var(--lok-text);background:var(--lok-control-on)}
+.x-where{display:flex;align-items:center;gap:1em;min-width:0;margin-inline-start:4px;white-space:nowrap;font-size:12px;color:var(--lok-muted)}
+.x-where b{color:var(--lok-text);font-size:14px;font-weight:400;min-width:8ch}
+.x-view,#src,#today{display:inline-flex;align-items:center;gap:6px}
+#src.is-set{background:var(--lok-control-on)}
+#today:disabled,.lok-bar [hidden]{display:none}
+.x-srcs{min-width:220px}
+.x-about{line-height:1.7}.x-about .x-big{margin:8px 0 20px;font-size:40px;line-height:1}
+.x-about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;margin:20px 0}
+.x-about dt{color:var(--lok-muted)}.x-about dd{margin:0;overflow-wrap:anywhere}
+.x-small{font-size:12px}
+.x-full{line-height:1.7;font-family:var(--lok-sans);overflow-wrap:anywhere}
+.x-full p{margin:0 0 .8em}.x-full>:last-child{margin-bottom:0}
+.x-full h3{margin:0 0 .5em;font-size:16px;line-height:1.4}
+.x-blog{font-size:16px}.x-blog h3{font-size:18px}
+.x-full .lok-meta{font-family:var(--lok-mono)}
+.x-img{display:block;width:100%;height:auto;margin:0 0 .8em;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner)}
+.x-work{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px}
+.x-work img{display:block;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner);box-sizing:border-box}
+.x-work p{margin:.5em 0 0}
+.x-status{display:flex;align-items:center;gap:12px;font-size:16px}.x-status span{font-size:24px;line-height:1}
+.x-tracks{list-style:none;margin:0 0 .5em;padding:0}
+.x-tracks li{border-bottom:1px solid var(--lok-line-inner)}
+.x-tracks a{display:flex;justify-content:space-between;gap:16px;margin:0 -6px;padding:4px 6px;color:inherit;text-decoration:none}
+.x-tracks a:hover{background:var(--lok-row-hover)}
+.x-title{color:inherit;text-decoration:none}.x-title:hover{color:var(--lok-link)}
+/* The way out: a status bar along the foot of a card, or a small link in a line of facts */
+.x-out{width:14px;height:14px;flex:none;transition:translate .15s}
+a:hover>.x-out{translate:1px -1px}
+.x-bar{display:flex;flex:none;align-items:center;justify-content:space-between;height:var(--lok-title-h);box-sizing:border-box;padding:0 10px 0 16px;border-top:1px solid var(--lok-line-inner);font-size:12px;color:var(--lok-muted);background:var(--lok-sunken);text-decoration:none}
+.x-bar:hover{color:var(--lok-text);background:var(--lok-row-hover)}
+.x-bar:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
+.x-go{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;color:var(--lok-muted);text-decoration:none}
+.x-go:hover{color:var(--lok-link)}
+/* a line of its own marks */
+.x-more{margin-inline:.75em .5em;font-size:12px;color:var(--lok-muted)}.x-later,.x-quiet{color:var(--lok-muted)}
+.x-emoji{width:1.3em;height:1.3em;margin:0;vertical-align:-.3em;object-fit:contain}
+/* words that wait: folds and spoilers */
+.x-fold{display:flex;align-items:center;gap:16px;justify-content:space-between}.x-fold p{margin:0;color:var(--lok-muted)}.x-fold .lok-btn{flex:none}
+.x-spoil{background:var(--lok-control-on);cursor:pointer}.x-spoil>span{visibility:hidden}.x-spoil.shown{background:none;cursor:auto;box-shadow:inset 0 -1px var(--lok-line-outer)}.x-spoil.shown>span{visibility:visible}
+.x-full:focus{outline:none}
+/* pictures, sounds and saved pages; the files stay where they were posted */
+.x-media{margin:0 0 .8em}.x-media a{display:block}.x-media :is(img,video){display:block;box-sizing:border-box;max-width:100%;height:auto;max-height:420px;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner)}
+.x-media audio{width:100%}
+.x-media.many{display:grid;grid-template-columns:1fr 1fr;gap:6px}.x-media.many img{width:100%!important;aspect-ratio:1!important;object-fit:cover}
+.x-full img.is-gone{visibility:hidden}.x-media a:has(.is-gone){background:var(--lok-placeholder);border:1px dashed var(--lok-line-inner)}
+.x-video{padding:32px;text-align:center;border:1px dashed var(--lok-line-inner)}
+.x-card{display:flex;margin:0 0 .8em;border:1px solid var(--lok-line-inner);color:inherit;text-decoration:none}.x-card:hover{background:var(--lok-row-hover)}
+.x-card img{flex:none;width:88px;height:66px;object-fit:cover;background:var(--lok-placeholder)}
+.x-card>span{min-width:0;padding:8px 12px;line-height:1.4}.x-card b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:400}.x-card small{color:var(--lok-muted)}
+.x-nocover{width:80px;height:115px;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner);box-sizing:border-box}
+.x-work .lok-meta{text-transform:none}.x-work .lok-meta>span:first-child::first-letter{text-transform:uppercase}
+.x-tracks small{color:var(--lok-muted)}
+/* Markdown */
+.x-full h4{margin:1.2em 0 .4em;font-size:14px;line-height:1.5}.x-full h4:first-child{margin-top:0}
+.x-full :is(ul,ol:not(.x-tracks,.x-parts)){margin:0 0 .8em;padding-inline-start:1.4em}
+.x-full blockquote{margin:0 0 .8em;padding-inline-start:12px;border-inline-start:2px solid var(--lok-line-outer);color:var(--lok-muted)}
+.x-full hr{margin:1.2em 0;border:0;border-top:1px solid var(--lok-line-inner)}
+/* a thread: the line again, small, inside one record */
+.x-parts{list-style:none;margin:0;padding:0}
+.x-parts>li{position:relative;padding:0 0 16px 20px}.x-parts>li:last-child{padding-bottom:0}
+.x-parts>li::before{content:"";position:absolute;left:3px;top:10px;bottom:-10px;width:1px;background:var(--lok-line-outer)}.x-parts>li:last-child::before{display:none}
+.x-parts>li::after{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;box-sizing:border-box;background:var(--lok-surface);border:1px solid var(--lok-line-outer)}
+.x-parts>li.here::after{background:var(--lok-text);border-color:var(--lok-text)}
+.x-parts time{display:block;font:12px/20px var(--lok-mono);color:var(--lok-muted)}.x-parts time a{color:inherit;text-decoration:none}.x-parts time a:hover{color:var(--lok-link)}
+.x-parts p:last-child{margin-bottom:0}
+.x-about dd small{display:inline-block;margin-inline-start:1em;color:var(--lok-muted)}
+@media(max-width:767px){.x-where span,.x-view span,#today span{display:none}.x-view,#today{width:32px;padding:0;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.x-mark i::before,.x-mark i::after{transition:none}}

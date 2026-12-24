@@ -9,13 +9,17 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 | `src/sources/` | one file per source: fetch it, turn it into entries. Listed in `index.ts` |
 | `src/store.ts` | saving, own threads, deletions, reading by month |
 | `src/sync.ts` | which source is next, longer waits after failures |
-| `src/worker.ts` | `/api/overview`, `/api/month/2026-12`, the scheduled run |
+| `src/worker.ts` | the pages, `/api/overview`, `/api/month/2026-12`, the scheduled run |
+| `src/page.ts` | fills `thread.html`, `grid.html` and `tape.html` with the overview and the newest rows |
+| `src/view/` | how things look, as HTML text; used by the Worker and the browser |
+| `src/client/` | what runs in the browser: one file and one stylesheet per view. `lok/` is a copy of lok-design-system |
 | `migrations/` | database tables |
 | `scripts/` | the one-time import of old entries, and `fold.ts` |
 
 ## Rules
 
 - Fediverse and Bluesky: public posts and own replies to them. Boosts and replies to others stay out.
+- One trace is one line: a thread takes one, and one more each time it goes on after a day's pause. The overview (SQL in `store.ts`) and `toRows` must count alike; a test compares them.
 - Media is never stored, only its address.
 - An entry that is missing at its source twice in a row is emptied and keeps only its date.
 - Ids in the `held` table never come in.

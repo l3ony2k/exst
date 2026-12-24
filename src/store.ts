@@ -1,10 +1,9 @@
 import { dayOfMusic } from './sources/music.ts';
-import type { Entry, Listen, Pull, SourceId } from './types.ts';
+import { DAY, dayOf, OFFSET, toNum } from './days.ts';
+import type { Entry, Listen, Overview, Pull, Row, Shown, SourceId } from './types.ts';
 
-const DAY = 86_400_000;
-/** Days are cut at midnight in UTC+8, all year: no summer time to think about. */
-const OFFSET = 8 * 3_600_000;
-export const dayOf = (at: number) => new Date(at + OFFSET).toISOString().slice(0, 10);
+/** An own reply that comes later than this gets a line of its own. */
+const PAUSE = DAY;
 const startOf = (day: string) => Date.parse(day) - OFFSET;
 
 /** The first deletion check only counts; the second one empties the entry. */
@@ -124,36 +123,47 @@ export function foldSql(ids: string[], choice: { folded: boolean; note?: string 
 UPDATE entries SET updated = ${now} WHERE id IN ${roots} OR thread IN ${roots};`;
 }
 
-export interface Overview {
-  /** Changes whenever anything on the site does. */
-  version: number;
-  /** Month to version: a month's address changes only when its content does. */
-  months: Record<string, number>;
-  /** Day to number of entries per source. */
-  days: Record<string, Partial<Record<SourceId, number>>>;
+/** The overview, counted again only after something changed. */
+export async function overview(db: D1Database): Promise<Overview> {
+  const [latest, kept, sources] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT MAX(updated) AS version FROM entries'),
+    db.prepare('SELECT version, body FROM summary'),
+    db.prepare('SELECT id, ok_at FROM sources WHERE ok_at IS NOT NULL'),
+  ]);
+  const checked = Object.fromEntries(sources!.results.map((r) => [r.id, r.ok_at])) as Overview['checked'];
+  const version = (latest!.results[0]?.version as number | null) ?? 0;
+  const row = kept!.results[0];
+  if (row && row.version === version) return { ...(JSON.parse(row.body as string) as Overview), checked };
+  const fresh = await count(db, version);
+  await db.prepare('INSERT OR REPLACE INTO summary (id, version, body) VALUES (1, ?, ?)').bind(version, JSON.stringify(fresh)).run();
+  return { ...fresh, checked };
 }
 
-export async function overview(db: D1Database): Promise<Overview> {
+async function count(db: D1Database, version: number): Promise<Overview> {
+  // One trace is one line on the site: a thread counts again only when it goes on after a pause.
   const { results } = await db
-    .prepare('SELECT day, source, COUNT(*) AS n, MAX(updated) AS updated FROM entries GROUP BY day, source ORDER BY day DESC')
-    .all<{ day: string; source: SourceId; n: number; updated: number }>();
-  const out: Overview = { version: 0, months: {}, days: {} };
-  for (const { day, source, n, updated } of results) {
-    const month = day.slice(0, 7);
-    out.version = Math.max(out.version, updated);
-    out.months[month] = Math.max(out.months[month] ?? 0, updated);
-    (out.days[day] ??= {})[source] = n;
+    .prepare(
+      `WITH all_parts AS (
+         SELECT day, source, updated, at - LAG(at) OVER (PARTITION BY COALESCE(thread, id) ORDER BY at, id) AS pause,
+                CASE WHEN source = 'music' THEN body -> 'music' ->> 'plays' END AS plays
+         FROM entries)
+       SELECT day, source, SUM(pause IS NULL OR pause > ${PAUSE}) AS n, MAX(plays) AS plays, MAX(updated) AS updated
+       FROM all_parts GROUP BY day, source ORDER BY day`,
+    )
+    .all<{ day: string; source: SourceId; n: number; plays: number | null; updated: number }>();
+  const start = results[0]?.day ?? dayOf(version);
+  const out: Overview = { version, start, months: {}, days: {}, checked: {} };
+  const last: Partial<Record<SourceId, number>> = {};
+  for (const r of results) {
+    const month = r.day.slice(0, 7);
+    out.months[month] = Math.max(out.months[month] ?? 0, r.updated);
+    if (!r.n) continue;
+    const at = toNum(r.day) - toNum(start);
+    (out.days[r.source] ??= []).push(at - (last[r.source] ?? 0), r.plays ?? r.n);
+    last[r.source] = at;
   }
   return out;
 }
-
-export type Shown = Partial<Omit<Entry, 'warning'>> & Pick<Entry, 'id' | 'source' | 'at'> & {
-  day: string;
-  thread?: string;
-  gone?: true;
-  /** Set when the entry is folded: the words to show until it is opened. On a first post it covers the thread. */
-  fold?: string;
-};
 
 /** The entries of a month, newest first, plus the rest of any thread that touches it. */
 export async function month(db: D1Database, name: string): Promise<Shown[]> {
@@ -171,13 +181,37 @@ export async function month(db: D1Database, name: string): Promise<Shown[]> {
   return results.map((r) => {
     const { warning, ...entry } = JSON.parse(r.body) as Entry;
     // A choice made here wins over the content warning at the source.
-    const folded = !r.gone && (r.folded ?? (warning ? 1 : 0));
+    const words = warning ?? (entry.sensitive && entry.media ? 'Sensitive picture' : undefined);
+    const folded = !r.gone && (r.folded ?? (words ? 1 : 0));
     return {
       ...entry,
       day: r.day,
       ...(r.thread && { thread: r.thread }),
       ...(r.gone && { gone: true as const }),
-      ...(folded && { fold: r.note ?? warning ?? FOLD_NOTE }),
+      ...(folded && { fold: r.note ?? words ?? FOLD_NOTE }),
     };
   });
+}
+
+/** The lines of a month, newest first. `entries` is what `month` returns. */
+export function toRows(entries: Shown[], name: string): Row[] {
+  const rows: Row[] = [];
+  for (const group of Map.groupBy(entries, (e) => e.thread ?? e.id).values()) {
+    const all = group.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+    const heads = all.flatMap((e, i) => (!i || e.at - all[i - 1]!.at > PAUSE ? [i] : []));
+    heads.forEach((from, k) => {
+      const head = all[from]!;
+      if (!head.day.startsWith(name)) return;
+      const more = k ? (heads[k + 1] ?? all.length) - from - 1 : all.length - 1;
+      const fold = all[0]!.fold ?? head.fold;
+      rows.push({
+        ...head,
+        ...(fold && { fold }),
+        ...(k && { later: true as const }),
+        ...(more && { more }),
+        ...(all.length > 1 && { parts: all }),
+      });
+    });
+  }
+  return rows.sort((a, b) => b.at - a.at);
 }

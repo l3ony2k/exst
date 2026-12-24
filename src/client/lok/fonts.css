@@ -1,0 +1,8 @@
+@font-face{font-family:"Ioskeley Mono";unicode-range:U+0-2FFF,U+A000-FEFF,U+FFFD;font-weight:400;font-style:normal;font-display:swap;src:url("fonts/IoskeleyMono-Regular.woff2") format("woff2")}
+@font-face{font-family:"Ioskeley Mono";unicode-range:U+0-2FFF,U+A000-FEFF,U+FFFD;font-weight:600 700;font-style:normal;font-display:swap;src:url("fonts/IoskeleyMono-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-style:normal;font-display:swap;src:local("IBM Plex Sans"),url("fonts/PlexSans-Regular.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600 700;font-style:normal;font-display:swap;src:local("IBM Plex Sans SemiBold"),url("fonts/PlexSans-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-style:italic;font-display:swap;src:local("IBM Plex Sans Italic"),url("fonts/PlexSans-Italic.woff2") format("woff2")}
+/* The mono files stop short of CJK: they carry a narrow U+3000, which would throw off full-width indents. */
+/* Arial at Plex Sans size, so text does not reflow when Plex arrives. Latin only, or it would take Chinese quotes' neighbours. */
+@font-face{font-family:"Plex Fallback";src:local("Arial"),local("ArialMT");size-adjust:101.57%;ascent-override:100.92%;descent-override:27.07%;line-gap-override:0%;unicode-range:U+0-24F,U+2000-206F}

@@ -1,0 +1,73 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, expect, test } from 'vitest';
+import { page, THEME } from '../src/page.ts';
+import { foldSql, save } from '../src/store.ts';
+import type { Row } from '../src/types.ts';
+import { brief, cover, full, opened } from '../src/view/render.ts';
+import { mdHtml, plainHtml } from '../src/view/text.ts';
+import { testDb } from './d1.ts';
+
+const at = Date.UTC(2026, 0, 10);
+const row = (over: Partial<Row>): Row => ({ id: 'fediverse:1', source: 'fediverse', at, day: '2026-01-10', url: 'https://rex.cat/1', ...over });
+afterEach(() => opened.clear());
+
+test('a folded row shows nothing of what it holds until it is opened', () => {
+  const secret = { text: 'SECRET', media: [{ type: 'image' as const, url: 'https://x/SECRET', thumb: 'https://x/SECRET' }] };
+  const x = row({ ...secret, fold: 'heavy', parts: [row({ ...secret, fold: 'heavy' }), row({ id: 'fediverse:2', text: 'SECRET' })] });
+  expect(brief(x) + full(x) + cover(x)).not.toContain('SECRET');
+  expect(brief(x)).toContain('Folded: heavy');
+  opened.add(x.id);
+  expect(full(x)).toContain('SECRET');
+});
+
+test('a fold further down a thread still asks after the thread is open', () => {
+  const x = row({ text: 'one', parts: [row({ text: 'one' }), row({ id: 'fediverse:2', text: 'SECRET', fold: 'film' })] });
+  expect(full(x)).not.toContain('SECRET');
+  opened.add('fediverse:2');
+  expect(full(x)).toContain('SECRET');
+});
+
+test('spoilers are left out of the line, and covered in the text', () => {
+  expect(brief(row({ text: 'good >!he dies!< end' }))).toBe('good [spoiler] end');
+  expect(plainHtml('a >!b!< c')).toMatch(/^<p>a <span class="x-spoil"[^>]*><span>b<\/span><\/span> c<\/p>$/);
+});
+
+test('text from elsewhere cannot add markup', () => {
+  const bad = '<img src=x onerror=alert(1)> [x](javascript:alert(1)) "q" https://a.example/"onmouseover=1';
+  for (const html of [plainHtml(bad), mdHtml(bad), brief(row({ text: bad })), full(row({ text: bad, title: bad, url: 'https://x/"><script>' }))]) {
+    expect(html).not.toMatch(/<img src=x|href="javascript|<script|"onmouseover/);
+  }
+});
+
+test('addresses become links without the marks that close the sentence', () => {
+  expect(plainHtml('看 https://a.example/b?x=1&y=2。好')).toContain('<a href="https://a.example/b?x=1&amp;y=2"');
+  expect(plainHtml('(https://a.example/b).')).toContain('href="https://a.example/b"');
+  expect(plainHtml('https://a.example/w_(x)')).toContain('href="https://a.example/w_(x)"');
+});
+
+test('the Markdown of the journal', () => {
+  expect(mdHtml('#### Q\n- a **b**\n- c\n\n> q\n\n---\none\ntwo _e_ `x*y*`')).toBe(
+    '<h4>Q</h4><ul><li>a <strong>b</strong></li><li>c</li></ul><blockquote><p>q</p></blockquote><hr><p>one<br>two <em>e</em> <code class="lok-code">x*y*</code></p>');
+  expect(mdHtml('[a](https://x.example) *** 警告 ***')).toContain('*** 警告 ***');
+});
+
+test('a page comes with its newest months drawn, and nothing folded in its HTML', async () => {
+  const db = testDb();
+  await save(db, 'status', { entries: [1, 2].map((n) => ({ id: `status:${n}`, source: 'status' as const, at: at + n * 1000, url: 'https://x/', text: `<t${n}>`, face: 'x' })) }, 1);
+  const quote = (v: string | null) => (v === null ? 'NULL' : `'${v}'`);
+  for (const sql of foldSql(['status:2'], { folded: true, note: 'heavy' }, 2, quote).split(';\n')) await db.prepare(sql).run();
+  const html = await page(db, 'thread', '<!--theme--><!--top--><!--hero--><!--line--><!--bottom--><!--data-->', at + 86_400_000);
+  const [seen] = html.split('id="data"');
+  expect(seen).toContain('&lt;t1&gt;');
+  expect(seen).not.toContain('t2');
+  expect(seen).toContain('Folded: heavy');
+  expect(seen).toContain('The last trace was yesterday, on Status. 2 traces since 2026.');
+  expect(html).not.toMatch(/<t1>|<!--/);
+});
+
+test('the policy allows the one script inside the page', () => {
+  const hash = createHash('sha256').update(THEME).digest('base64');
+  expect(readFileSync(join(import.meta.dirname, '../src/worker.ts'), 'utf8')).toContain(`'sha256-${hash}'`);
+});

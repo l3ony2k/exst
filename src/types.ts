@@ -61,3 +61,36 @@ export interface Source {
   every: number;
   pull(secrets: Secrets): Promise<Pull>;
 }
+
+/** An entry as the site gets it. */
+export type Shown = Partial<Omit<Entry, 'warning'>> & Pick<Entry, 'id' | 'source' | 'at'> & {
+  day: string;
+  thread?: string;
+  /** Deleted at the source: only its moment is left. */
+  gone?: true;
+  /** Set when the entry is folded: the words to show until it is opened. On a first post it covers the thread. */
+  fold?: string;
+};
+
+/** One line on the site: an entry, or a part of a thread. */
+export type Row = Shown & {
+  /** The thread went on after a pause, and this line is that part. */
+  later?: true;
+  /** Posts that follow in the same line. */
+  more?: number;
+  /** The whole thread, oldest first. */
+  parts?: Shown[];
+};
+
+export interface Overview {
+  /** Changes whenever anything on the site does. */
+  version: number;
+  /** The first day with a trace. */
+  start: string;
+  /** Month to version: a month's address changes only when its content does. */
+  months: Record<string, number>;
+  /** Pairs: days since the one before (the first since `start`), and lines on that day. For music, plays. */
+  days: Partial<Record<SourceId, number[]>>;
+  /** When each source was last read. */
+  checked: Partial<Record<SourceId, number>>;
+}

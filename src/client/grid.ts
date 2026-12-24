@@ -1,0 +1,109 @@
+import { parts, timeOf, toDay, toNum } from '../days.ts';
+import type { Row, SourceId } from '../types.ts';
+import { full, goLink, KEYS, SRC } from '../view/render.ts';
+import { esc, plural } from '../view/text.ts';
+import { all, have, isPicked, load, picked, START, TODAY } from './data.ts';
+import { $, calm, clamp, setWhere, shell } from './shell.ts';
+
+const CELL = 20; // one day
+const strip = $('strip');
+const pane = $('pane');
+const now = $('now');
+const heads = $('heads');
+const LAST = TODAY - START;
+let at = -1; // days back from today
+let hit: SourceId | '' = '';
+let timer = 0;
+
+const shown = (s: SourceId) => !picked.size || picked.has(s);
+const on = (d: number) => KEYS.filter((s) => shown(s) && all.get(s)!.has(d));
+
+function draw() {
+  let h = '';
+  for (let back = 0; back <= LAST;) {
+    const p = parts(TODAY - back);
+    const n = Math.min(p.day, LAST - back + 1);
+    let k = '';
+    for (let i = 0; i < n; i++) {
+      const d = TODAY - back - i;
+      for (const s of on(d)) {
+        const count = all.get(s)!.get(d)!;
+        const v = s === 'music' ? Math.min(1, count / 40) : count > 1 ? 1 : 0.5;
+        const size = s === 'blog' ? 16 : 6 + Math.round(v * 4) * 2;
+        k += `<button class="k" tabindex="-1" data-d="${d}" data-s="${s}" aria-label="${SRC[s].name}, ${toDay(d)}" style="top:${i * CELL}px;left:calc(var(--lab) + var(--lane)*${KEYS.indexOf(s)});--z:${size}px${s === 'music' ? `;--o:${(0.3 + 0.6 * v).toFixed(2)}` : ''}"></button>`;
+      }
+    }
+    const year = !back || p.m === 11;
+    h += `<div class="mo" style="height:${n * CELL}px"><span${year ? ' class="y"' : ''}>${p.mon}${year ? ` ${p.y}` : ''}</span>${k}</div>`;
+    back += n;
+  }
+  strip.innerHTML = h;
+  at = -1;
+  read();
+}
+function read() {
+  const back = clamp(Math.round(scrollY / CELL), 0, LAST);
+  if (back === at) return;
+  at = back;
+  const d = TODAY - back;
+  setWhere(d);
+  const p = parts(d);
+  now.firstElementChild!.textContent = `${p.mon} ${p.day}`;
+  const here = new Set(on(d));
+  [...heads.children].forEach((e, i) => e.classList.toggle('on', here.has(KEYS[i]!)));
+  clearTimeout(timer);
+  timer = setTimeout(show, 50);
+}
+const keyOf = (d: number) => toDay(d).slice(0, 7);
+async function show() {
+  const d = TODAY - at;
+  const key = keyOf(d);
+  const some = on(d).length > 0;
+  if (some && !have(key)) {
+    // A short wait goes unseen; a longer one says so
+    const slow = setTimeout(() => { if (TODAY - at === d) put(d, null, 'One moment.'); }, 200);
+    try { await load(key); } catch { if (TODAY - at === d) put(d, null, 'This day could not be loaded. Scroll to try again.'); return; } finally { clearTimeout(slow); }
+    if (TODAY - at !== d) return;
+  }
+  put(d, some ? have(key)!.filter((x) => toNum(x.day) === d && isPicked(x)) : [], 'Nothing was left on this day.');
+  // The months around are likely next
+  for (const near of [d - 31, d + 31]) if (near >= START && near <= TODAY && on(near).length) load(keyOf(near)).catch(() => {});
+}
+function put(d: number, rows: Row[] | null, empty: string) {
+  const item = (x: Row) => `<section class="it${x.source === hit ? ' hit' : ''}" data-row="${esc(x.id)}"><span class="lok-meta"><span>${SRC[x.source].name}</span><span>${timeOf(x.at)}</span>${goLink(x, 'x-go')}</span>${full(x)}</section>`;
+  pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="n">${rows?.length ? plural(rows.length, 'trace') : ''}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
+  pane.scrollTop = 0;
+  const h = pane.querySelector<HTMLElement>('.hit');
+  if (h) pane.scrollTop = h.offsetTop - 60;
+  if (rows) hit = '';
+}
+const goBack = (back: number) =>
+  scrollTo({ top: back * CELL, behavior: Math.abs(back - at) < 60 && !calm.matches ? 'smooth' : 'auto' });
+strip.onclick = (e) => {
+  const k = (e.target as Element).closest<HTMLElement>('.k');
+  if (!k) return;
+  hit = k.dataset.s as SourceId;
+  const back = TODAY - Number(k.dataset.d);
+  if (back === at) void show();
+  else goBack(back);
+};
+addEventListener('keydown', (e) => {
+  const s = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!s || (e.target as Element).closest('input,#pane,.lok-menu,dialog')) return;
+  e.preventDefault();
+  let back = at + s;
+  while (back > 0 && back < LAST && !on(TODAY - back).length) back += s;
+  scrollTo(0, clamp(back, 0, LAST) * CELL);
+});
+addEventListener('scroll', () => requestAnimationFrame(read), { passive: true });
+function fit() {
+  const left = `${strip.getBoundingClientRect().left}px`;
+  heads.style.left = left;
+  now.style.left = left;
+  heads.innerHTML = KEYS.map((k) => `<span>${innerWidth <= 1000 || k === 'fediverse' || k === 'bluesky' ? SRC[k].short : SRC[k].name}</span>`).join('');
+  at = -1;
+  read();
+}
+addEventListener('resize', fit);
+shell({ draw, day: () => TODAY - Math.max(0, at), go(d) { scrollTo(0, (TODAY - d) * CELL); read(); } });
+fit();

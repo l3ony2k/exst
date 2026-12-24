@@ -23,7 +23,7 @@ export function fromBlock(b: Block): Entry | null {
     id: `arena:${channel ? 'channel-' : ''}${b.id}`,
     source: 'arena',
     at: Date.parse(b.connection.connected_at),
-    url: channel ? `https://www.are.na/${b.owner?.slug}/${b.slug}` : `https://www.are.na/block/${b.id}`,
+    url: channel ? `https://www.are.na/${b.owner?.slug}/${b.slug}` : `https://journal.lok.computer/entry/${b.id}`,
     title: b.title || undefined,
     text: b.content?.markdown || b.description?.markdown || undefined,
     format: 'md',

@@ -1,0 +1,139 @@
+import './lok/kit.js';
+import { parts, toDay, toNum } from '../days.ts';
+import type { SourceId } from '../types.ts';
+import { full, KEYS, opened, SRC } from '../view/render.ts';
+import { plural } from '../view/text.ts';
+import { list, picked, rowOf, START, TODAY } from './data.ts';
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+export const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+
+interface View {
+  /** Draws everything again, for the chosen sources. */
+  draw(): void;
+  /** The day in view. */
+  day(): number;
+  /** Goes to a day, or to the nearest older one that has something. */
+  go(d: number): void;
+}
+
+let perMonth = new Map<string, number>();
+
+export function shell(view: View) {
+  // #2026-12-18/blog,neodb
+  const [day = '', sources = ''] = location.hash.slice(1).split('/');
+  for (const s of sources.split(',')) if (s in SRC) picked.add(s as SourceId);
+  const menu = $('srcs');
+  const sync = () => {
+    if (picked.size === KEYS.length) picked.clear();
+    menu.querySelectorAll<HTMLElement>('[data-k]').forEach((b) =>
+      b.setAttribute('aria-checked', String(b.dataset.k ? picked.has(b.dataset.k as SourceId) : !picked.size)));
+    const names = KEYS.filter((k) => picked.has(k)).map((k) => SRC[k].name);
+    $('src').firstElementChild!.textContent = !names.length ? 'All sources' : names.length < 3 ? names.join(', ') : `${names.length} sources`;
+    $('src').classList.toggle('is-set', names.length > 0);
+    perMonth = new Map(list().map((b) => [b.key, b.n]));
+  };
+  menu.addEventListener('change', (e) => {
+    const k = (e.target as HTMLElement).dataset.k as SourceId | '' | undefined;
+    if (k === undefined) return;
+    if (!k) picked.clear();
+    else if (!picked.delete(k)) picked.add(k);
+    const d = view.day();
+    sync();
+    view.draw();
+    view.go(d);
+  });
+  $('today').onclick = () => view.go(TODAY);
+  document.querySelector<HTMLElement>('.x-brand')!.onclick = (e) => { e.preventDefault(); view.go(TODAY); };
+  // Changing the view keeps the day and the sources
+  document.querySelectorAll<HTMLAnchorElement>('.x-view').forEach((a) => {
+    const keep = () => { a.hash = `${view.day() === TODAY ? '' : toDay(view.day())}${picked.size ? '/' + [...picked] : ''}`; };
+    a.addEventListener('pointerdown', keep);
+    a.addEventListener('click', keep);
+  });
+  theme();
+  // When each source was last read
+  document.querySelector('[data-dialog="about"]')!.addEventListener('click', () => {
+    document.querySelectorAll<HTMLElement>('[data-checked]').forEach((e) => {
+      const min = Math.max(0, Math.round((Date.now() - Number(e.dataset.checked)) / 60_000));
+      e.textContent = `read ${min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 2880 ? `${plural(Math.round(min / 60), 'hour')} ago` : `${Math.round(min / 1440)} days ago`}`;
+    });
+  });
+  sync();
+  view.draw();
+  const d = /^\d{4}-\d\d-\d\d$/.test(day) ? toNum(day) : NaN;
+  if (d < TODAY) view.go(Math.max(START, d));
+  if (location.hash) history.replaceState(null, '', location.pathname);
+}
+
+function theme() {
+  const root = document.documentElement;
+  const dark = matchMedia('(prefers-color-scheme:dark)');
+  const system = () => (dark.matches ? 'dark' : 'light');
+  const now = () => root.dataset.theme ?? system();
+  const label = () => {
+    const text = `${now() === 'dark' ? 'Light' : 'Dark'} mode`;
+    $('theme').setAttribute('aria-label', text);
+    $('theme').dataset.tip = text;
+  };
+  // Back to the system's own side means following the system again
+  $('theme').onclick = () => {
+    const next = now() === 'dark' ? 'light' : 'dark';
+    const follow = next === system();
+    if (follow) delete root.dataset.theme;
+    else root.dataset.theme = next;
+    try {
+      if (follow) localStorage.removeItem('lok-theme');
+      else localStorage.setItem('lok-theme', next);
+    } catch { /* storage may be off */ }
+    label();
+  };
+  dark.addEventListener('change', label);
+  label();
+}
+
+/** Views call this while they move. */
+export function setWhere(d: number, top = d >= TODAY) {
+  const p = parts(d);
+  const ago = TODAY - d;
+  const w = document.querySelector('.x-where')!.children;
+  w[0]!.textContent = `${p.mon} ${p.y}`;
+  w[1]!.textContent = plural(perMonth.get(toDay(d).slice(0, 7)) ?? 0, 'trace');
+  w[2]!.textContent = ago > 364 ? `${(ago / 365.25).toFixed(1)} years ago` : ago ? `${plural(ago, 'day')} ago` : 'today';
+  document.body.classList.toggle('at-top', top);
+  $<HTMLButtonElement>('today').disabled = top;
+}
+
+// Folds and spoilers
+document.addEventListener('click', (e) => {
+  const t = e.target as Element;
+  t.closest('.x-spoil')?.classList.add('shown');
+  const id = t.closest<HTMLElement>('[data-open]')?.dataset.open;
+  if (!id) return;
+  const box = t.closest('.x-full')!;
+  const row = rowOf(box.closest<HTMLElement>('[data-row]')!.dataset.row!)!;
+  const holder = box.parentElement!;
+  opened.add(id);
+  box.outerHTML = full(row);
+  // Focus was on the button that is gone now
+  const next = holder.querySelector<HTMLElement>('.x-full')!;
+  next.tabIndex = -1;
+  next.focus({ preventScroll: true });
+});
+document.addEventListener('keydown', (e) => {
+  const t = e.target as Element;
+  if ((e.key === 'Enter' || e.key === ' ') && t.matches('.x-spoil:not(.shown)')) { e.preventDefault(); t.classList.add('shown'); }
+});
+// A picture that is gone at its source leaves an empty frame, a video a way to its post
+document.addEventListener('error', (e) => {
+  const t = e.target as HTMLElement;
+  if (t instanceof HTMLImageElement) {
+    if (t.matches('.x-emoji')) t.replaceWith(t.alt);
+    else t.classList.add('is-gone');
+  } else if (t instanceof HTMLVideoElement && t.error) {
+    const a = document.createElement('a');
+    Object.assign(a, { className: 'x-video', href: t.dataset.post, target: '_blank', rel: 'noopener', textContent: 'Watch where it was posted' });
+    t.replaceWith(a);
+  }
+}, true);

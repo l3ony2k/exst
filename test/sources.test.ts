@@ -53,7 +53,7 @@ test('NeoDB: private marks stay out, each shelf is its own trace', () => {
 
 test('Are.na: a saved link keeps its own address on the card', () => {
   const block: Block = { id: 5, type: 'Link', title: 'T', source: { url: 'https://s.example' }, connection: { connected_at: '2026-01-02T03:04:05Z' } };
-  expect(fromBlock(block)).toMatchObject({ url: 'https://www.are.na/block/5', card: { url: 'https://s.example' } });
+  expect(fromBlock(block)).toMatchObject({ url: 'https://journal.lok.computer/entry/5', card: { url: 'https://s.example' } });
   expect(fromBlock({ ...block, visibility: 'private' })).toBeNull();
 });
 

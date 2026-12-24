@@ -1,0 +1,139 @@
+// How entries look, as HTML text. The Worker and the browser both use this.
+import { dayOf, timeOf } from '../days.ts';
+import type { Media, Row, Shown, SourceId } from '../types.ts';
+import { briefHtml, esc, hostOf, mdHtml, OUT, plainHtml, plural } from './text.ts';
+
+export const SRC: Record<SourceId, { name: string; short: string; place: string; url: string }> = {
+  fediverse: { name: 'Fediverse', short: 'Fedi', place: 'rex.cat/@lok', url: 'https://rex.cat/@lok' },
+  bluesky: { name: 'Bluesky', short: 'Bsky', place: 'lok.computer', url: 'https://bsky.app/profile/lok.computer' },
+  neodb: { name: 'NeoDB', short: 'Neo', place: 'neodb.social/users/lok', url: 'https://neodb.social/users/lok' },
+  arena: { name: 'Are.na', short: 'Are', place: 'journal.lok.computer', url: 'https://journal.lok.computer' },
+  music: { name: 'Music', short: 'Music', place: 'listenbrainz.org/user/lok', url: 'https://listenbrainz.org/user/lok/' },
+  status: { name: 'Status', short: 'Stat', place: 'status.cafe/users/lok', url: 'https://status.cafe/users/lok' },
+  blog: { name: 'Blog', short: 'Blog', place: 'l3on.site', url: 'https://l3on.site' },
+};
+export const KEYS = Object.keys(SRC) as SourceId[];
+
+export const icon = (d: string) => `<svg class="lok-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+export const ARROW = '<svg class="lok-icon x-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>';
+export const CROSS = icon('M4 4l8 8M12 4l-8 8');
+
+/** Folded entries the reader has opened, until the page is closed. */
+export const opened = new Set<string>();
+
+const VERBS: Record<string, [string, string, string]> = {
+  book: ['Wants to read', 'Reading', 'Read'],
+  music: ['Wants to hear', 'Listening to', 'Heard'],
+  podcast: ['Wants to hear', 'Listening to', 'Heard'],
+  game: ['Wants to play', 'Playing', 'Played'],
+};
+function verb(w: NonNullable<Shown['work']>): string {
+  const [want, doing, done] = VERBS[w.kind] ?? ['Wants to watch', 'Watching', 'Watched'];
+  return { want, doing, done, dropped: 'Dropped', review: 'Reviewed' }[w.act];
+}
+const pictures = (media: Media[]) => {
+  const n = media.filter((m) => m.type === 'image').length;
+  return n ? plural(n, 'picture') : media[0]!.type === 'audio' ? 'A sound' : 'A video';
+};
+
+export const when = (x: Shown) => `${dayOf(x.at)} ${timeOf(x.at)}`;
+/** A page saved in the journal is a way to that page; everything else leads to where it was posted. */
+const titleUrl = (x: Shown) => x.card?.url ?? x.url!;
+
+/** One line that stands for a row. */
+export function brief(x: Row): string {
+  const later = x.later ? '<span class="x-later" aria-label="Later, in a thread:">↳</span> ' : '';
+  return later + briefOne(x);
+}
+/** How many posts follow in the same line. */
+export const more = (x: Row) => (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
+function briefOne(x: Shown): string {
+  if (x.gone) return '<span class="x-quiet">Deleted where it was posted</span>';
+  if (x.fold && !opened.has(x.id)) return `<span class="x-quiet">Folded: ${esc(x.fold)}</span>`;
+  if (x.music) {
+    const { plays, top, tracks } = x.music;
+    const own = tracks.reduce((n, t) => n + (t.artist === top ? t.plays : 0), 0);
+    const by = own === plays ? ` by ${top}` : own * 2 >= plays ? `, mostly ${top}` : `, ${top} and others`;
+    return plural(plays, 'song') + esc(by);
+  }
+  if (x.work) return `${verb(x.work)} <b>${esc(x.title!)}</b>`;
+  if (x.face) return `${esc(x.face)} ${briefHtml(x.text!)}`;
+  if (x.title) return `<b>${esc(x.title)}</b>`;
+  if (x.text) return briefHtml(x.text, x.emoji);
+  if (x.media) return `<span class="x-quiet">${pictures(x.media)}</span>`;
+  return esc(x.card?.title ?? hostOf(x.url!));
+}
+
+/** The picture that can stand for a row. */
+export const cover = (x: Row) =>
+  x.gone || (x.fold && !opened.has(x.id)) ? undefined : (x.work?.cover ?? x.media?.find((m) => m.type === 'image')?.thumb ?? x.card?.image);
+
+/** The most room a picture takes, in px. */
+const TALL = 420;
+
+function mediaHtml(list: Media[], url: string): string {
+  const one = (m: Media) => {
+    // The room is known before the picture is here, so nothing jumps when it arrives
+    const size = m.w && m.h ? ` width="${m.w}" height="${m.h}" style="width:min(100%,${Math.min(m.w, Math.round((TALL * m.w) / m.h))}px);aspect-ratio:${m.w}/${m.h}"` : '';
+    const alt = esc(m.alt ?? '');
+    if (m.type === 'audio') return `<audio controls preload="none" src="${esc(m.url)}"></audio>`;
+    if (m.type === 'image') {
+      return `<a href="${esc(m.url)}" ${OUT}${m.alt ? '' : ' aria-label="Open the picture"'}><img src="${esc(m.thumb ?? m.url)}"${size} alt="${alt}" loading="lazy" decoding="async"></a>`;
+    }
+    const loop = m.type === 'gif' ? ' loop muted' : '';
+    // Chrome only plays a stream from elsewhere when it is asked for this way
+    const stream = m.url.endsWith('.m3u8') ? ' crossorigin="anonymous"' : '';
+    return `<video controls playsinline preload="none"${loop}${stream} data-post="${esc(url)}" src="${esc(m.url)}"${m.thumb ? ` poster="${esc(m.thumb)}"` : ''}${size}${alt ? ` aria-label="${alt}"` : ''}></video>`;
+  };
+  return `<div class="x-media${list.length > 1 ? ' many' : ''}">${list.map(one).join('')}</div>`;
+}
+
+const foldHtml = (x: Shown) =>
+  `<div class="x-fold" data-fold="${esc(x.id)}"><p>${esc(x.fold!)}</p><button class="lok-btn" type="button" data-open="${esc(x.id)}">Open</button></div>`;
+
+function bodyHtml(x: Shown): string {
+  if (x.gone) return '<p class="x-quiet">This was deleted where it was posted. Only its moment is left.</p>';
+  if (x.music) {
+    const { plays, tracks } = x.music;
+    const rest = plays - tracks.reduce((n, t) => n + t.plays, 0);
+    const line = (t: (typeof tracks)[number]) => {
+      const inner = `<span>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</span><span class="lok-muted">${esc(t.artist)}</span>`;
+      return `<li><a href="${esc(t.url ?? x.url!)}" ${OUT}>${inner}</a></li>`;
+    };
+    return `<ol class="x-tracks">${tracks.map(line).join('')}</ol>${rest > 0 ? `<p class="lok-muted">and ${rest} more</p>` : ''}`;
+  }
+  const text = !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
+  if (x.work) {
+    const w = x.work;
+    const facts = `<span class="lok-meta"><span>${esc(w.kind === 'tv' ? 'TV' : w.kind)}</span><span>${verb(w)}</span>${w.rating ? `<span>${w.rating} / 10</span>` : ''}</span>`;
+    const pic = w.cover ? `<img src="${esc(w.cover)}" width="80" height="115" alt="" loading="lazy">` : '<span class="x-nocover"></span>';
+    return `<div class="x-work">${pic}<div><b><a class="x-title" href="${esc(x.url!)}" ${OUT}>${esc(x.title!)}</a></b>${facts}${text}</div></div>`;
+  }
+  if (x.face) return `<p class="x-status"><span>${esc(x.face)}</span>${esc(x.text!)}</p>`;
+  let h = x.title ? `<h3><a class="x-title" href="${esc(titleUrl(x))}" ${OUT}>${esc(x.title)}</a></h3>` : '';
+  h += text;
+  if (x.media) h += mediaHtml(x.media, x.url!);
+  if (x.card) {
+    const c = x.card;
+    const title = c.title && c.title !== x.title ? `<b>${esc(c.title)}</b>` : '';
+    h += `<a class="x-card" href="${esc(c.url)}" ${OUT}>${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ''}<span>${title}<small>${esc(hostOf(c.url))}</small></span></a>`;
+  }
+  return h;
+}
+
+/** Everything a row holds. A folded row only holds its words and a button. */
+export function full(x: Row): string {
+  const cls = `x-full x-${x.source}`;
+  if (x.fold && !opened.has(x.id)) return `<div class="${cls}">${foldHtml(x)}</div>`;
+  if (!x.parts) return `<div class="${cls}">${bodyHtml(x)}</div>`;
+  const part = (p: Shown) => {
+    const time = p.gone ? when(p) : `<a href="${esc(p.url!)}" ${OUT}>${when(p)}</a>`;
+    // Opening the thread opens its first post; a warning further down still asks.
+    const covered = p.fold && p.id !== x.id && p !== x.parts![0] && !opened.has(p.id);
+    return `<li${p.id === x.id && x.later ? ' class="here"' : ''}><time>${time}</time>${covered ? foldHtml(p) : bodyHtml(p)}</li>`;
+  };
+  return `<ol class="${cls} x-parts">${x.parts.map(part).join('')}</ol>`;
+}
+
+export const goLink = (x: Shown, cls: string) =>
+  x.gone ? '' : `<a class="${cls}" href="${esc(x.url!)}" ${OUT} aria-label="Open on ${esc(hostOf(x.url!))}"><span>${esc(hostOf(x.url!))}</span>${ARROW}</a>`;

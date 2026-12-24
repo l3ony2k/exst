@@ -1,0 +1,124 @@
+/* Tokens. Every colour is written once as light-dark(light, dark); color-scheme picks the side.
+   The other colour sets (colors.css) restate only the colour block. */
+:root{color-scheme:light dark}
+:root,[data-color=default]{
+  /* Colour: surfaces */
+  --lok-bg:light-dark(#f0f0f0,#111);
+  --lok-bar:light-dark(#f0f0f0,#1a1a1a);
+  --lok-surface:light-dark(#fff,#1e1e1e);
+  --lok-raised:light-dark(#fff,#242424);          /* menus, tooltips: floats over a card */
+  --lok-sunken:light-dark(#fafafa,#191919);       /* meta areas, striped rows */
+  --lok-placeholder:light-dark(#eee,#2a2a2a);     /* image still loading */
+  /* Colour: the dot grid has its own tokens, apart from the borders */
+  --lok-dot-soft:light-dark(#cacaca,#333);
+  --lok-dot-strong:light-dark(#333,#555);
+  --lok-dot:var(--lok-dot-soft);
+  /* Colour: text */
+  --lok-text:light-dark(#333,#f0f0f0);
+  --lok-text-2:light-dark(#4d4d4d,#c2c2c2);       /* quieter body copy */
+  --lok-muted:light-dark(#666,#999);              /* meta, captions, placeholders */
+  --lok-link:light-dark(#0070c1,#66b3ff);
+  --lok-visited:light-dark(#9f19ff,#d190ff);
+  /* Colour: lines. Outer frames an object, inner divides it. Dark uses one grey for both. */
+  --lok-line-outer:light-dark(#333,#555);
+  --lok-line-inner:light-dark(#c4c4c4,#555);
+  --lok-line-hover:light-dark(#8f8f8f,#777);
+  /* Colour: controls */
+  --lok-control:light-dark(#ddd,#333);
+  --lok-control-hover:light-dark(#ccc,#444);
+  --lok-control-on:light-dark(#bdbdbd,#525252);   /* pressed, open */
+  --lok-row-hover:light-dark(#e8e8e8,#2a2a2a);
+  --lok-row-on:light-dark(#ddd,#383838);
+  --lok-focus:light-dark(#000,#fff);
+  /* Colour: status. -mark is for borders, dots and icons; the plain one is safe for text. */
+  --lok-ok:light-dark(#117f0c,#5fd457);
+  --lok-ok-mark:light-dark(#17ac10,#5fd457);
+  --lok-danger:light-dark(#b91f1f,#ff7066);
+  --lok-warn:light-dark(#835c00,#d7ba7d);
+  --lok-info:var(--lok-link);
+  --lok-note:light-dark(#8a3fbf,#c9a2f0);
+  --lok-mark:light-dark(#fff3a3,#5c5200);         /* highlighter */
+  /* Colour: overlays */
+  --lok-scrim:light-dark(rgb(51 51 51/.24),rgb(0 0 0/.5));
+  --lok-shade-1:light-dark(rgb(0 0 0/.2),rgb(0 0 0/.4));
+  --lok-shade-2:light-dark(rgb(0 0 0/.25),rgb(0 0 0/.55));
+  --lok-shade-3:light-dark(rgb(0 0 0/.3),rgb(0 0 0/.6));
+}
+:root{
+  /* Shadow: three levels, always down-right */
+  --lok-shadow-card:3px 3px 5px var(--lok-shade-1);
+  --lok-shadow-menu:3px 3px 6px var(--lok-shade-2);
+  --lok-shadow-dialog:5px 5px 10px var(--lok-shade-3);
+
+  /* Space */
+  --lok-1:2px;--lok-2:4px;--lok-3:6px;--lok-4:8px;--lok-5:12px;--lok-6:16px;--lok-7:24px;--lok-8:32px;
+  /* Size. Contents are even; a 1px rule is added on top: bar = 5 + control + 5 + 1. */
+  --lok-ctl:24px;
+  --lok-ctl-form:32px;
+  --lok-bar-pad:5px;
+  --lok-bar-h:calc(var(--lok-ctl) + var(--lok-bar-pad)*2 + 1px);
+  --lok-title-h:31px;                             /* 30 + 1: window titles, table heads, tabs */
+  --lok-row-h:28px;
+  --lok-check:16px;
+  --lok-safe-t:env(safe-area-inset-top,0px);
+  --lok-safe-b:env(safe-area-inset-bottom,0px);
+  --lok-width:50rem;
+  --lok-width-wide:70rem;
+
+  /* Type */
+  --lok-fs-11:11px;--lok-fs-12:12px;--lok-fs-13:13px;--lok-fs:14px;--lok-fs-16:16px;--lok-fs-18:18px;--lok-fs-24:24px;
+  --lok-lh:1.5;
+  --lok-bold:600;
+
+  /* Motion */
+  --lok-fast:.15s ease;
+  --lok-pop:.14s cubic-bezier(.2,.8,.2,1);
+  --lok-off:.38;
+
+  /* Layers */
+  --lok-z-bar:10;--lok-z-toast:1000;
+}
+/* Direction. Multiply sideways movement by --lok-x; point gradients to var(--lok-end). */
+:root,[dir=ltr]{--lok-x:1;--lok-end:right}
+[dir=rtl]{--lok-x:-1;--lok-end:left}
+/* Fonts. --lok-mono for code, --lok-sans for reading, --lok-ui for the interface: mono unless <html data-font="read">.
+   The script font stands before the system mono: Menlo and others carry their own Arabic. */
+:root,:lang(zh-Hans),:lang(zh-CN){
+  --lok-mono:"Ioskeley Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,"IBM Plex Sans SC","PingFang SC","Microsoft YaHei",monospace;
+  --lok-sans:"IBM Plex Sans","Plex Fallback","IBM Plex Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+:lang(zh-Hant),:lang(zh-TW),:lang(zh-HK){
+  --lok-mono:"Ioskeley Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,"IBM Plex Sans TC","PingFang TC","Microsoft JhengHei",monospace;
+  --lok-sans:"IBM Plex Sans","Plex Fallback","IBM Plex Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+:lang(ja){
+  --lok-mono:"Ioskeley Mono","IBM Plex Mono","IBM Plex Sans JP",ui-monospace,Menlo,Consolas,"Hiragino Sans","Yu Gothic",monospace;
+  --lok-sans:"IBM Plex Sans","Plex Fallback","IBM Plex Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+:lang(ar){
+  --lok-mono:"Ioskeley Mono","IBM Plex Mono","IBM Plex Sans Arabic",ui-monospace,Menlo,Consolas,"Segoe UI",monospace;
+  --lok-sans:"IBM Plex Sans","Plex Fallback","IBM Plex Sans Arabic","Geeza Pro","Segoe UI",system-ui,sans-serif;
+}
+:lang(th){
+  --lok-mono:"Ioskeley Mono","IBM Plex Mono","IBM Plex Sans Thai",ui-monospace,Menlo,Consolas,"Thonburi","Leelawadee UI",monospace;
+  --lok-sans:"IBM Plex Sans","Plex Fallback","IBM Plex Sans Thai","Thonburi","Leelawadee UI",system-ui,sans-serif;
+}
+/* taller scripts: marks above and below the line */
+:root:is(:lang(ar),:lang(th)){--lok-lh:1.7}
+:root,[lang]{--lok-ui:var(--lok-mono)}
+/* a monospaced space is too wide between proportional Arabic or Thai words */
+:root{--lok-gap:0em}
+:root:is(:lang(ar),:lang(th)):not([data-font=read]){--lok-gap:-.28em}
+[data-font=read],[data-font=read] [lang]{--lok-ui:var(--lok-sans)}
+/* Touch sizes: control 32, bar 43 */
+@media (max-width:767px),(pointer:coarse){
+  :root{--lok-ctl:32px;--lok-ctl-form:36px;--lok-row-h:36px;--lok-title-h:39px}
+}
+
+/* Options on <html> */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-dots=strong]{--lok-dot:var(--lok-dot-strong)}
+:root[data-dots=none]{--lok-dot:transparent}
+:root[data-shadow=hard]{--lok-shadow-card:4px 4px 0 var(--lok-shade-1);--lok-shadow-menu:4px 4px 0 var(--lok-shade-1);--lok-shadow-dialog:8px 8px 0 var(--lok-shade-1)}
+:root[data-shadow=none]{--lok-shadow-card:none;--lok-shadow-menu:none;--lok-shadow-dialog:none}

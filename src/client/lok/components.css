@@ -1,0 +1,373 @@
+/* ---------- Base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:where(img,video){max-width:100%;height:auto}      /* width and height attributes keep the ratio, not the size */
+html{scroll-padding:calc(var(--lok-bar-h) + var(--lok-safe-t) + 16px) 0 calc(var(--lok-bar-h) + var(--lok-safe-b) + 16px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100dvh;font:var(--lok-fs)/var(--lok-lh) var(--lok-ui);word-spacing:var(--lok-gap);overflow-wrap:break-word;color:var(--lok-text);
+  background:var(--lok-bg) radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 0/20px 20px fixed;
+  -webkit-tap-highlight-color:transparent}
+.lok-dots{background:var(--lok-bg) radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 0/20px 20px}
+.lok-dots-strong{--lok-dot:var(--lok-dot-strong)}
+::selection{background:var(--lok-text);color:var(--lok-bg)}
+::placeholder{color:var(--lok-muted);opacity:1}
+/* Text rules by language.
+   The gap between Han and Latin or digits is drawn here, so nobody types spaces for it; code and fields keep every character as typed.
+   Opening brackets and quotes lose their blank half at the start of a line. */
+html{text-autospace:normal;text-spacing-trim:trim-start}
+:where(pre,code,kbd,samp,input,textarea,select){text-autospace:no-autospace;text-spacing-trim:space-all}
+/* Even heading lines and no lone last word, for languages with spaces between words. Han text can break anywhere: balancing
+   splits words and leaves the first line short, and Safari stops every line of "pretty" Chinese at about 85% width.
+   (-style only: the shorthand would also turn wrapping back on inside white-space:nowrap.) */
+:where(h1,h2,h3):where(:not(:lang(zh)):not(:lang(ja))){text-wrap-style:balance}
+:where(p,li,dd,blockquote):where(:not(:lang(zh)):not(:lang(ja))){text-wrap-style:pretty}
+:where(p,li,dd,blockquote):where(:lang(zh),:lang(ja)){line-break:strict}
+:where(:lang(ja) :is(h1,h2,h3)){word-break:auto-phrase}
+:where(:lang(de) :is(p,li,dd,blockquote,.lok-card)){hyphens:auto;hyphenate-limit-chars:10 4 4}
+:where(:lang(ar),:lang(th)) :is(em,i,cite,dfn,address):not(.lok-icon,.lok-btn *){font-style:normal}          /* no italics in these scripts */
+/* Always left to right, whatever the page: code, addresses, numbers with units or slashes. Free text follows its own first letter. */
+:where(pre,code,kbd,samp,math,.lok-code,.lok-num,[data-ltr]){direction:ltr;unicode-bidi:isolate}
+:where(pre,code,kbd,samp,math,.lok-code,.lok-num,.lok-read){word-spacing:0}
+[dir=rtl] :where(input,textarea,select,.lok-affix,.lok-menu-item>small,.lok-files small){unicode-bidi:plaintext}
+[dir=rtl] :where(input,textarea,.lok-num,[dir=auto]){text-align:right}                       /* dir="auto": titles and names people wrote */
+[dir=rtl] .lok-avatar{unicode-bidi:plaintext}
+/* clipped lines keep the marks of tall scripts */
+:is(:lang(ar),:lang(th)):where(.lok-cut,.lok-task>span,.lok-desk-icon>span){padding-block:.35em;margin-block:-.35em}
+:where(button,input,select,textarea){word-spacing:inherit;font:inherit;color:inherit;border-radius:0;margin:0}
+/* Native cursor on controls: hover is shown by the control itself. The hand is for links in text. */
+:where(a,button,summary,label,select,[role=button],[role=tab],[role=menuitem]){cursor:default}
+:focus-visible{outline:2px solid var(--lok-focus);outline-offset:2px}
+/* Links: grey text, a blue ° after it when it sits in a sentence, blue on hover, no underline. */
+a{color:var(--lok-muted);text-decoration:none;transition:color var(--lok-fast)}
+/* Visited links look like any other. Opt in with data-visited where it helps, such as a long index or search results. */
+[data-visited] a:not([class]):visited{color:var(--lok-visited)}
+@media (hover:hover){a:not([class]):hover{color:var(--lok-link)}}
+p a:not([class],:has(img,svg),sup a)::after{content:"°";margin-inline-start:.1em;font-weight:var(--lok-bold);color:var(--lok-link)}
+:where(p,li,dd,td,blockquote,figcaption) a:not([class]){cursor:pointer}
+.lok-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lok-muted{color:var(--lok-muted)}
+.lok-num{font-variant-numeric:tabular-nums}
+.lok-flip{scale:var(--lok-x) 1}                                          /* arrows that mean back and forward */
+.lok-monospace{font-family:var(--lok-mono)}
+.lok-menu-item[lang]{font-family:var(--lok-ui)}
+.lok-cut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lok-icon{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square}
+
+/* ---------- Bars ---------- */
+.lok-bar{display:flex;align-items:center;gap:var(--lok-4);height:var(--lok-bar-h);padding:0 10px;background:var(--lok-bar);
+  border:0 solid var(--lok-line-inner);border-bottom-width:1px}
+.lok-bar-foot{border-width:1px 0 0}
+/* longer languages: a bar that runs out of room on a phone scrolls sideways instead of leaving the screen */
+@media (max-width:767px){.lok-bar{overflow:auto hidden;scrollbar-width:none}.lok-bar>*{flex-shrink:0}.lok-bar>.lok-spacer{flex-shrink:1}
+  :not(.lok-bar)>.lok-seg{max-width:100%;overflow:auto hidden;scrollbar-width:none}}
+.lok-bar-fixed{position:fixed;inset:0 0 auto;z-index:var(--lok-z-bar);height:calc(var(--lok-bar-h) + var(--lok-safe-t));
+  padding-block:var(--lok-safe-t) 0;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+.lok-bar-fixed.lok-bar-foot{inset:auto 0 0;height:calc(var(--lok-bar-h) + var(--lok-safe-b));padding-top:0;padding-bottom:var(--lok-safe-b)}
+.lok-page{padding:calc(var(--lok-bar-h) + var(--lok-safe-t)) 16px calc(var(--lok-bar-h) + var(--lok-safe-b))}
+.lok-spacer{flex:1 1 0;min-width:0}
+/* Page layout. .lok-page clears the fixed bars; inside it, .lok-wrap centres one column. */
+.lok-wrap{max-width:var(--lok-width);margin-inline:auto;padding-block:24px}
+.lok-wrap-wide{max-width:var(--lok-width-wide)}
+.lok-title{margin:0;font-size:var(--lok-fs-24);line-height:1.4}
+:is(h1,h2,main)[tabindex="-1"]:focus{outline:0}   /* takes focus after a page change, is not a control */
+.lok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--col,260px),100%),1fr));gap:var(--lok-6);margin:0;padding:0;list-style:none}
+/* .lok-side and the content. On phones a fixed .lok-bar-tabs takes the place of the side menu. */
+.lok-with-side{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:start}
+.lok-with-side>.lok-side{position:sticky;top:calc(var(--lok-bar-h) + var(--lok-safe-t) + 24px)}
+.lok-bar-tabs{gap:0;padding:0}
+.lok-bar-tabs a{flex:1;display:grid;place-items:center;height:100%;color:var(--lok-muted);transition:background-color var(--lok-fast)}
+.lok-bar-tabs a+a{border-inline-start:1px solid var(--lok-line-inner)}
+@media (hover:hover){.lok-bar-tabs a:hover{color:var(--lok-text);background:var(--lok-row-hover)}}
+.lok-bar-tabs a[aria-current]{color:var(--lok-text);background:var(--lok-control)}
+.lok-bar-tabs a:focus-visible{outline-offset:-2px}
+@media (min-width:768px){.lok-bar-tabs.lok-bar-fixed{display:none}}
+@media (max-width:767px){.lok-with-side{grid-template-columns:minmax(0,1fr)}.lok-with-side>.lok-side{display:none}}
+.lok-brand{margin:0;font-size:var(--lok-fs-18);font-weight:var(--lok-bold);line-height:1;color:var(--lok-text);white-space:nowrap}
+.lok-scroll-x{display:flex;gap:inherit;min-width:0;overflow-x:auto;scrollbar-width:none}
+/* Title hover: the name turns into a prompt. kit.js picks typing, scramble or roll
+   (up / down), never the same twice in a row. Layers share a cell, so the width never moves. No script = plain text. */
+.lok-fx{display:inline-grid;overflow:hidden;line-height:1.3;white-space:nowrap}
+.lok-fx>*{grid-area:1/1;align-self:center}
+.lok-fx-live{width:0;min-width:100%}
+.lok-fx b{color:var(--lok-link);font-weight:inherit}
+.lok-fx i{display:inline-block;width:.55em;height:1.05em;margin-inline-start:.12em;vertical-align:-.17em;background:currentColor;animation:lok-blink 1.05s steps(1) infinite}
+.lok-fx-name,.lok-fx-cmd{visibility:hidden;transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .28s}
+.lok-fx:is([data-mode=up],[data-mode=down])>.lok-fx-live{visibility:hidden}
+.lok-fx:is([data-mode=up],[data-mode=down])>:is(.lok-fx-name,.lok-fx-cmd){visibility:visible}
+.lok-fx>*{justify-self:start}.lok-fx-live{unicode-bidi:plaintext}.lok-fx-cmd{direction:ltr;unicode-bidi:isolate;opacity:0;transform:translateY(100%)}
+.lok-fx[data-mode=down]>.lok-fx-cmd{transform:translateY(-100%)}
+.lok-fx[data-on]>.lok-fx-cmd{opacity:1;transform:none}
+.lok-fx[data-on][data-mode=up]>.lok-fx-name{opacity:0;transform:translateY(-100%)}
+.lok-fx[data-on][data-mode=down]>.lok-fx-name{opacity:0;transform:translateY(100%)}
+.lok-fx.is-reset *{transition:none!important}
+@keyframes lok-blink{50%{opacity:0}}
+
+/* ---------- Buttons ---------- */
+.lok-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--lok-3);flex:none;height:var(--lok-ctl);padding:0 8px;
+  color:var(--lok-text);background:var(--lok-control);border:1px solid var(--lok-line-inner);line-height:1;white-space:nowrap;user-select:none;
+  transition:background-color var(--lok-fast),border-color var(--lok-fast),color var(--lok-fast)}
+.lok-btn-form{height:var(--lok-ctl-form);padding:0 12px}
+.lok-btn-big{height:40px;padding:0 16px}
+.lok-btn-icon{width:var(--lok-ctl);padding:0}
+.lok-btn-icon.lok-btn-form{width:var(--lok-ctl-form)}
+.lok-btn-plain{background:transparent;border-color:transparent}
+.lok-btn-dashed{background:transparent;border-style:dashed;border-color:var(--lok-line-outer)}
+.lok-btn-primary,.lok-btn[aria-current]{color:var(--lok-bg);background:var(--lok-text);border-color:var(--lok-text)}
+.lok-btn-primary{font-weight:var(--lok-bold)}
+.lok-btn-danger{color:var(--lok-danger)}
+.lok-btn-danger.lok-btn-primary{color:light-dark(#fff,#111);background:var(--lok-danger);border-color:var(--lok-danger)}
+.lok-btn-link{height:auto;padding:0;color:var(--lok-link);background:none;border:0}
+@media (hover:hover){
+  .lok-btn:hover{background:var(--lok-control-hover);border-color:var(--lok-line-hover)}
+  .lok-btn-primary:hover,.lok-btn[aria-current]:hover{background:color-mix(in srgb,var(--lok-text) 82%,var(--lok-bg));border-color:transparent}
+  .lok-btn-danger.lok-btn-primary:hover{background:color-mix(in srgb,var(--lok-danger) 85%,var(--lok-text));border-color:transparent}
+  .lok-btn-link:hover{background:none;text-decoration:underline;text-underline-offset:.2em}
+}
+.lok-btn:not(.lok-btn-primary,.lok-btn-link,[aria-current]):is(:active,[aria-expanded=true],[aria-pressed=true]){background:var(--lok-control-on);border-color:var(--lok-line-hover)}
+.lok-btn-plain:not([aria-pressed=true],[aria-expanded=true],:hover,:active){border-color:transparent}
+:is(.lok-btn,.lok-input,.lok-select,.lok-menu-item,.lok-tab):is(:disabled,[aria-disabled=true]){opacity:var(--lok-off);pointer-events:none}
+/* Joined controls share one line, so that line never changes colour: a neighbour would cover part of it.
+   State shows in the fill alone. Only focus, an error and an inverted item lift their whole frame. */
+.lok-join{display:inline-flex;min-width:0}
+.lok-join>*{position:relative}
+.lok-join>*+*{margin-inline-start:-1px}
+.lok-join>:is([aria-current],[aria-invalid=true],.lok-btn-primary){z-index:1}
+:is(.lok-join,.lok-code-tools)>.lok-btn:not(.lok-btn-primary,[aria-current],#_){border-color:var(--lok-line-inner)}
+.lok-menubar>.lok-btn:not(#_){border-color:transparent}
+.lok-join>:is(.lok-input,.lok-select):not(:focus,[aria-invalid=true]):hover{border-color:var(--lok-line-inner)}
+.lok-join>:is(:focus-visible,.lok-input:focus){z-index:2;outline-offset:-2px}
+.lok-join>.lok-input{flex:1}
+.lok-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lok-4)}
+.lok-stack{display:flex;flex-direction:column;gap:var(--lok-5)}
+
+/* ---------- Fields ---------- */
+.lok-input,.lok-select{height:var(--lok-ctl);min-width:0;padding:0 8px;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-inner);
+  transition:border-color var(--lok-fast)}
+.lok-form :is(.lok-input,.lok-select){height:var(--lok-ctl-form);width:100%}
+textarea.lok-input,.lok-form textarea.lok-input{height:auto;min-height:72px;padding:6px 8px;line-height:var(--lok-lh);resize:vertical;display:block}
+.lok-select{appearance:none;padding-inline-end:28px;background-repeat:no-repeat;background-position:var(--lok-end) 8px center;background-size:12px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.lok-select option{background:var(--lok-raised);color:var(--lok-text)}
+@media (hover:hover){:is(.lok-input,.lok-select):hover{border-color:var(--lok-line-hover)}}
+:is(.lok-input,.lok-select):focus{border-color:var(--lok-focus);outline:1px solid var(--lok-focus);outline-offset:-2px}
+:is(.lok-input,.lok-select)[aria-invalid=true]{border-color:var(--lok-danger);outline-color:var(--lok-danger)}
+.lok-input[type=search]::-webkit-search-cancel-button{appearance:none}
+.lok-input[type=file]{padding-block:0 0;padding-inline:0 8px}
+.lok-input::file-selector-button{height:100%;margin-block:0 0;margin-inline:0 8px;padding:0 12px;font:inherit;color:inherit;background:var(--lok-control);border:0;border-inline-end:1px solid var(--lok-line-inner)}
+.lok-field{display:grid;gap:var(--lok-2)}
+.lok-label{font-size:var(--lok-fs-12);color:var(--lok-text-2)}
+.lok-help{font-size:var(--lok-fs-12);color:var(--lok-muted)}
+.lok-error{font-size:var(--lok-fs-12);color:var(--lok-danger)}
+
+/* ---------- Choices ---------- */
+.lok-check{display:inline-flex;align-items:center;gap:var(--lok-4);min-height:var(--lok-ctl)}
+.lok-check input{appearance:none;flex:none;display:grid;place-content:center;width:var(--lok-check);height:var(--lok-check);background:var(--lok-surface);
+  border:1px solid var(--lok-line-hover);transition:background-color var(--lok-fast),border-color var(--lok-fast)}
+.lok-check input::before{content:"";width:12px;height:12px;background:var(--lok-surface);visibility:hidden;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='m2.5 6.5 2 2 5-5'/%3E%3C/svg%3E")}
+.lok-check input:is(:checked,:indeterminate){background:var(--lok-text);border-color:var(--lok-text)}
+.lok-check input:is(:checked,:indeterminate)::before{visibility:visible}
+.lok-check input:indeterminate::before{mask:linear-gradient(#000,#000) center/8px 2px no-repeat}
+/* A radio is the one round control: its shape says "only one". */
+.lok-check input[type=radio]{border-radius:50%;background:var(--lok-surface)}
+.lok-check input[type=radio]::before{width:8px;height:8px;border-radius:50%;background:var(--lok-text);mask:none}
+.lok-check input[role=switch]{width:30px;display:block;padding:2px}
+.lok-check input[role=switch]::before{visibility:visible;display:block;width:10px;height:10px;background:var(--lok-line-hover);mask:none;transition:transform var(--lok-pop),background-color var(--lok-fast)}
+.lok-check input[role=switch]:checked::before{transform:translateX(calc(14px*var(--lok-x)));background:var(--lok-surface)}
+.lok-check:has(:disabled){opacity:var(--lok-off)}
+@media (hover:hover){
+  .lok-check:not(:has(:disabled)):hover input{border-color:var(--lok-text)}
+  .lok-check:not(:has(:disabled)):hover input:not(:checked,:indeterminate){background:var(--lok-row-hover)}
+}
+.lok-seg{display:inline-flex;border:1px solid var(--lok-line-inner);background:var(--lok-surface)}
+.lok-seg label{position:relative;display:flex}
+.lok-seg input{position:absolute;inset:0;opacity:0}
+.lok-seg span{display:flex;align-items:center;height:calc(var(--lok-ctl) - 2px);padding:0 10px;color:var(--lok-muted);line-height:1;white-space:nowrap;transition:background-color var(--lok-fast),color var(--lok-fast)}
+.lok-seg label+label span{border-inline-start:1px solid var(--lok-line-inner)}
+@media (hover:hover){.lok-seg label:hover span{color:var(--lok-text);background:var(--lok-row-hover)}}
+.lok-seg input:checked+span{color:var(--lok-text);background:var(--lok-control)}
+.lok-seg input:focus-visible+span{outline:2px solid var(--lok-focus);outline-offset:-2px}
+.lok-range{--fill:50%;appearance:none;width:100%;height:var(--lok-ctl);background:none}
+.lok-range::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to var(--lok-end),var(--lok-text) var(--fill),var(--lok-line-inner) var(--fill))}
+.lok-range::-moz-range-track{height:2px;background:var(--lok-line-inner)}
+.lok-range::-moz-range-progress{height:2px;background:var(--lok-text)}
+.lok-range::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-6px;background:var(--lok-surface);border:1px solid var(--lok-text);transition:background-color var(--lok-fast)}
+.lok-range::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:0;background:var(--lok-surface);border:1px solid var(--lok-text)}
+@media (hover:hover){.lok-range:hover::-webkit-slider-thumb{background:var(--lok-control-hover)}.lok-range:hover::-moz-range-thumb{background:var(--lok-control-hover)}}
+.lok-range:active::-webkit-slider-thumb{background:var(--lok-text)}
+.lok-range:active::-moz-range-thumb{background:var(--lok-text)}
+
+/* ---------- Navigation ---------- */
+/* The rule is painted inside the strip (a scroller clips anything outside it), so the selected tab covers it. */
+.lok-tabs{display:flex;gap:3px;padding:5px 5px 0;background:linear-gradient(var(--lok-line-inner),var(--lok-line-inner)) bottom/100% 1px no-repeat var(--lok-bar);overflow:auto hidden;scrollbar-width:none}
+.lok-tab{flex:none;height:var(--lok-title-h);padding:0 10px 1px;box-shadow:inset 0 -1px var(--lok-line-inner);color:var(--lok-muted);background:var(--lok-sunken);border:1px solid var(--lok-line-inner);border-bottom:0;line-height:1;white-space:nowrap;transition:background-color var(--lok-fast),color var(--lok-fast)}
+@media (hover:hover){.lok-tab:hover{color:var(--lok-text);background:var(--lok-row-hover)}}
+.lok-tab[aria-selected=true]{color:var(--lok-text);background:var(--lok-surface);box-shadow:none}
+.lok-tab:focus-visible{outline-offset:-3px}
+.lok-side{display:flex;flex-direction:column;gap:var(--lok-1)}
+.lok-side a{display:flex;align-items:center;min-height:var(--lok-ctl-form);padding:0 8px;color:var(--lok-text);border:1px solid transparent;transition:background-color var(--lok-fast)}
+@media (hover:hover){.lok-side a:hover{background:var(--lok-row-hover)}}
+.lok-side a[aria-current]{background:var(--lok-control);border-color:var(--lok-line-outer);font-weight:var(--lok-bold)}
+.lok-crumbs{display:flex;flex-wrap:wrap;gap:var(--lok-3);margin:0;padding:0;list-style:none}
+.lok-crumbs li+li::before{content:"/";margin-inline-end:var(--lok-3);color:var(--lok-muted)}
+.lok-crumbs a{color:var(--lok-muted)}
+@media (hover:hover){.lok-crumbs a:hover{color:var(--lok-link)}}
+
+/* ---------- Floating ---------- */
+.lok-menu,.lok-tip,.lok-pop{position:fixed;inset:auto;margin:0;padding:0;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu)}
+.lok-menu{min-width:180px;max-width:min(320px,calc(100vw - 16px));max-height:min(420px,65dvh);overflow:auto;overscroll-behavior:contain}
+.lok-menu-static{position:static}
+.lok-menu-item{display:flex;align-items:center;gap:var(--lok-4);width:100%;min-height:var(--lok-row-h);padding:0 10px;color:var(--lok-text);background:none;border:0;line-height:1.3;text-align:start;white-space:nowrap}
+.lok-menu-item:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--lok-row-hover)}
+.lok-menu-item:focus-visible{outline-offset:-2px}
+.lok-menu-item small{margin-inline-start:auto;padding-inline-start:var(--lok-6);font-size:var(--lok-fs-11);color:var(--lok-muted)}
+.lok-menu-item[aria-checked]::before{content:"";width:12px;height:12px;flex:none}
+.lok-menu-item[aria-checked=true]::before{background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='square'%3E%3Cpath d='m2 6.5 2.5 2.5L10 3.5'/%3E%3C/svg%3E")}
+.lok-menu-item.is-danger{color:var(--lok-danger)}
+.lok-menu-head{padding:8px 10px 4px;font-size:var(--lok-fs-11);color:var(--lok-muted)}
+/* One checkable item reserves the mark column for the whole menu, so all labels line up. */
+.lok-menu:has([aria-checked]) :is(.lok-menu-head,.lok-menu-item:not([aria-checked])){padding-inline-start:calc(10px + 12px + var(--lok-4))}
+.lok-menu hr{margin:0;border:0;border-top:1px solid var(--lok-line-inner)}
+.lok-tip{max-width:300px;padding:6px 8px;font-size:var(--lok-fs-12)}
+.lok-pop{width:min(320px,calc(100vw - 16px));padding:12px}
+.lok-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;color:var(--lok-text);background:var(--lok-surface);border:2px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-dialog)}
+/* A column: head and foot sit outside the scroller, so nothing covers the close button. */
+.lok-dialog{flex-direction:column;overflow:hidden}
+.lok-dialog[open]{display:flex}
+.lok-dialog>form:not([class]){display:contents}
+.lok-dialog::backdrop{background:var(--lok-scrim)}
+.lok-dialog-body{flex:0 1 auto;min-height:0;padding:16px;overflow:auto;overscroll-behavior:contain;line-height:1.6}
+.lok-dialog-body>:first-child{margin-top:0}.lok-dialog-body>:last-child{margin-bottom:0}
+/* Actions share the body's surface: no strip, no rule. Every button has one height and one minimum width,
+   the last one is filled, and a way out that loses work sits apart on the left (.lok-spacer after it). */
+.lok-dialog-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--lok-4);padding:12px 16px 16px}
+.lok-dialog-foot>.lok-btn{height:var(--lok-ctl-form);min-width:76px;padding:0 12px;font-weight:400}
+:is(.lok-dialog-body,.lok-window-body):has(+.lok-dialog-foot){padding-bottom:4px}
+/* A hairline above the actions, only while there is more to scroll: the first layer moves with the text and covers it at the end. */
+@supports not (animation-timeline:scroll()){.lok-dialog-body:has(+.lok-dialog-foot){background:linear-gradient(var(--lok-surface) 0 0) bottom/100% 1px no-repeat local,linear-gradient(var(--lok-line-inner) 0 0) bottom/100% 1px no-repeat scroll}}
+@supports (animation-timeline:scroll()){   /* no scrolling, no timeline, no line: exact at every zoom */
+  .lok-dialog-body:has(+.lok-dialog-foot){background:linear-gradient(var(--lok-line-inner) 0 0) bottom/0 1px no-repeat;animation:lok-more linear both!important;animation-timeline:scroll(self)!important}
+  @keyframes lok-more{0%,99%{background-size:100% 1px}99.5%,100%{background-size:0 1px}}}
+@media (max-width:767px){.lok-dialog-foot>.lok-btn{flex:1;min-width:max-content}.lok-dialog-foot>.lok-spacer{display:none}}
+.lok-toasts{position:fixed;inset-inline-end:10px;bottom:calc(var(--lok-bar-h) + var(--lok-safe-b) + 10px);z-index:var(--lok-z-toast);display:flex;flex-direction:column;align-items:flex-end;gap:var(--lok-4);max-width:calc(100vw - 20px)}
+.lok-toast{display:flex;align-items:center;gap:var(--lok-5);min-height:42px;padding-block:8px 8px;padding-inline:12px 8px;background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu)}
+/* Open and close. The way out is shorter; allow-discrete keeps the box on screen until it has faded. */
+.lok-dialog,.lok-dialog::backdrop,:is(.lok-menu,.lok-pop,.lok-tip)[popover]{opacity:0;transition:opacity .1s ease-out,translate .1s ease-out,display .1s allow-discrete,overlay .1s allow-discrete}
+.lok-dialog[open],.lok-dialog[open]::backdrop,:is(.lok-menu,.lok-pop,.lok-tip):popover-open{opacity:1;transition-duration:.14s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+@starting-style{.lok-dialog[open],.lok-dialog[open]::backdrop,:is(.lok-menu,.lok-pop,.lok-tip):popover-open{opacity:0}}
+.lok-toast{transition:opacity .12s ease-out}.lok-toast.is-out{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .lok-dialog{translate:0 4px}.lok-dialog[open]{translate:0 0}
+  @starting-style{.lok-dialog[open]{translate:0 4px}:is(.lok-menu,.lok-pop):popover-open{translate:0 4px}}
+  .lok-toast{animation:lok-in var(--lok-pop)}
+  @keyframes lok-in{from{opacity:0;translate:0 4px}}
+}
+
+/* ---------- Containers ---------- */
+.lok-card{display:block;min-width:0;padding:16px;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card)}
+.lok-card-quiet{border-color:var(--lok-line-inner);box-shadow:none}     /* long lists and articles */
+.lok-card-frame{padding:6px;border-width:2px}                          /* pictures on a canvas */
+.lok-card.lok-open{padding:0;background:none;border:0;box-shadow:none}     /* straight on the dots */
+.lok-card-dashed{border-style:dashed;background:none;box-shadow:none}
+.lok-card>:first-child{margin-top:0}.lok-card>:last-child{margin-bottom:0}
+a.lok-card,button.lok-card{transition:background-color var(--lok-fast),border-color var(--lok-fast)}
+@media (hover:hover){a.lok-card:hover{background:var(--lok-row-hover)}a.lok-card-quiet:hover{border-color:var(--lok-line-hover)}}
+.lok-card.lok-stack{display:flex}
+.lok-card.lok-dots{background:var(--lok-bg) radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 0/20px 20px}
+.lok-card-title{display:block;color:var(--lok-text)}
+:is(h2,h3,h4).lok-card-title{margin:0;font-size:var(--lok-fs-16);font-weight:var(--lok-bold)}
+/* a card that opens something and has buttons too: the title link covers the card, the buttons stay above it */
+.lok-card:has(.lok-card-link){position:relative;transition:background-color var(--lok-fast)}
+.lok-card-link{color:inherit}.lok-card-link::after{content:"";position:absolute;inset:0}
+.lok-card:has(.lok-card-link)>.lok-card-actions{position:relative;align-self:flex-start}
+.lok-card-link:focus-visible{outline:0}.lok-card-link:focus-visible::after{outline:2px solid var(--lok-focus);outline-offset:-2px}
+@media (hover:hover){.lok-card:has(.lok-card-link:hover){background:var(--lok-row-hover)}}
+/* a card that ends in buttons: they line up along the bottom of a row of cards */
+.lok-card:has(>.lok-card-actions){display:flex;flex-direction:column;gap:var(--lok-4)}
+.lok-card:has(>.lok-card-actions)>*{margin-block:0}
+.lok-card>.lok-card-actions{display:flex;flex-wrap:wrap;gap:var(--lok-4);margin-top:auto;padding-top:var(--lok-4)}
+.lok-meta{display:flex;flex-wrap:wrap;gap:0 1em;font-size:var(--lok-fs-12);color:var(--lok-muted)}   /* facts are set apart by space */
+.lok-window{display:flex;flex-direction:column;min-width:0;color:var(--lok-text);background:var(--lok-surface);border:2px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card)}
+.lok-window-title{display:flex;align-items:center;gap:var(--lok-3);height:var(--lok-title-h);flex:none;margin:0;padding-block:0 0;padding-inline:8px 5px;font-size:var(--lok-fs);font-weight:400;line-height:1;user-select:none;background:var(--lok-bar);border-bottom:1px solid var(--lok-line-inner)}
+.lok-window-title .lok-btn-icon{width:calc(var(--lok-title-h) - 11px);height:calc(var(--lok-title-h) - 11px)}
+.lok-window-title .lok-join{margin-inline-start:auto}
+.lok-window-title>.lok-cut{flex:1;line-height:1.4}
+.lok-window-controls{display:flex;gap:4px;margin-inline-start:auto}
+.lok-window-body{flex:1;min-height:0;padding:16px;overflow:auto}
+.lok-tools{display:flex;align-items:center;gap:var(--lok-3);height:var(--lok-bar-h);flex:none;padding:0 5px;background:var(--lok-bar);border-bottom:1px solid var(--lok-line-inner);overflow:auto hidden;scrollbar-width:none}
+.lok-status{display:flex;justify-content:space-between;gap:var(--lok-6);flex:none;padding:5px 8px;font-size:var(--lok-fs-11);color:var(--lok-muted);background:var(--lok-bar);border-top:1px solid var(--lok-line-inner)}
+.lok-split{display:grid;grid-template-columns:140px 3px minmax(0,1fr)}
+.lok-split>hr{margin:0;border:0;background:var(--lok-line-inner);cursor:col-resize;transition:background-color var(--lok-fast)}
+.lok-split>hr:hover{background:var(--lok-line-hover)}
+.lok-set{min-width:0;margin:0;padding:12px 16px 16px;background:var(--lok-surface);border:1px solid var(--lok-line-outer)}
+.lok-set legend{padding:0 6px;font-weight:var(--lok-bold)}
+.lok-fold{background:var(--lok-surface);border:1px solid var(--lok-line-inner)}
+.lok-fold+.lok-fold{border-top:0}
+.lok-fold summary{display:flex;align-items:center;gap:var(--lok-4);min-height:var(--lok-ctl-form);padding:0 12px;list-style:none;transition:background-color var(--lok-fast)}
+.lok-fold summary::-webkit-details-marker{display:none}
+.lok-fold summary::before{content:"+";width:1ch}
+.lok-fold[open] summary::before{content:"−"}
+@media (hover:hover){.lok-fold summary:hover{background:var(--lok-row-hover)}}
+.lok-fold summary:focus-visible{outline-offset:-2px}
+.lok-fold>div{padding:12px;border-top:1px solid var(--lok-line-inner)}
+
+/* ---------- Data ---------- */
+.lok-list{margin:0;padding:0;list-style:none;background:var(--lok-surface);border:1px solid var(--lok-line-inner)}
+.lok-list>li+li{border-top:1px solid var(--lok-line-inner)}
+.lok-list-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--lok-5);width:100%;padding:7px 12px;color:var(--lok-text);background:none;border:0;text-align:start;transition:background-color var(--lok-fast)}
+@media (hover:hover){:is(a,button).lok-list-row:hover{background:var(--lok-row-hover)}}
+.lok-list-row[aria-selected=true],.lok-list-row[aria-current]{background:var(--lok-row-on)}
+.lok-list-row:focus-visible{outline-offset:-2px}
+.lok-list-row small{flex:none;font-size:var(--lok-fs-12);color:var(--lok-muted)}
+.lok-list-row:is([aria-selected=true],[aria-current]) small{color:var(--lok-text-2)}
+.lok-table-box{overflow-x:auto;background:var(--lok-surface);border:1px solid var(--lok-line-inner)}
+.lok-table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--lok-fs-13)}
+.lok-table :is(th,td){height:var(--lok-title-h);padding:0 10px;border:0 solid var(--lok-line-inner);border-block-width:0 1px;border-inline-width:0 1px;text-align:start;white-space:nowrap}
+.lok-table :is(th,td):last-child{border-inline-end:0}
+.lok-table tbody tr:last-child td{border-bottom:0}
+.lok-table th{position:sticky;top:0;font-weight:400;color:var(--lok-text-2);background:var(--lok-bar)}
+.lok-table .is-num{text-align:end;font-variant-numeric:tabular-nums}
+@media (hover:hover){.lok-table tbody tr:hover td{background:var(--lok-row-hover)}}
+.lok-table tbody tr[aria-selected=true] td{background:var(--lok-row-on)}
+.lok-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--lok-2) var(--lok-6);margin:0}
+.lok-facts{align-items:center}.lok-facts dt{align-self:start;color:var(--lok-muted)}.lok-facts dt:has(+dd .lok-avatar){align-self:center}.lok-facts dd{margin:0}
+.lok-tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;font-size:var(--lok-fs-12);line-height:1;color:var(--lok-text);background:var(--lok-control);border:1px solid var(--lok-line-inner);white-space:nowrap}
+.lok-badge{display:inline-block;padding:0 4px;font-size:var(--lok-fs-11);line-height:16px;border:1px solid currentColor;white-space:nowrap}
+.is-ok{color:var(--lok-ok)}.is-danger{color:var(--lok-danger)}.is-warn{color:var(--lok-warn)}.is-info{color:var(--lok-info)}
+kbd{padding:0 4px;font:var(--lok-fs-11)/16px var(--lok-mono);border:1px solid var(--lok-line-hover);display:inline-block}
+.lok-avatar{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;object-fit:cover;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner)}
+.lok-media{display:block;width:100%;height:auto;background:var(--lok-placeholder)}
+.lok-heat{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:11px;gap:3px}
+.lok-heat i{border:1px solid var(--lok-line-inner)}
+.lok-heat [data-l]{border:0;background:color-mix(in srgb,var(--lok-text) calc(var(--l)*1%),var(--lok-surface))}
+.lok-line{margin:0;padding:0;list-style:none}
+.lok-line li{position:relative;display:grid;grid-template-columns:7em minmax(0,1fr);gap:28px;padding-bottom:16px}
+.lok-line li::before{content:"";position:absolute;inset-inline-start:calc(7em + 14px);top:10px;bottom:-10px;width:1px;background:var(--lok-line-inner)}
+.lok-line li:last-child::before{display:none}
+.lok-line li::after{content:"";position:absolute;inset-inline-start:calc(7em + 11px);top:7px;width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-line-hover)}
+.lok-line li:first-child::after{background:var(--lok-text);border-color:var(--lok-text)}
+.lok-line time{color:var(--lok-muted)}
+
+/* ---------- Feedback ---------- */
+.lok-progress{appearance:none;display:block;width:100%;height:4px;border:0;background:var(--lok-line-inner)}
+.lok-progress::-webkit-progress-bar{background:var(--lok-line-inner)}
+.lok-progress::-webkit-progress-value{background:var(--lok-text)}
+.lok-progress::-moz-progress-bar{background:var(--lok-text)}
+.lok-loading{white-space:nowrap}
+.lok-loading::after{content:"...";white-space:nowrap;display:inline-block;width:3ch;overflow:hidden;vertical-align:bottom;text-align:start;animation:lok-typing 1.2s steps(4,jump-none) infinite}
+@keyframes lok-typing{from{width:0;margin-inline-end:3ch}to{width:3ch;margin-inline-end:0}}
+.lok-skel{display:block;height:12px;background:var(--lok-line-inner);animation:lok-breathe 1.6s ease-in-out infinite}
+@keyframes lok-breathe{0%,100%{opacity:.35}50%{opacity:.8}}
+.lok-empty>p{margin:0}
+.lok-empty{display:grid;justify-items:center;gap:var(--lok-4);padding:32px 16px;text-align:center}
+.lok-note{--c:var(--lok-text);padding:12px 16px;background:color-mix(in srgb,var(--c) 7%,var(--lok-surface));border:1px solid color-mix(in srgb,var(--c) 35%,var(--lok-line-inner))}
+.lok-note>*{margin:0}.lok-note>strong{display:block;font-size:var(--lok-fs-12);font-weight:400;color:var(--c)}
+.lok-note.of-info{--c:var(--lok-info)}.lok-note.of-ok{--c:var(--lok-ok)}.lok-note.of-warn{--c:var(--lok-warn)}.lok-note.of-danger{--c:var(--lok-danger)}.lok-note.of-note{--c:var(--lok-note)}
+
+/* ---------- Reading ---------- */
+.lok-read,.lok-read [lang]{font-family:var(--lok-sans)}
+:not(pre)>code{padding:.1em .35em;font:.875em var(--lok-mono);background:var(--lok-sunken);border:1px solid var(--lok-line-inner)}
+
+@media (max-width:767px),(pointer:coarse){.lok-input,.lok-select{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{.lok-bar-fixed{display:none}body{background:none}.lok-page{padding:0}}

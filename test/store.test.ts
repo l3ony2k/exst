@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
-import { dayOf, FOLD_NOTE, foldSql, month, overview, save } from '../src/store.ts';
+import { dayOf } from '../src/days.ts';
+import { FOLD_NOTE, foldSql, month, overview, save, toRows } from '../src/store.ts';
 import { syncNext, wait } from '../src/sync.ts';
 import type { Entry, Secrets, Source } from '../src/types.ts';
 import { testDb } from './d1.ts';
@@ -123,4 +124,28 @@ test('every month that shows a thread is renewed when a part of it changes', asy
   expect(await months()).toEqual({ '2026-01': 3, '2026-02': 3, '2026-03': 1 });
   for (const now of [4, 5]) await save(db, 'status', { entries: [], present: ['status:9', 'status:5'], completeSince: at }, now);
   expect(await months()).toEqual({ '2026-01': 5, '2026-02': 5, '2026-03': 1 });
+});
+
+test('a thread is one line, and one more each time it goes on after a pause', async () => {
+  const h = 3_600_000;
+  const reply = (n: number, hours: number, parent: number) => entry(n, { at: at + hours * h, parent: `status:${parent}` });
+  // 1 with 2 and 3 close behind, 4 and 5 days later, 6 in the next month; 7 is on its own
+  await save(db, 'status', { entries: [entry(1, { at }), reply(2, 1, 1), reply(3, 20, 2), reply(4, 100, 3), reply(5, 101, 4), reply(6, 24 * 25, 5), entry(7)] }, 1);
+  const rows = async (name: string) => toRows(await month(db, name), name).map((r) => [r.id, r.later ?? false, r.more ?? 0, r.parts?.length ?? 0]);
+  expect(await rows('2026-01')).toEqual([['status:4', true, 1, 6], ['status:7', false, 0, 0], ['status:1', false, 5, 6]]);
+  expect(await rows('2026-02')).toEqual([['status:6', true, 0, 6]]);
+});
+
+test('the overview counts the same lines that the months hold', async () => {
+  const h = 3_600_000;
+  await save(db, 'status', { entries: [entry(1, { at }), entry(2, { at: at + 20 * h, parent: 'status:1' }), entry(3, { at: at + 60 * h, parent: 'status:2' }), entry(4, { at: at + 60 * h })] }, 1);
+  await save(db, 'music', { entries: [], listens: [1, 2, 3].map((n) => ({ at: at + n * 60_000, track: `t${n}`, artist: 'a', url: null })) }, 2);
+  const o = await overview(db);
+  expect(o).toMatchObject({ version: 2, start: '2026-01-10', days: { status: [0, 1, 2, 2], music: [0, 3] } });
+  expect(toRows(await month(db, '2026-01'), '2026-01').filter((r) => r.source === 'status')).toHaveLength(3);
+  // Kept until something changes
+  await db.prepare("UPDATE summary SET body = json_set(body, '$.start', 'kept')").run();
+  expect((await overview(db)).start).toBe('kept');
+  await save(db, 'status', { entries: [entry(9)] }, 3);
+  expect((await overview(db)).start).toBe('2026-01-10');
 });
