@@ -67,12 +67,13 @@ const SOURCES = {
     return crawl('fediverse', async (cursor) => {
       const url = `${base}/${me.id}/statuses?limit=40${cursor ? `&max_id=${cursor}` : ''}`;
       const { body } = await get(url, token);
-      // Only public originals ever reach the disk.
+      // Followers-only posts and direct messages never reach the disk. Unlisted ones
+      // are kept for review only: the import leaves them out unless they are approved.
       const page = sift(body, (s) => {
         if (s.reblog) return 'boost';
-        if (s.visibility !== 'public') return s.visibility;
+        if (s.visibility !== 'public' && s.visibility !== 'unlisted') return s.visibility;
         if (s.local_only) return 'local only';
-        if (s.in_reply_to_id) return s.in_reply_to_account_id === me.id ? 'self reply' : 'reply';
+        if (s.in_reply_to_id && s.in_reply_to_account_id !== me.id) return 'reply';
       });
       return { ...page, next: body.length ? body.at(-1).id : null };
     });
@@ -82,12 +83,14 @@ const SOURCES = {
     return crawl('bluesky', async (cursor) => {
       const url = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed');
       url.search = new URLSearchParams({
-        actor: 'lok.computer', limit: '100', filter: 'posts_no_replies', ...(cursor && { cursor }),
+        actor: 'lok.computer', limit: '100', filter: 'posts_with_replies', ...(cursor && { cursor }),
       });
       const { body } = await get(url);
       const page = sift(body.feed, (f) => {
         if (f.reason?.$type?.endsWith('reasonRepost')) return 'repost';
-        if (f.post.record.reply) return 'reply';
+        const reply = f.post.record.reply;
+        const own = (ref) => ref.uri.startsWith(`at://${f.post.author.did}/`);
+        if (reply && !(own(reply.root) && own(reply.parent))) return 'reply';
       });
       return { ...page, next: body.cursor };
     });
