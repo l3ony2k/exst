@@ -13,3 +13,6 @@ dist/
 
 # raw history from scripts/backfill.mjs, local only
 .import/
+
+# Pictures that checks leave behind
+/*.png
