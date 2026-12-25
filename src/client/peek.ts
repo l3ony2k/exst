@@ -35,7 +35,7 @@ export interface Deck {
   light(ids: ReadonlySet<string>): void;
 }
 
-const LANE = 48; // between a moment and a box across the axis
+const LANE = 20; // at least, between a moment and a box across the axis
 const GAP = 48; // between the axis and a box on one side of it
 const STEM = 24; // how far the line goes straight, before it bends
 const APART = 48; // between a list and what is read from it
@@ -69,6 +69,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   let below = false; // which side of the axis
   let across = false; // or on both
   let side: 1 | -1 = 1; // then, on which side of its moment
+  let lane = LANE; // and how far from it
   let turned = 0; // when it last changed that
   let foot: number | null = null; // while stepping, the buttons stay under the hand
   let was = 0; // the lift before the lower half was taken
@@ -126,15 +127,15 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     across = !(below ? under : over);
     // The corner of the card stays where it is, and the box opens away from the axis
     const want = foot !== null ? foot - h : c ? tape.offsetTop + (below ? c.t : c.b - h) : below ? y + GAP : y - GAP - h;
-    const top = across ? clamp(foot !== null ? want : y - h / 2, high, Math.max(high, Math.min(low - h, y - 2 * GAP))) : below ? clamp(want, y + GAP, low - h) : clamp(want, high, y - GAP - h);
+    const top = across ? clamp(foot !== null ? want : c ? tape.offsetTop + c.t : y - h / 2, high, Math.max(high, Math.min(low - h, y - 2 * GAP))) : below ? clamp(want, y + GAP, low - h) : clamp(want, high, y - GAP - h);
     box.style.top = `${Math.round(top)}px`;
   }
   /** A box across the axis stands beside its moment: on the side it is on, unless only the other has room. */
   function aside(x: number, half: number): number {
     const w = box.offsetWidth;
-    const fits = (s: number) => (s > 0 ? tape.clientWidth - x : x) - half - LANE - EDGE >= w;
-    if (!fits(side) && fits(-side)) side = side > 0 ? -1 : 1;
-    return side > 0 ? x + half + LANE : x - half - LANE - w;
+    const fits = (s: number) => (s > 0 ? tape.clientWidth - x : x) - half - (s === side ? lane : LANE) - EDGE >= w;
+    if (!fits(side) && fits(-side)) { side = side > 0 ? -1 : 1; lane = LANE; }
+    return side > 0 ? x + half + lane : x - half - lane - w;
   }
 
   /** `stay`: the box keeps its place and the tape moves under it. */
@@ -160,22 +161,33 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
       move(on.lift() + tape.offsetTop + (34 + room) / 2 - lineRest());
       return slide(ends(x - wide / 2));
     }
+    const had = across;
     upright();
+    if (!had || !stay) lane = LANE;
     const w = box.offsetWidth;
     const most = wide - EDGE - w;
     if (!stay) {
       slot = clamp(slot, half + 24, wide - half - 24);
       side = 1;
       const c = cardOf();
+      if (across && c) {
+        // Where its card is, or as little to a side as leaves its moment free
+        const from = slot + c.l - x;
+        const free = half + LANE;
+        const [a, b] = [Math.max(from, slot + free), Math.min(from, slot - free - w)];
+        side = b < EDGE || (a <= most && a - from <= from - b) ? 1 : -1;
+        lane = (side > 0 ? Math.min(a, Math.max(most, slot + free)) - slot : slot - w - Math.max(b, Math.min(EDGE, slot - free - w))) - half;
+      }
       const near = slot + STEM > most ? slot - STEM - w : slot + STEM;
       left = across ? aside(slot, half) : clamp(c ? slot + c.l - x : near, EDGE, most);
     }
     if (across) {
       // The lane is kept free, by moving the tape if need be
       left = clamp(left, EDGE, most);
-      const at = (s: 1 | -1) => (s > 0 ? left - LANE - half : left + w + LANE + half);
+      const at = (s: 1 | -1) => (s > 0 ? left - lane - half : left + w + lane + half);
       const ok = (s: 1 | -1) => at(s) >= half + EDGE && at(s) <= wide - half - EDGE;
       if (stay) side = slot < left + w / 2 ? 1 : -1;
+      if (!ok(side)) lane = LANE;
       if (!ok(side) && ok(side > 0 ? -1 : 1)) side = side > 0 ? -1 : 1;
       slot = at(side);
     }
@@ -237,7 +249,11 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
       if (foot !== null) foot += by;
       const was = across;
       upright();
-      if (across !== was) turned = performance.now();
+      if (across !== was) {
+        turned = performance.now();
+        lane = LANE;
+        side = x < left + box.offsetWidth / 2 ? 1 : -1;
+      }
       if (sub) beside();
       follow();
     }
@@ -264,7 +280,10 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     const to = { u: far, v: across || below ? 0 : 1, a: across ? 1 : 0 };
     if (sheet) hold = undefined;
     let { u, v, a } = held(to);
-    pin.classList.toggle('up', below && !across); // the date is where the line is not
+    // The date is where neither the line nor the box is
+    pin.classList.toggle('up', below && !across);
+    pin.classList.toggle('l', across && side > 0);
+    pin.classList.toggle('r', across && side < 0);
     // While it grows, the line of the card turns into this one: that has a small foot, and leads to the left corner
     const p = grown(box);
     const c = p < 1 ? cardOf() : undefined;
@@ -274,8 +293,8 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     const cx = now.left + u * now.width;
     const cy = now.top + v * now.height;
     const near = Math.sign(cy - y) * Math.min(STEM, Math.abs(cy - y) / 2);
-    const lane = -Math.max(12, y - cy - Math.abs(cx - x)); // up along the box, and over to it at half a right angle
-    const bend = mix(c ? way * 8 : 0, mix(near, lane, a), p);
+    const along = -Math.max(12, y - cy - Math.abs(cx - x)); // up along the box, and over to it at half a right angle
+    const bend = mix(c ? way * 8 : 0, mix(near, along, a), p);
     line.setAttribute('d', `M${x} ${y}V${y + bend}L${cx} ${cy}`);
     line.style.stroke = `color-mix(in srgb,var(--lok-text) ${Math.round(100 * p)}%,var(--lok-line-outer))`;
     track2(now);
