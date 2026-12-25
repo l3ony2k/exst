@@ -452,6 +452,7 @@ const atEnd = () => tape.scrollLeft >= W - tape.clientWidth - 8;
 const day = () => (atEnd() ? TODAY : clamp(START + Math.floor((tape.scrollLeft + tape.clientWidth / 2 - PAD) / px), START, TODAY));
 let opening = true;
 shell({
+  keeps: true,
   draw() {
     box.close(true);
     lift = 0;

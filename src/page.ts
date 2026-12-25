@@ -63,5 +63,6 @@ export async function page(db: D1Database, view: View, template: string, now = D
     heads: view === 'grid' ? headsHtml() : '',
     data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, first: k.first }).replaceAll('<', '\\u003c')}</script>`,
   };
-  return template.replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
+  // Nothing is shown before the script has put everything in its place: it is small, and comes along with the styles
+  return template.replaceAll('<script type="module"', '<script type="module" blocking="render"').replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
 }

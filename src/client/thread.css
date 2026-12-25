@@ -3,9 +3,9 @@ html{scrollbar-width:none}
 :root{--row:34px;--day:14px;--year:96px}
 .month:empty{height:var(--size)}
 /* past the title, the bar takes over: name, month, how far back */
-.x-where{transition:opacity .15s,visibility .15s}.at-top .x-where{opacity:0;visibility:hidden}
+.x-live .x-where{transition:opacity .15s,visibility .15s}.at-top .x-where{opacity:0;visibility:hidden}
 /* one button: at the top, where the name is already on the page, it says what it does */
-.x-brand{display:inline-grid;align-items:baseline;align-content:center;justify-items:center}.x-brand>*{grid-area:1/1;transition:opacity .15s}.x-ask{font-size:14px;line-height:1}
+.x-brand{display:inline-grid;align-items:baseline;align-content:center;justify-items:center}.x-brand>*{grid-area:1/1}.x-live .x-brand>*{transition:opacity .15s}.x-ask{font-size:14px;line-height:1}
 .at-top .x-brand .x-mark,body:not(.at-top) .x-ask{opacity:0}
 .year{margin:0;position:relative;display:flex;align-items:baseline;gap:16px;padding:44px 0 20px 128px;font-size:24px;line-height:32px;font-weight:600}
 .year span{font-size:12px;font-weight:400;color:var(--lok-muted)}

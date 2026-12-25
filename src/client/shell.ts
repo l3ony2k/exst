@@ -6,7 +6,7 @@ import type { Row, SourceId } from '../types.ts';
 import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
 import { plural } from '../view/text.ts';
 import { clamp } from './beside.ts';
-import { list, load, lost, picked, rowOf, START, TODAY, whenLost } from './data.ts';
+import { handed, handOn, list, load, lost, picked, rowOf, START, TODAY, whenLost } from './data.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export { calm, clamp };
@@ -18,6 +18,8 @@ interface View {
   day(): number;
   /** Goes to a day, or to the nearest older one that has something. */
   go(d: number): void;
+  /** After a reload the view finds its day again by itself, not the browser. */
+  keeps?: boolean;
   /** Takes hold of the canvas. Without it the page scrolls. */
   grab?: Grab;
 }
@@ -82,8 +84,9 @@ export function shell(view: View) {
   document.querySelectorAll<HTMLAnchorElement>('.x-view').forEach((a) => {
     const keep = () => { a.hash = `${view.day() === TODAY ? '' : toDay(view.day())}${picked.size ? '/' + [...picked] : ''}`; };
     a.addEventListener('pointerdown', keep);
-    a.addEventListener('click', keep);
+    a.addEventListener('click', () => { keep(); handOn(view.day()); });
   });
+  addEventListener('pagehide', () => handOn(view.day()));
   pan(view.grab ?? (() => { const y = scrollY; return (_, dy) => scrollTo({ top: y - dy, behavior: 'instant' }); }));
   missing();
   theme();
@@ -97,9 +100,16 @@ export function shell(view: View) {
   });
   sync();
   view.draw();
-  const d = /^\d{4}-\d\d-\d\d$/.test(day) ? toNum(day) : NaN;
+  let d = /^\d{4}-\d\d-\d\d$/.test(day) ? toNum(day) : NaN;
+  if (view.keeps) {
+    history.scrollRestoration = 'manual';
+    const how = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (Number.isNaN(d) && handed !== undefined && how && how.type !== 'navigate') d = handed;
+  }
   if (d < TODAY) view.go(Math.max(START, d));
   if (location.hash) history.replaceState(null, '', location.pathname);
+  // The first picture is there at once; only what changes after it moves
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('x-live')));
 }
 
 /** The badges under About: a press copies one, as HTML to paste or as the address of the picture. */

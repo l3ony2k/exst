@@ -12,6 +12,7 @@ const pane = $('pane');
 const now = $('now');
 const heads = document.querySelector('.heads')!;
 const LAST = TODAY - START;
+let begun = false; // before that the day to start with is not known
 let at = -1; // days back from today
 let hit: SourceId | '' = '';
 let timer = 0;
@@ -40,7 +41,7 @@ function draw() {
   }
   strip.innerHTML = `${h}<div class="aim" aria-hidden="true" hidden><b></b></div>`;
   at = -1;
-  read();
+  if (begun) read();
 }
 function read() {
   const back = clamp(Math.round(scrollY / CELL), 0, LAST);
@@ -206,7 +207,11 @@ function settle() {
   if (performance.now() - moving < 60) return soon(60);
   if (held || touched || document.documentElement.classList.contains('x-panning')) return;
   const y = at * CELL;
-  if (Math.abs(scrollY - y) >= 1) scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' });
+  const off = y - scrollY;
+  if (Math.abs(off) < 1) return;
+  // The page is there at once and the strip follows: slow and even, and a hand that takes over meets no resistance
+  scrollTo({ top: y, behavior: 'instant' });
+  if (!calm.matches) strip.animate([{ translate: `0 ${off}px` }, { translate: '0 0' }], { duration: 520, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' });
 }
 const soon = (ms: number) => { clearTimeout(rest); rest = setTimeout(settle, ms); };
 if ('onscrollend' in window) addEventListener('scrollend', () => soon(0));
@@ -226,4 +231,6 @@ addEventListener('keydown', (e) => {
   scrollTo(0, clamp(back, 0, LAST) * CELL);
 });
 addEventListener('scroll', () => { aim(null); requestAnimationFrame(read); }, { passive: true });
-shell({ draw, day: () => TODAY - Math.max(0, at), go(d) { scrollTo(0, (TODAY - d) * CELL); read(); } });
+shell({ keeps: true, draw, day: () => TODAY - Math.max(0, at), go(d) { scrollTo(0, (TODAY - d) * CELL); read(); } });
+begun = true;
+read();

@@ -45,13 +45,13 @@ async function fill(box: HTMLElement) {
   const b = months[i]!;
   const newer = i ? months[i - 1]!.days.at(-1)!.d : undefined;
   const put = (rows: Row[] | null) => keepPlace(box, () => { box.innerHTML = blockHtml(b, newer, years, rows); });
-  if (!have(b.key)) put(null);
+  const done = (rows: Row[]) => { put(rows.filter(isPicked)); box.dataset.full = ''; revive(box); };
+  const here = have(b.key);
+  if (here) return done(here);
+  put(null);
   try {
-    const rows = (await load(b.key)).filter(isPicked);
-    if (!box.isConnected) return;
-    put(rows);
-    box.dataset.full = '';
-    revive(box);
+    const rows = await load(b.key);
+    if (box.isConnected) done(rows);
   } catch {
     late.add(box);
   }
@@ -453,7 +453,10 @@ function go(d: number) {
   if (d >= TODAY) { aim++; return scrollTo(0, 0); }
   const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
   if (i < 0) return goTo(() => boxes.at(-1));
+  // What is here already is drawn first, so that the day is found at once
+  for (const k of [i - 1, i, i + 1]) if (boxes[k] && have(months[k]!.key)) void fill(boxes[k]);
   goTo(() => [...boxes[i]!.querySelectorAll<HTMLElement>('.day')].find((e) => Number(e.dataset.d) <= d) ?? boxes[i]);
+  place();
 }
 for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => aim++, { passive: true });
 

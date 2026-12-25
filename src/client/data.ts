@@ -69,5 +69,25 @@ async function get(key: string): Promise<Row[]> {
   }
 }
 
+// What the page before knew, handed on, so that this one is whole the first time it is seen
+const KEEP = 'x-keep';
+interface Kept { day: number; rows: [key: string, version: number | undefined, rows: Row[]][] }
+/** Leaves the months around a day for the next page in this tab. */
+export function handOn(day: number) {
+  const far = (key: string) => Math.abs(toNum(`${key}-15`) - day);
+  const rows = [...months.keys()].sort((a, b) => far(a) - far(b)).slice(0, 6).map((key) => [key, overview.months[key], months.get(key)!]);
+  try { sessionStorage.setItem(KEEP, JSON.stringify({ day, rows })); } catch { /* storage may be off or full */ }
+}
+/** The day the page before was at. */
+export let handed: number | undefined;
+try {
+  const kept = JSON.parse(sessionStorage.getItem(KEEP) ?? 'null') as Kept | null;
+  sessionStorage.removeItem(KEEP);
+  if (kept) {
+    handed = kept.day;
+    for (const [key, version, rows] of kept.rows) if (version === overview.months[key]) { months.set(key, rows); index(rows); }
+  }
+} catch { /* then it is all asked for */ }
+
 // The page has asked for its newest months already; these take those answers
 for (const key of first.first) load(key).catch(() => {});

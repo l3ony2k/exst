@@ -152,6 +152,8 @@ a:hover>.x-out{translate:1px -1px}
 .x-srcs:popover-open{clip-path:inset(-20px);translate:none;transition-duration:.26s}
 @starting-style{.x-srcs:popover-open{clip-path:inset(100% -20px -20px -20px);translate:none}}
 .x-hint{animation:x-in .14s ease-out}@keyframes x-in{from{opacity:0;translate:0 4px}}
+/* one ground of dots under all views. It never moves, not even where phones ignore a fixed background */
+body{background:var(--lok-bg)}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 0/20px 20px}
 /* from one view to another only what is between the bars changes. The rule that asks for it is in the head of the page: it has to be there first */
 .x-head{view-transition-name:x-head}.lok-bar-foot{view-transition-name:x-foot}
 ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.2s}
