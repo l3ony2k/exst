@@ -4,7 +4,6 @@
 // Optional decisions, made by hand: .import/hold.json and .import/allow.json, lists of
 // entry ids to keep out, and to let in: unlisted posts, and own replies whose first post
 // stays out, which then stand alone. .import/fold.json maps ids to the words on their fold.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromBlock, type Block } from '../src/sources/arena.ts';
@@ -17,6 +16,7 @@ import { dayOf } from '../src/days.ts';
 import { withThreads } from '../src/store.ts';
 import { decode, plain } from '../src/text.ts';
 import type { Entry, Listen } from '../src/types.ts';
+import { batch, migrate, quote, run } from './d1.ts';
 
 const DIR = join(import.meta.dirname, '../.import');
 const read = (name: string) => readFileSync(join(DIR, name), 'utf8');
@@ -92,7 +92,6 @@ const strayFolds = folds.filter(([id]) => !shown.some((s) => s.entry.id === id))
 if (strayFolds.length) throw new Error(`folds without an entry: ${strayFolds.join(', ')}`);
 if (bad.length) throw new Error(`bad entries: ${bad.map((b) => b.entry.id).join(', ')}`);
 
-const q = (v: string | number | null) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replaceAll("'", "''")}'`);
 const now = Date.now();
 /** Statements stay well under the 100 KB that D1 accepts. */
 function insert(table: string, columns: string, rows: (string | number | null)[][]): string[] {
@@ -105,7 +104,7 @@ function insert(table: string, columns: string, rows: (string | number | null)[]
     size = 0;
   };
   for (const row of rows) {
-    const value = `(${row.map(q).join(', ')})`;
+    const value = `(${row.map(quote).join(', ')})`;
     const bytes = Buffer.byteLength(value);
     if (bytes > 90_000) throw new Error(`row too big: ${row[0]}`);
     if (size + bytes > 90_000) flush();
@@ -133,22 +132,20 @@ console.log('Bluesky copies left to the Fediverse', twins, '| held', hold.size, 
 console.log('first day', shown.map((s) => dayOf(s.entry.at)).sort()[0], '| statements', sql.length, '| listens', listens.length);
 
 if (process.argv.includes('--local')) {
-  const run = (...args: string[]) => execFileSync(join(import.meta.dirname, '../node_modules/.bin/cf'), ['d1', ...args, '--local', '--quiet'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
-  const db = '00000000-0000-4000-8000-000000000000';
-  run('migrations', 'apply', db);
-  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM covers; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
+  migrate();
+  run('DELETE FROM entries; DELETE FROM listens; DELETE FROM covers; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
   // Starting the CLI is the slow part, so send as many statements at once as a command line can hold.
-  let batch: { sql: string }[] = [];
+  let some: { sql: string }[] = [];
   let size = 0;
   const send = () => {
-    if (batch.length) run('raw', db, '--batch', JSON.stringify(batch));
-    batch = [];
+    if (some.length) batch(some);
+    some = [];
     size = 0;
   };
   for (const statement of sql) {
     const bytes = Buffer.byteLength(JSON.stringify(statement));
     if (size + bytes > 600_000) send();
-    batch.push({ sql: statement });
+    some.push({ sql: statement });
     size += bytes;
   }
   send();

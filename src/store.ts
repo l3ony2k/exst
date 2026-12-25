@@ -15,7 +15,8 @@ const CHECKS_BEFORE_GONE = 2;
 /**
  * Finds the first post of every own reply. `known(id)` looks up entries that are already
  * stored: the id of their thread, null when they start one, undefined when not stored.
- * A reply whose chain does not lead to a stored first post is left out.
+ * A reply whose chain does not lead to a stored first post is left out, unless it is stored
+ * itself: then it was let in by hand and stands alone.
  */
 export function withThreads(
   entries: Entry[],
@@ -26,14 +27,15 @@ export function withThreads(
     if (seen.has(id)) return undefined;
     seen.add(id);
     const entry = here.get(id);
-    if (entry) return entry.parent ? rootOf(entry.parent, seen) : id;
+    const root = entry && (entry.parent ? rootOf(entry.parent, seen) : id);
+    if (root !== undefined) return root;
     const stored = known(id);
     return stored === undefined ? undefined : (stored ?? id);
   };
   const out: { entry: Entry; thread: string | null }[] = [];
   for (const entry of entries) {
-    const thread = entry.parent ? rootOf(entry.parent) : null;
-    if (thread !== undefined) out.push({ entry, thread });
+    const root = rootOf(entry.id);
+    if (root !== undefined) out.push({ entry, thread: root === entry.id ? null : root });
   }
   return out;
 }

@@ -66,6 +66,13 @@ test('threads: found across visits, whole in every month they touch, kept when t
   expect(await shown()).toEqual(['status:9', 'status:2', 'status:1 gone']);
 });
 
+test('a reply let in by hand stands alone and stays, also when its first post is not here', async () => {
+  await save(db, 'status', { entries: [entry(2)] }, 1);
+  const pull = { entries: [entry(2, { parent: 'status:404', text: 'edited' }), entry(3, { parent: 'status:2' })], completeSince: at };
+  for (let i = 0; i < 3; i++) await save(db, 'status', pull, 2 + i);
+  expect((await month(db, '2026-01')).map((e) => [e.id, e.thread, e.text])).toEqual([['status:3', 'status:2', 't3'], ['status:2', undefined, 'edited']]);
+});
+
 test('held entries never come in, nor do replies to them', async () => {
   await db.prepare("INSERT INTO held VALUES ('status:1')").run();
   await save(db, 'status', { entries: [entry(1), entry(2, { parent: 'status:1' }), entry(3)] }, 1);

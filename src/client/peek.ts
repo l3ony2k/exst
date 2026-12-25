@@ -18,7 +18,7 @@ import { esc, plural } from '../view/text.ts';
 import { EASE, ease, IN, mix, OUT } from './motion.ts';
 import { $, calm, clamp, toHere } from './shell.ts';
 
-export interface Deck {
+interface Deck {
   /** Where a row is on the tape. */
   x(x: Row): number;
   /** The card of a row, if it has one: sideways on the tape, up and down in its window. */

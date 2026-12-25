@@ -1,4 +1,5 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
+import { DATABASE } from './database.ts';
 import * as entrypoint from './src/worker.ts' with { type: 'cf-worker' };
 
 export default defineConfig({
@@ -10,8 +11,7 @@ export default defineConfig({
     assets: { htmlHandling: 'none', runWorkerFirst: ['/', '/grid', '/tape', '/*.html', '/api/*'] },
     env: {
       ASSETS: bindings.assets(),
-      // Stands in until the real database exists; a deploy fails on purpose before that.
-      DB: bindings.d1({ id: '00000000-0000-4000-8000-000000000000' }),
+      DB: bindings.d1({ id: DATABASE }),
       FEDI_ACCESS_TOKEN: bindings.secret(),
       NEODB_ACCESS_TOKEN: bindings.secret(),
       ARENA_ACCESS_TOKEN: bindings.secret(),

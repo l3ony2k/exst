@@ -45,7 +45,7 @@ export function blockHtml(b: Block, newer: number | undefined, perYear: Map<numb
 }
 
 /** The room a block takes before it is drawn, as CSS. */
-export function blockSize(b: Block, newer: number | undefined): string {
+function blockSize(b: Block, newer: number | undefined): string {
   let px = 0;
   let years = 0;
   b.days.forEach(({ d }, i) => {
