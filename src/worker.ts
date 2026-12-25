@@ -6,8 +6,11 @@ import { type View, VIEWS } from './view/frame.ts';
 
 interface Env extends Secrets { DB: D1Database; ASSETS: Fetcher }
 
+/** Whoever has the address may look; search engines are asked to leave it out. */
+const UNLISTED = { 'X-Robots-Tag': 'noindex' };
+
 const json = (data: unknown, cache: string, status = 200) =>
-  Response.json(data, { status, headers: { 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } });
+  Response.json(data, { status, headers: { ...UNLISTED, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } });
 
 const SHORT = 'public, max-age=60, stale-while-revalidate=600';
 const FOREVER = 'public, max-age=31536000, immutable';
@@ -15,6 +18,7 @@ const FOREVER = 'public, max-age=31536000, immutable';
 const PAGE = 'public, max-age=0, s-maxage=60, must-revalidate';
 
 const PAGE_HEADERS = {
+  ...UNLISTED,
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': PAGE,
   'X-Content-Type-Options': 'nosniff',

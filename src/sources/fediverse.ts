@@ -59,7 +59,7 @@ export const fediverse: Source = {
   id: 'fediverse',
   every: 15,
   async pull({ FEDI_ACCESS_TOKEN }) {
-    const list = await getJson<Status[]>(`${API}/${ACCOUNT}/statuses?limit=40`, FEDI_ACCESS_TOKEN);
+    const list = await getJson<Status[]>(`${API}/${ACCOUNT}/statuses?limit=40&exclude_reblogs=true`, FEDI_ACCESS_TOKEN);
     return {
       entries: list.map((s) => fromStatus(s)).filter((e) => e !== null),
       // An unlisted post may have been let in by hand.

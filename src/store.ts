@@ -74,8 +74,8 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
       db.prepare(`UPDATE entries SET missing = missing + 1 WHERE ${absent}`).bind(source, pull.completeSince, present),
       db.prepare(
         `UPDATE entries SET gone = 1, updated = ?1, body = json_object('id', id, 'source', source, 'at', at)
-         WHERE source = ?2 AND gone = 0 AND missing >= ${CHECKS_BEFORE_GONE}`,
-      ).bind(now, source),
+         WHERE source = ?2 AND at > ?3 AND gone = 0 AND missing >= ${CHECKS_BEFORE_GONE}`,
+      ).bind(now, source, pull.completeSince),
     );
   }
   if (writes.length) {
@@ -213,7 +213,8 @@ const MONTH = `WITH here AS (SELECT id, thread FROM entries WHERE ${IN_MONTH}),
 interface Stored { day: string; thread: string | null; gone: number; body: string; folded: number | null; note: string | null }
 
 function shown(r: Stored): Shown {
-  const { warning, ...entry } = JSON.parse(r.body) as Entry;
+  // `parent` may name a post that is kept out, so it does not leave the database
+  const { warning, parent: _, ...entry } = JSON.parse(r.body) as Entry;
   // A choice made here wins over the content warning at the source.
   const words = warning ?? (entry.sensitive && entry.media ? 'Sensitive picture' : undefined);
   const folded = !r.gone && (r.folded ?? (words ? 1 : 0));

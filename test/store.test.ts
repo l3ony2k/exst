@@ -71,6 +71,8 @@ test('a reply let in by hand stands alone and stays, also when its first post is
   const pull = { entries: [entry(2, { parent: 'status:404', text: 'edited' }), entry(3, { parent: 'status:2' })], completeSince: at };
   for (let i = 0; i < 3; i++) await save(db, 'status', pull, 2 + i);
   expect((await month(db, '2026-01')).map((e) => [e.id, e.thread, e.text])).toEqual([['status:3', 'status:2', 't3'], ['status:2', undefined, 'edited']]);
+  // Where it was posted there is one before it, which is not told
+  expect(JSON.stringify(await month(db, '2026-01'))).not.toContain('404');
 });
 
 test('held entries never come in, nor do replies to them', async () => {

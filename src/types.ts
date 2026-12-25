@@ -71,7 +71,7 @@ export interface Source {
 }
 
 /** An entry as the site gets it. */
-export type Shown = Partial<Omit<Entry, 'warning'>> & Pick<Entry, 'id' | 'source' | 'at'> & {
+export type Shown = Partial<Omit<Entry, 'warning' | 'parent'>> & Pick<Entry, 'id' | 'source' | 'at'> & {
   day: string;
   thread?: string;
   /** Deleted at the source: only its moment is left. */

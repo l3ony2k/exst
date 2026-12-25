@@ -122,7 +122,7 @@ function take() {
     if (!b) return;
     const src = `https://ex.st/${b.dataset.take}`;
     const link = $('about').querySelector<HTMLInputElement>('[name=take]:checked')!.value === 'link';
-    const text = link ? src : `<a href="${b.dataset.to}"><img src="${src}" width="88" height="31" alt="${b.dataset.name}"></a>`;
+    const text = link ? src : `<a href="https://ex.st"><img src="${src}" width="88" height="31" alt="ex.st"></a>`;
     b.textContent = (await copy(text, b)) ? 'Copied' : 'Failed';
     clearTimeout(Number(b.dataset.timer));
     b.dataset.timer = String(setTimeout(() => { b.textContent = 'Copy'; }, 1600));

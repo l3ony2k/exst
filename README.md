@@ -9,7 +9,7 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 | `src/sources/` | one file per source: fetch it, turn it into entries. Listed in `index.ts` |
 | `src/store.ts` | saving, own threads, deletions, reading by month |
 | `src/sync.ts` | which source is next, longer waits after failures |
-| `src/worker.ts` | the pages, `/api/overview`, `/api/month/2026-12`, the scheduled run |
+| `src/worker.ts` | the pages, `/api/month/2026-12`, the scheduled run |
 | `src/page.ts` | fills `thread.html`, `grid.html` and `tape.html` with the overview and the newest rows |
 | `src/view/` | how things look, as HTML text; used by the Worker and the browser |
 | `src/client/` | what runs in the browser: one file and one stylesheet per view. `lok/` is a copy of lok-design-system |

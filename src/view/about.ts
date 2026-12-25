@@ -29,9 +29,9 @@ const ME = [
 
 /** 88 by 31 each: where it goes, its picture, which has a `-light` one beside it, and what it says. */
 const PLACES = [
-  ['mailto:i@ex.st', '/email-88x31', 'Write to i@ex.st'],
-  ['https://lok.computer', '/lok-computer-88x31', 'lok.computer'],
-  ['https://l3on.site', '/l3on-site-88x31', 'l3on.site'],
+  ['mailto:i@ex.st', '/badges/email', 'Write to i@ex.st'],
+  ['https://lok.computer', '/badges/lok-computer', 'lok.computer'],
+  ['https://l3on.site', '/badges/l3on-site', 'l3on.site'],
 ] as const;
 
 /** The words are from lok.computer too. Pictures are 520 by 292, in public/projects. */
@@ -42,11 +42,8 @@ const PROJECTS = [
   { name: 'are.na blocks feed', pic: 'feed', site: 'https://journal.lok.computer', repo: 'are.na-blocks-feed', say: 'A minimalist thoughts feed that displays blocks from your Are.na channel, heavily inspired by thoughts.page.' },
 ];
 
-/** Every badge there is to take. The first of each is the one About itself shows. */
-const BUTTONS = [
-  { name: 'ex.st', to: 'https://ex.st', file: '88x31', kinds: ['', 'grid', 'tape', 'cat'] },
-  { name: 'i@ex.st', to: 'mailto:i@ex.st', file: 'email-88x31', kinds: ['', 'dots', 'cat'] },
-];
+/** The badges to take, each also in light. The first is the default. */
+const BUTTONS = ['88x31', '88x31-dots', '88x31-tape', '88x31-cat'];
 
 /** On a phone what is in the <span> is left out: the title says it already. */
 const TABS = { this: '<span>About </span>this', me: '<span>About </span>me', projects: 'Projects', buttons: 'Buttons', status: 'Status' };
@@ -62,10 +59,8 @@ const projects = `<ul class="x-projects">${PROJECTS.map((p) =>
   `<li><img src="/projects/${p.pic}.webp" width="520" height="292" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
 
 const buttons = `<div class="x-take"><span class="lok-seg" role="radiogroup" aria-label="What to copy"><label><input type="radio" name="take" value="html" checked><span>HTML</span></label><label><input type="radio" name="take" value="link"><span>Image link</span></label></span>
-${BUTTONS.map((b) => `<h3>${b.name}</h3><ul>${b.kinds.flatMap((k) => ['', 'light'].map((l) => {
-  const file = `${[b.file, k, l].filter(Boolean).join('-')}.gif`;
-  return `<li><img src="/${file}" width="88" height="31" alt="${esc([b.name, k, l || 'dark'].filter(Boolean).join(', '))}" loading="lazy"><button class="lok-btn" type="button" data-take="${file}" data-to="${b.to}" data-name="${b.name}">Copy</button></li>`;
-})).join('')}</ul>`).join('')}</div>`;
+<ul>${BUTTONS.flatMap((b) => [b, `${b}-light`]).map((b) =>
+  `<li><img src="/${b}.gif" width="88" height="31" alt="${b}" loading="lazy"><button class="lok-btn" type="button" data-take="${b}.gif">Copy</button></li>`).join('')}</ul></div>`;
 
 /** Every source with its years: a square for each, as large as the year was full. */
 function status(o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number) {
