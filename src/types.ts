@@ -14,6 +14,8 @@ export interface Card { url: string; title?: string; text?: string; image?: stri
 
 export interface Track { title: string; artist: string; url?: string; plays: number }
 
+export interface Counts { replies?: number; boosts?: number; likes?: number }
+
 export interface Entry {
   id: string;
   source: SourceId;
@@ -32,6 +34,8 @@ export interface Entry {
   sensitive?: boolean;
   /** Custom emoji used in the text: name to picture. */
   emoji?: Record<string, string>;
+  /** What others did with a post, as of the last visit. Only when there is something. */
+  counts?: Counts;
   /** The own post this one replies to. */
   parent?: string;
   work?: { act: 'want' | 'doing' | 'done' | 'dropped' | 'review'; kind: string; rating?: number; cover?: string };

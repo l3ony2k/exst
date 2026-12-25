@@ -101,3 +101,12 @@ test('a day of bulk imports is one line that holds the others', async () => {
   const [b] = blocks(new Map([['neodb', new Map([[1, 12]])]]), new Set());
   expect([b!.n, b!.lines]).toEqual([12, 1]);
 });
+
+test('what others did is told under the post, not in the line, and not while it is folded', () => {
+  const x = row({ text: 'a', counts: { replies: 1, boosts: 5 } });
+  expect(full(x)).toContain('<span>1 reply</span><span>5 boosts</span>');
+  expect(full(x)).not.toContain('like');
+  expect(brief(x) + more(x)).not.toContain('boost');
+  expect(full(row({ source: 'bluesky', text: 'a', counts: { boosts: 1, likes: 2 } }))).toContain('<span>1 repost</span><span>2 likes</span>');
+  expect(full({ ...x, fold: 'heavy' })).not.toContain('boosts');
+});

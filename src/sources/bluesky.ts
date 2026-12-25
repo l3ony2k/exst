@@ -1,4 +1,5 @@
 import { getJson } from '../http.ts';
+import { tally } from '../text.ts';
 import type { Card, Entry, Media, Source } from '../types.ts';
 
 interface Embed {
@@ -15,6 +16,7 @@ export interface FeedItem {
     uri: string;
     author: { did: string };
     labels?: { val: string }[];
+    replyCount?: number; repostCount?: number; likeCount?: number;
     embed?: Embed;
     record: {
       createdAt: string; text: string;
@@ -93,6 +95,7 @@ export function fromFeedItem({ reason, post }: FeedItem): Entry | null {
     text: fullText(record).trim() || undefined,
     ...attachments(post.embed),
     sensitive: post.labels?.length ? true : undefined,
+    counts: tally(post.replyCount, post.repostCount, post.likeCount),
     parent: record.reply && `bluesky:${key(record.reply.parent.uri)}`,
   };
 }

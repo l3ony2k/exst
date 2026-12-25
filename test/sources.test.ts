@@ -20,6 +20,8 @@ test('plain text keeps full links, mention names and line breaks', () => {
 
 test('Fediverse: only public originals and own replies', () => {
   expect(fromStatus(status())?.text).toBe('hi');
+  expect(fromStatus(status({ replies_count: 2, reblogs_count: 0, favourites_count: 3 }))?.counts).toEqual({ replies: 2, likes: 3 });
+  expect(fromStatus(status({ replies_count: 0 }))?.counts).toBeUndefined();
   for (const visibility of ['unlisted', 'private', 'direct']) expect(fromStatus(status({ visibility }))).toBeNull();
   expect(fromStatus(status({ reblog: {} }))).toBeNull();
   expect(fromStatus(status({ local_only: true }))).toBeNull();

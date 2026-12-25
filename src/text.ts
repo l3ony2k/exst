@@ -1,3 +1,4 @@
+import type { Counts } from './types.ts';
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 export const decode = (s: string) =>
@@ -22,4 +23,10 @@ export function plain(html: string): string {
     .replace(/<\/(p|div|li|blockquote|h\d)>/gi, '\n\n')
     .replace(/<[^>]+>/g, '');
   return decode(text).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** Numbers worth keeping: those above zero, or nothing at all. */
+export function tally(replies = 0, boosts = 0, likes = 0): Counts | undefined {
+  if (!replies && !boosts && !likes) return undefined;
+  return { ...(replies && { replies }), ...(boosts && { boosts }), ...(likes && { likes }) };
 }

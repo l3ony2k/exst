@@ -127,7 +127,17 @@ function bodyHtml(x: Shown): string {
     const title = c.title && c.title !== x.title ? `<b>${esc(c.title)}</b>` : '';
     h += `<a class="x-card" href="${esc(c.url)}" ${OUT}>${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ''}<span>${title}<small>${esc(hostOf(c.url))}</small></span></a>`;
   }
-  return h;
+  return h + countsHtml(x);
+}
+
+function countsHtml({ counts: c, source }: Shown): string {
+  if (!c) return '';
+  const facts = [
+    c.replies && `${c.replies.toLocaleString('en')} ${c.replies === 1 ? 'reply' : 'replies'}`,
+    c.boosts && plural(c.boosts, source === 'bluesky' ? 'repost' : 'boost'),
+    c.likes && plural(c.likes, 'like'),
+  ].filter(Boolean);
+  return `<p class="lok-meta x-counts">${facts.map((f) => `<span>${f}</span>`).join('')}</p>`;
 }
 
 /** Everything a row holds. A folded row only holds its words and a button. */

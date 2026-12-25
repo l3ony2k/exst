@@ -1,5 +1,5 @@
 import { getJson } from '../http.ts';
-import { isRich, plain } from '../text.ts';
+import { isRich, plain, tally } from '../text.ts';
 import type { Entry, Media, Source } from '../types.ts';
 
 export interface Status {
@@ -7,6 +7,7 @@ export interface Status {
   reblog: unknown; local_only?: boolean; sensitive: boolean; spoiler_text: string;
   in_reply_to_id: string | null; in_reply_to_account_id: string | null;
   account: { id: string };
+  replies_count?: number; reblogs_count?: number; favourites_count?: number;
   emojis?: { shortcode: string; url: string }[];
   application?: { name: string } | null;
   media_attachments: {
@@ -46,6 +47,7 @@ export function fromStatus(s: Status, allow = ['public']): Entry | null {
     warning: s.spoiler_text || undefined,
     sensitive: s.sensitive || undefined,
     emoji: s.emojis?.length ? Object.fromEntries(s.emojis.map((e) => [e.shortcode, e.url])) : undefined,
+    counts: tally(s.replies_count, s.reblogs_count, s.favourites_count),
     parent: s.in_reply_to_id ? `fediverse:${s.in_reply_to_id}` : undefined,
   };
 }

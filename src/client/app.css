@@ -99,3 +99,5 @@ a:hover>.x-out{translate:1px -1px}
 .x-about dd small{display:inline-block;margin-inline-start:1em;color:var(--lok-muted)}
 @media(max-width:767px){.x-where span,.x-view span,#today span{display:none}.x-view,#today{width:32px;padding:0;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.x-mark i::before,.x-mark i::after{transition:none}}
+.x-full .x-counts{margin:.8em 0 0}.x-parts .x-counts{margin-top:.4em}
+.x-tracks a>span:last-child{text-align:end}
