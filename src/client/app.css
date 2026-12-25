@@ -12,7 +12,8 @@
 .x-mark i::after{height:.53em;bottom:0;transform:scaleY(0);transform-origin:bottom}
 :is(a,button,h1):hover>.x-mark i::before,.x-mark:hover i::before{transform:translateY(-.66em)}
 :is(a,button,h1):hover>.x-mark i::after,.x-mark:hover i::after{transform:none}
-.x-brand .x-mark{font-size:16px}
+/* the name is a title that can be pressed; only the word About, in the thread, looks like a button */
+.x-brand .x-mark{font-size:16px}body:not(.at-top) .x-brand,.x-brand:not(:has(.x-ask)){padding-inline:0;color:var(--lok-text);background:none;border-color:transparent;box-shadow:none}
 .lok-btn[aria-current]{color:var(--lok-text);background:var(--lok-control-on)}
 .x-lead{display:flex;align-items:baseline;gap:8px;min-width:0}
 .x-where{display:flex;align-items:baseline;gap:1em;min-width:0;margin-inline-start:4px;white-space:nowrap;font-size:12px;color:var(--lok-muted)}
