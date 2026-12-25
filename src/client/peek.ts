@@ -1,9 +1,10 @@
 /**
  * What opens on the tape, by one rule: it grows out of the place that was pressed, and stays tied to it.
  *
- * The box stands beside its source, with a line to the moment on the axis, and everything else steps back.
+ * A card becomes the box, and the box becomes the card again: the two are never seen together. From a mark on
+ * the axis it grows beside the mark. A line ties it to its moment, which it never covers; the rest steps back.
  * A number on the axis opens as a list first; one of the list then takes its place, with a way back.
- * On a narrow screen there is no room for a line: the box rises from below, and its source comes to the middle.
+ * On a narrow screen there is no room for a line: the box goes to the lower half, and its moment comes to the middle of the upper one.
  */
 import { parts, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
@@ -47,29 +48,36 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
 
   let row: Row | undefined; // what is read
   let group: Row[] | undefined; // the rows of the number it came from, newest first
-  let side = 1;
+  let here = false; // open, or on its way there; not on its way back
   let left = 0;
+  let slot = 0; // where in the window its moment is, or will be
+  let below = false; // which side of the axis
   let foot: number | null = null; // while stepping, the buttons stay under the hand
-  let was = 0; // the lift before a sheet came up
+  let was = 0; // the lift before the lower half was taken
   let sheet = false;
+  let own = false; // the line is being moved from here
   let sliding = 0;
   let turn = 0;
+  let growing: { a: Animation[]; end: () => void } | undefined;
 
-  const isOpen = () => !box.hidden;
-  const at = () => (row ? on.x(row) : (on.x(group![0]!) + on.x(group!.at(-1)!)) / 2);
+  const isOpen = () => here;
+  const cardOf = () => (row && on.card(row.id)) || undefined;
+  /** The middle and half the width of what it stands for on the axis. */
+  const place = () => {
+    if (row) return { x: on.x(row), half: 6 };
+    const [a, b] = [on.x(group!.at(-1)!), on.x(group![0]!)];
+    return { x: (a + b) / 2, half: (b - a) / 2 + 10 };
+  };
   const lineY = () => axis.getBoundingClientRect().top;
-
-  /** What must stay in view beside the box: the moment, with its card if that is near enough. */
-  function source() {
-    const x = at();
-    const ends = row ? [x, x] : [on.x(group!.at(-1)!), on.x(group![0]!)];
-    const c = row && on.card(row.id);
-    const s = { l: Math.min(ends[0]!, c?.l ?? x) - 10, r: Math.max(ends[1]!, c?.r ?? x) + 10, c };
-    return s.r - s.l + box.offsetWidth + AWAY + 2 * EDGE > tape.clientWidth ? { l: x - 10, r: x + 10, c } : s;
+  /** Where the line will be, moves that are still under way counted as done. */
+  const lineRest = () => tape.offsetTop + parseFloat(axis.style.top) + on.lift();
+  function move(to: number) {
+    own = true;
+    on.move(to, true);
+    own = false;
   }
 
   function slide(to: number) {
-    to = Math.round(clamp(to, 0, tape.scrollWidth - tape.clientWidth));
     const far = Math.abs(to - tape.scrollLeft);
     if (far < 1) return settle();
     const smooth = !calm.matches && far < tape.clientWidth * 2;
@@ -80,22 +88,44 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   function settle() {
     clearTimeout(sliding);
     sliding = 0;
-    if (!isOpen()) return;
-    const c = row && on.card(row.id);
-    // A card further out than the window comes in
-    if (c && !sheet) {
-      const top = 34, low = tape.clientHeight - 10;
-      if (c.t < top) on.move(on.lift() + top - c.t);
-      else if (c.b > low) on.move(on.lift() + low - c.b);
-    }
     follow();
-    upright();
   }
   tape.addEventListener('scrollend', () => { if (sliding) settle(); });
+
+  /** Up and down: on the side of its card if it fits there, so that the axis stays free; else across it. */
+  let tall = 0;
+  function upright(): boolean {
+    const high = tape.offsetTop + 34;
+    const low = tape.offsetTop + tape.clientHeight - 10;
+    const y = lineRest();
+    box.style.maxHeight = `${low - high}px`;
+    const h = (tall = box.offsetHeight);
+    const c = cardOf();
+    const over = h <= y - 20 - high;
+    const under = h <= low - y - 34;
+    if (foot === null) below = c ? tape.offsetTop + (c.t + c.b) / 2 > y : !over && under;
+    const want = foot !== null ? foot - h : c ? tape.offsetTop + (c.t + c.b - h) / 2 : below ? y + 46 : y - 36 - h;
+    let top: number;
+    if (below ? under : over) top = below ? clamp(want, y + 34, low - h) : clamp(want, high, y - 20 - h);
+    else top = clamp(foot !== null ? want : y - h / 2, high, low - h);
+    box.style.top = `${Math.round(top)}px`;
+    return top < y + 30 && top + h > y - 16;
+  }
+  /** A box across the axis stands beside its moment, on the side of its card if there is room. */
+  function aside(x: number, half: number, to = 1): number {
+    const wide = tape.clientWidth;
+    const w = box.offsetWidth;
+    const fits = (s: number) => (s > 0 ? wide - x : x) - half - AWAY - EDGE >= w;
+    const s = fits(to) ? to : fits(-to) ? -to : x < wide / 2 ? 1 : -1;
+    return clamp(s > 0 ? x + half + AWAY : x - half - AWAY - w, EDGE, wide - EDGE - w);
+  }
 
   /** `stay`: the box keeps its place and the tape moves under it. */
   function seat(stay: boolean) {
     const wide = tape.clientWidth;
+    const { x, half } = place();
+    const ends = (n: number) => Math.round(clamp(n, 0, tape.scrollWidth - wide));
+    if (!sliding) slot = x - tape.scrollLeft;
     // On its way from here on: a moment that is still out of the window is no reason to close
     clearTimeout(sliding);
     sliding = window.setTimeout(settle, 900);
@@ -104,77 +134,120 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     sheet = now;
     box.classList.toggle('sheet', sheet);
     tape.classList.toggle('sheeted', sheet);
-    box.style.maxHeight = '';
     if (sheet) {
-      box.style.left = box.style.top = '';
-      const room = tape.offsetTop + tape.clientHeight - box.offsetHeight; // the box ends where the tape does
-      const c = row && on.card(row.id);
-      const y = lineRest();
-      const t = Math.min(c?.t ?? y - 10, y - 10);
-      const b = Math.max(c?.b ?? y + 10, y + 30);
-      const high = 34, low = room - tape.offsetTop - 6;
-      const mid = (high + low) / 2 - (t + b) / 2;
-      on.move(on.lift() + clamp(y + mid, high + 12, low - 30) - y, true);
-      return slide(at() - wide / 2);
+      box.style.left = box.style.top = box.style.maxHeight = '';
+      tall = box.offsetHeight;
+      const room = tape.clientHeight - tall; // the box ends where the tape does
+      move(on.lift() + tape.offsetTop + (34 + room) / 2 - lineRest());
+      return slide(ends(x - wide / 2));
     }
+    const across = upright();
     const w = box.offsetWidth;
-    const s = source();
-    const x = tape.scrollLeft;
-    const both = s.r - s.l + AWAY + EDGE; // the source wholly in the window, and the way to the box
-    const beside = (from: number) => (side > 0 ? clamp(s.r - from + AWAY, both, wide - EDGE - w) : clamp(s.l - from - AWAY - w, EDGE, wide - both - w));
+    const c = cardOf();
+    const covered = (at: number) => across && at + half > left - 20 && at - half < left + w + 20;
     if (!stay) {
-      const right = wide - EDGE - (s.r - x);
-      const before = s.l - x - EDGE;
-      side = right >= w + AWAY ? 1 : before >= w + AWAY ? -1 : right >= before ? 1 : -1;
-      left = beside(x);
-      foot = null;
+      const mid = c && (c.l + c.r) / 2 - x; // from its moment
+      slot = clamp(slot, half + 24, wide - half - 24);
+      left = c && !across ? clamp(slot + mid! - w / 2, EDGE, wide - EDGE - w) : aside(slot, half, mid && mid < 0 ? -1 : 1);
     }
-    let to = clamp(side > 0 ? s.r - (left - AWAY) : s.l - (left + w + AWAY), 0, tape.scrollWidth - wide);
-    // At an end of the tape there may be no room to move: then the box goes to the other side
-    if (side > 0 ? s.r - to > left - 20 : s.l - to < left + w + 20) { side = -side; left = beside(to); to = clamp(to, 0, tape.scrollWidth - wide); }
+    if (covered(slot)) slot = left - AWAY - half >= 24 ? left - AWAY - half : left + w + AWAY + half;
+    const to = ends(x - slot);
+    // At an end of the tape there may be no room to move: then the box does
+    slot = x - to;
+    if (covered(slot)) left = aside(slot, half);
     box.style.left = `${Math.round(left)}px`;
-    upright();
     slide(to);
   }
-  /** Where the line will be, moves that are still under way counted as done. */
-  const lineRest = () => parseFloat(axis.style.top) + on.lift();
 
-  /** Up and down: in the half of its source if it fits there, so that the axis stays free; else across it. */
-  function upright() {
-    if (sheet || !isOpen()) return;
-    const high = tape.offsetTop + 34;
-    const low = tape.offsetTop + tape.clientHeight - 10;
-    if (foot !== null) box.style.maxHeight = `${foot - high}px`;
-    else box.style.maxHeight = `${low - high}px`;
-    const h = box.offsetHeight;
-    const y = tape.offsetTop + lineRest();
-    const c = row && on.card(row.id);
-    const mid = c && tape.offsetTop + (c.t + c.b) / 2;
-    const below = mid !== undefined && mid > y;
-    let top: number;
-    if (foot !== null) top = foot - h;
-    else if (below ? h <= low - y - 34 : h <= y - 20 - high) {
-      top = below ? clamp(mid - h / 2, y + 34, low - h) : clamp(mid === undefined ? y - 36 - h : mid - h / 2, high, y - 20 - h);
-    } else top = clamp(y - h / 2, high, low - h);
-    box.style.top = `${Math.round(top)}px`;
-    track();
-  }
-
-  /** The line from the moment to the box, drawn again on every move. */
-  function track() {
-    if (!isOpen()) return;
-    const x = at() - tape.scrollLeft;
-    if (!sliding && (x < -2 || x > tape.clientWidth + 2)) return close();
-    if (sheet) return line.setAttribute('d', '');
+  /** The line from the moment to the box, drawn again on every move. `by`: how far up or down a hand has moved the axis. */
+  function track(by = 0) {
+    if (!here) return;
+    const { x: at, half } = place();
+    const x = at - tape.scrollLeft;
+    if (!sliding && (x < -2 || x > tape.clientWidth + 2)) return close(true);
+    if (by && !own && !sheet) {
+      // The box goes along, as far as there is room
+      growing?.end();
+      box.classList.toggle('glide', !tape.matches('.drag,.live'));
+      if (foot !== null) foot += by;
+      const w = box.offsetWidth;
+      if (upright() && x + half > left - 20 && x - half < left + w + 20) box.style.left = `${Math.round((left = aside(x, half)))}px`;
+      follow();
+    }
     const r = box.getBoundingClientRect();
     const y = lineY() + 0.5;
     const to = r.bottom < y ? r.bottom - 1 : r.top > y ? r.top + 1 : y;
-    line.setAttribute('d', `M${x} ${y}L${x < r.left + r.width / 2 ? r.left : r.right} ${to}`);
+    // Straight up or down where it can, else to the near corner
+    const end = to !== y && x > r.left && x < r.right ? x : x < (r.left + r.right) / 2 ? r.left : r.right;
+    line.setAttribute('d', `M${x} ${y}L${end} ${to}`);
   }
-  /** The line on the tape glides when it is moved, and nothing tells of its steps: look for as long as that takes. */
+  /** Glides tell nothing of their steps: look for as long as they take. */
   function follow(until = performance.now() + 340) {
     cancelAnimationFrame(turn);
-    turn = requestAnimationFrame(() => { track(); if (performance.now() < until && isOpen()) follow(until); });
+    turn = requestAnimationFrame(() => { track(); if (performance.now() < until && here) follow(until); });
+  }
+
+  /** Where it comes from and goes back to: its card, or a small square on the axis. */
+  function origin(): DOMRect {
+    const el = row && !group && deck.querySelector<HTMLElement>(`.c[data-id="${CSS.escape(row.id)}"]`);
+    if (el) return el.getBoundingClientRect();
+    return new DOMRect(place().x - tape.scrollLeft - 7, lineY() - 7, 15, 15);
+  }
+  /**
+   * From one size to another. What is inside keeps the width it has when open and is only uncovered,
+   * so no line of text breaks anew. The words of the card go before those of the box come, and its picture
+   * grows into the first one inside.
+   */
+  function morph(small: DOMRect, back: boolean, done: () => void) {
+    growing?.end();
+    if (calm.matches) return done();
+    const big = box.getBoundingClientRect();
+    const card = (row && !group && deck.querySelector<HTMLElement>(`.c[data-id="${CSS.escape(row.id)}"]`)) || undefined;
+    const face = card ? (card.cloneNode(true) as HTMLElement) : undefined;
+    if (card && face) {
+      face.className = `${card.className.replace(' from', '')} face`;
+      face.removeAttribute('style');
+      face.inert = true;
+      box.append(face);
+    }
+    box.style.setProperty('--w', `${box.clientWidth}px`);
+    box.classList.add('morph');
+    const frame = (r: DOMRect) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const how = { duration: back ? 190 : 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' as const };
+    const way = (a: Keyframe, b: Keyframe) => (back ? [b, a] : [a, b]);
+    const thumb = card?.querySelector<HTMLImageElement>('.pics img');
+    const full = (body.querySelector('.here') ?? body).querySelector<HTMLElement>('img:not(.x-emoji),video');
+    // Measured while the box still has its full size
+    const [t, c, f, b] = [thumb, card, full, body].map((e) => e?.getBoundingClientRect());
+    const a = [box.animate(way(frame(small), frame(big)), how)];
+    const fade = (el: Element, on: number, off: number) =>
+      a.push(el.animate([{ opacity: on }, { opacity: on, offset: 0.3 * (on ? 0 : 1) }, { opacity: off, offset: on ? 0.35 : 0.8 }, { opacity: off }], { ...how, easing: 'linear' }));
+    for (const el of box.children) if (el !== face) fade(el, back ? 1 : 0, back ? 0 : 1);
+    if (face) fade(face, back ? 0 : 1, back ? 1 : 0);
+    let flown: HTMLImageElement | undefined;
+    if (thumb?.complete && thumb.naturalWidth && full && t && c && f && b) {
+      if (f.width && f.top >= b.top - 1 && f.bottom <= b.bottom + 1) {
+        flown = Object.assign(document.createElement('img'), { src: thumb.src, alt: '', className: 'flown' });
+        document.body.append(flown);
+        face!.querySelector('.pics')!.classList.add('left');
+        full.style.visibility = 'hidden';
+        // Until the large one has come, the small one stands in for it
+        if (!back) full.style.background = `url("${CSS.escape(thumb.src)}") center/cover`;
+        a.push(flown.animate(way(frame(new DOMRect(small.x + t.x - c.x, small.y + t.y - c.y, t.width, t.height)), frame(f)), how));
+      }
+    }
+    const job = { a, end() {
+      if (growing !== job) return;
+      growing = undefined;
+      a.forEach((x) => x.cancel());
+      face?.remove();
+      flown?.remove();
+      if (flown) full!.style.visibility = '';
+      box.classList.remove('morph');
+      done();
+    } };
+    growing = job;
+    a[0]!.onfinish = job.end;
   }
 
   function draw() {
@@ -215,50 +288,60 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
       span.style.left = `${l - 4}px`;
       span.style.width = `${r - l + 8}px`;
     }
-    tape.classList.add('peeking');
+    tape.classList.add('peeking', 'opened');
     on.light(new Set(row ? [row.id] : []));
   }
   function show(stay: boolean) {
+    growing?.end();
     // Stepping, what was at the foot of the box stays there
-    if (stay && !sheet && foot === null) foot = box.getBoundingClientRect().bottom;
+    if (!stay) foot = null;
+    else if (!sheet && foot === null) foot = box.getBoundingClientRect().bottom;
+    box.classList.remove('glide');
     draw();
-    const first = box.hidden;
     box.hidden = false;
-    seat(stay && !first);
+    here = true;
+    seat(stay);
     if (row) toHere(body); else body.scrollTop = 0;
     follow();
   }
 
-  function open(x: Row) {
-    if (isOpen() && !group && row === x) return close();
-    row = x;
-    group = undefined;
+  function start(x?: Row, xs?: Row[]) {
+    if (here && (xs ? group?.[0] === xs[0] : !group && row === x)) return close();
+    growing?.end();
+    if (here) close(true);
+    [row, group] = [x, xs];
+    const from = origin();
     show(false);
+    morph(from, false, follow);
     box.focus({ preventScroll: true });
   }
-  function openAll(xs: Row[]) {
-    if (isOpen() && group?.[0] === xs[0]) return close();
-    row = undefined;
-    group = xs;
-    show(false);
-    box.focus({ preventScroll: true });
-  }
-  function close() {
-    if (!isOpen()) return;
+  /** `now`: at once, when the place it came from is gone or on its way out. */
+  function close(now = false) {
+    if (!here) return;
+    growing?.end();
     const held = box.contains(document.activeElement);
     const id = (group?.[0] ?? row)?.id;
-    box.hidden = pin.hidden = span.hidden = true;
-    body.textContent = ''; // a video in it stops
+    here = false;
     clearTimeout(sliding);
     sliding = 0;
-    row = group = undefined;
     foot = null;
     line.setAttribute('d', '');
+    pin.hidden = span.hidden = true;
     tape.classList.remove('peeking', 'sheeted');
-    if (sheet) on.move(was, true);
-    sheet = false;
-    on.light(NONE);
-    if (held && id) deck.querySelector<HTMLElement>(`button[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    if (sheet) move(was);
+    const done = () => {
+      box.hidden = true;
+      body.textContent = ''; // a video in it stops
+      row = group = undefined;
+      sheet = false;
+      tape.classList.remove('opened');
+      on.light(NONE);
+      if (held && id) deck.querySelector<HTMLElement>(`button[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    };
+    const to = now ? undefined : origin();
+    if (to) to.y += sheet ? lineRest() - lineY() : 0; // the axis is still on its way back
+    if (!to || to.right < 0 || to.left > innerWidth || to.bottom < tape.offsetTop || to.top > innerHeight) done();
+    else morph(to, true, done);
   }
 
   const inGroup = (s: 1 | -1) => group && group[group.indexOf(row!) + s];
@@ -274,8 +357,8 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   $('older').onclick = () => step(1);
   $('newer').onclick = () => step(-1);
   $('back').onclick = () => { row = undefined; show(true); box.focus({ preventScroll: true }); };
-  $('shut').onclick = close;
-  $('closer').onclick = () => { const xs = group!; close(); on.zoom(xs); };
+  $('shut').onclick = () => close();
+  $('closer').onclick = () => { const xs = group!; close(true); on.zoom(xs); };
   body.addEventListener('click', (e) => {
     const n = (e.target as Element).closest<HTMLElement>('.one')?.dataset.n;
     if (!n || !group) return;
@@ -288,7 +371,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     close();
   });
   // Opening a fold or the rest of the songs changes its height
-  new ResizeObserver(upright).observe(box);
+  new ResizeObserver(() => { if (here && !growing && Math.abs(box.offsetHeight - tall) > 1) seat(true); }).observe(box);
 
-  return { open, openAll, close, track, isOpen };
+  return { open: (x: Row) => start(x), openAll: (xs: Row[]) => start(undefined, xs), close, track, isOpen };
 }

@@ -96,13 +96,14 @@ function range(): [number, number] {
 }
 function hold(to = lift, free = false) {
   // It stays where it was put: only a hand moves it, further out or back
+  const before = lift;
   const [low, high] = range();
   lift = free ? to : clamp(to, Math.min(low, lift), Math.max(high, lift));
   const mid = $('mid');
   mid.hidden = Math.abs(lift) < 2;
   mid.style.top = `${Math.round(tape.offsetTop + axis + lift)}px`;
   inn.style.setProperty('--lift', `${Math.round(lift)}px`);
-  box.track();
+  box.track(lift - before);
   // Cards that are out of sight, up and down
   const a = tape.scrollLeft;
   const b = a + tape.clientWidth;
@@ -239,7 +240,9 @@ inn.addEventListener('pointerleave', () => hint(null));
 for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) {
   inn.addEventListener(type, (e) => {
     const id = (e.target as Element).closest<HTMLElement>('.c')?.dataset.id;
-    if (id) live.get(`l${id}`)?.classList.toggle('hot', type === 'pointerover' || type === 'focusin');
+    // Focus that a mouse has left behind lights nothing
+    const lights = type === 'pointerover' || (type === 'focusin' && document.documentElement.classList.contains('by-key'));
+    if (id) live.get(`l${id}`)?.classList.toggle('hot', lights);
   });
 }
 
@@ -378,12 +381,13 @@ const seek = (e: PointerEvent) => {
   tape.scrollLeft = ((e.clientX - r.left) / r.width) * W - tape.clientWidth / 2;
 };
 map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); seek(e); };
-map.onpointermove = (e) => { if (e.buttons) seek(e); };
+// Only a press that began here moves it, not one that comes by
+map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) seek(e); };
 const inputs = [...$('zoom').querySelectorAll<HTMLInputElement>('input')];
 const scales = inputs.map((i) => Number(i.value)).sort((a, b) => b - a);
 /** Another scale, around a moment, in days from the start. */
 function scale(to: number, middle = (tape.scrollLeft + tape.clientWidth / 2 - PAD) / px) {
-  box.close();
+  box.close(true);
   px = to;
   for (const i of inputs) i.checked = Number(i.value) === to;
   lift = 0;
@@ -398,7 +402,7 @@ const day = () => (atEnd() ? TODAY : clamp(START + Math.floor((tape.scrollLeft +
 let opening = true;
 shell({
   draw() {
-    box.close();
+    box.close(true);
     lift = 0;
     layout();
     drawMap();
@@ -411,4 +415,4 @@ shell({
     paint();
   },
 });
-addEventListener('resize', () => { box.close(); lift = 0; layout(); });
+addEventListener('resize', () => { box.close(true); lift = 0; layout(); });

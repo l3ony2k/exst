@@ -394,7 +394,7 @@ function tip(e: PointerEvent) {
 }
 rail.onpointerdown = (e) => { rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); tip(e); goMonth(at(e).i); };
 rail.onpointerup = rail.onpointercancel = () => rail.classList.remove('drag');
-rail.onpointermove = (e) => { tip(e); if (e.buttons) goMonth(at(e).i); };
+rail.onpointermove = (e) => { tip(e); if (rail.hasPointerCapture(e.pointerId)) goMonth(at(e).i); };
 
 $('closeall').addEventListener('confirm', closeAll);
 shell({ draw, day: () => day(), go });
