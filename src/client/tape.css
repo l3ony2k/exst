@@ -51,12 +51,13 @@ html,body{height:100%;overflow:hidden}
 .one:hover{background:var(--lok-row-hover)}.one:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
 .one small{flex:none;min-width:6ch;font-size:12px;color:var(--lok-muted)}.one>span:not([class]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .one img:not(.x-emoji){flex:none;width:26px;height:26px;object-fit:cover;background:var(--lok-placeholder)}.one :is(.x-ico,.x-more){flex:none}.one .x-more{margin:0}
-.c,#deck>svg path{transition:opacity .16s}.peeking .c:not(.from){opacity:.3}.peeking #deck>svg path:not(.from){opacity:.4}
-.c.from{border-color:var(--lok-text);z-index:2}#deck>svg path.from{stroke:var(--lok-text)}
-#pin,#span{position:absolute;pointer-events:none;z-index:3}
+/* one veil over all the cards, not a hundred of them fading each by itself */
+#dim{position:absolute;inset:-100vh 0;z-index:2;background:var(--lok-bg);opacity:0;pointer-events:none;transition:opacity .22s}.peeking #dim{opacity:.7}.w,#axis,.p{z-index:3}
+.c.from{border-color:var(--lok-text);z-index:3}#deck>svg path.from{stroke:var(--lok-text)}
+#pin,#span{position:absolute;pointer-events:none;z-index:4}
 #pin::before{content:"";position:absolute;left:-5px;top:-5px;width:11px;height:11px;background:var(--lok-text);box-shadow:0 0 0 2px var(--lok-bg)}
 #pin span{position:absolute;top:9px;translate:-50%;padding:0 4px;font-size:11px;line-height:16px;white-space:nowrap;color:var(--lok-text);background:var(--lok-bg)}
-#span{height:5px;margin-top:-2px;background:var(--lok-text);z-index:0}
+#span{height:5px;margin-top:-2px;background:var(--lok-text)}
 .w{cursor:pointer}
 #back:not([hidden])+#dt span{display:none}
 /* narrow: from below, as wide as the window */
@@ -71,4 +72,4 @@ html,body{height:100%;overflow:hidden}
 @media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
 @media(max-width:767px),(pointer:coarse){#back{height:30px}.one{height:44px}.foot #closer{height:32px}}
-@media(prefers-reduced-motion:reduce){#deck,#mid,.c,#deck>svg path{transition:none}#peek.glide{transition:none}}
+@media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide{transition:none}}

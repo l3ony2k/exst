@@ -116,4 +116,6 @@ export function mdHtml(source: string): string {
 export const flat = (s: string) =>
   s.replace(/>![\s\S]*?!</g, '[spoiler]').replace(/!?\[([^\]]*)\]\(\S+?\)/g, '$1').replace(/^\s*(#{1,6}|>|[-*+])\s+/gm, '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
 export const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
-export const briefHtml = (s: string, emoji?: Emoji) => emojis(esc(cut(flat(s), 160)), emoji);
+/** The one of an emoji that does not move, where the server keeps one: a list full of moving ones is never at rest. */
+const still = (html: string) => html.replace(/(\/emoji\/)original(\/\w+)\.(?:apng|gif)"/g, '$1static$2.png"');
+export const briefHtml = (s: string, emoji?: Emoji) => still(emojis(esc(cut(flat(s), 160)), emoji));

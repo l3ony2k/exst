@@ -1,6 +1,6 @@
 import { DAY, OFFSET, parts, toDay, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
-import { briefLong, chain, covers, more, SRC, mark } from '../view/render.ts';
+import { briefLong, chain, covers, more, opened, SRC, mark } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all as all_, have, isPicked, list, load, loaded, onLoad, picked, rowOf, START, TODAY } from './data.ts';
@@ -21,9 +21,11 @@ let px = 48; // one day
 interface Placed { x: Row; /** its moment */ l: number; /** its card */ c: number; below: boolean; k: number }
 let cards: Placed[] = [];
 let marks: { xs: Row[]; l: number }[] = [];
+let markOf = new Map<string, Row[]>();
 let width = 210;
 let lift = 0; // how far the line is moved from the middle, to see cards further out
 let axis = 0;
+let wide = 0, room = 0; // the window of the tape, measured once: asking on every frame makes the browser lay out again
 let W = 0;
 let from = -1;
 
@@ -36,7 +38,8 @@ const X = (x: Row) => ((x.at + OFFSET) / DAY - START) * px + PAD;
  * by moving the line. What still has no room is a mark on the line, and marks that touch are one, with a number.
  */
 function layout() {
-  const room = tape.clientHeight;
+  room = tape.clientHeight;
+  wide = tape.clientWidth;
   axis = Math.round(room / 2) + 8;
   width = innerWidth < 768 ? 180 : 210;
   W = DAYS * px + width + 80;
@@ -44,7 +47,8 @@ function layout() {
   const near = Math.max(1, Math.floor((axis - TOP - ROOM) / LANE));
   const far = Math.max(near, Math.floor((room - KEEP - TOP - ROOM) / LANE));
   const step = width + 12;
-  const lanes = [0, 1].map(() => Array.from({ length: far }, (): number[] => []));
+  // Taken places, by lane, in boxes one card wide: only the ones close by have to be looked at
+  const lanes = [0, 1].map(() => Array.from({ length: far }, () => new Map<number, number[]>()));
   cards = [];
   const left: Row[] = [];
   const rows = loaded().filter((x) => x.source !== 'music' && isPicked(x)).sort((a, b) => RANK[a.source] - RANK[b.source] || b.at - a.at);
@@ -56,7 +60,10 @@ function layout() {
       for (let k = 0; k < far; k++) {
         // The further out, the further aside: lines keep a slope that can be followed
         const reach = Math.min(2 * step, (ROOM + k * LANE) * 1.6);
-        const close = lanes[s]![k]!.filter((o) => Math.abs(o - l) < step + reach);
+        const close: number[] = [];
+        for (let i = Math.floor((l - reach) / step) - 1; i <= Math.floor((l + reach) / step) + 1; i++) {
+          for (const o of lanes[s]![k]!.get(i) ?? []) if (Math.abs(o - l) < step + reach) close.push(o);
+        }
         for (const c of [l, ...close.flatMap((o) => [o - step, o + step])]) {
           const aside = Math.abs(c - l);
           if (aside > reach || c < 8 || c > W - width - 8) continue;
@@ -67,7 +74,9 @@ function layout() {
       }
     }
     if (best) {
-      lanes[best.s]![best.k]!.push(best.c);
+      const lane = lanes[best.s]![best.k]!;
+      const i = Math.floor(best.c / step);
+      lane.set(i, [...(lane.get(i) ?? []), best.c]);
       cards.push({ x, l, c: best.c, below: best.s === 1, k: best.k });
     } else left.push(x);
   }
@@ -78,6 +87,7 @@ function layout() {
     if (last && last.l - l < 22) last.xs.push(x);
     else marks.push({ xs: [x], l });
   }
+  markOf = new Map(marks.map((m) => [m.xs[0]!.id, m.xs]));
   paint(true);
 }
 const topOf = (p: Placed) => (p.below ? axis + ROOM + p.k * LANE : axis - ROOM - CARD - p.k * LANE);
@@ -85,11 +95,11 @@ const topOf = (p: Placed) => (p.below ? axis + ROOM + p.k * LANE : axis - ROOM -
 /** How far the line may move here: as far as the cards around need, and no further. */
 function range(): [number, number] {
   const a = tape.scrollLeft - width;
-  const b = a + tape.clientWidth + 2 * width;
+  const b = a + wide + 2 * width;
   let low = 0, high = 0;
   for (const p of cards) {
     if (p.c < a || p.c > b) continue;
-    if (p.below) low = Math.min(low, tape.clientHeight - FOOT - topOf(p) - CARD);
+    if (p.below) low = Math.min(low, room - FOOT - topOf(p) - CARD);
     else high = Math.max(high, TOP - topOf(p));
   }
   return [low, high];
@@ -106,13 +116,13 @@ function hold(to = lift, free = false) {
   box.track(lift - before);
   // Cards that are out of sight, up and down
   const a = tape.scrollLeft;
-  const b = a + tape.clientWidth;
+  const b = a + wide;
   const out = [0, 0];
   for (const p of cards) {
     if (p.c + width < a || p.c > b) continue;
     const middle = topOf(p) + CARD / 2 + lift;
     if (middle < 0) out[0]!++;
-    else if (middle > tape.clientHeight) out[1]!++;
+    else if (middle > room) out[1]!++;
   }
   for (const [i, id] of ['up', 'down'].entries()) {
     if (out[i] === told[i]) continue;
@@ -136,16 +146,25 @@ function want() {
     for (const b of list()) if (b.days[0]!.d >= low && b.days.at(-1)!.d <= high && !have(b.key)) load(b.key).catch(() => {});
   }, 90);
 }
-// Months that arrive together are laid out together
-let arrived = 0;
-onLoad(() => { cancelAnimationFrame(arrived); arrived = requestAnimationFrame(() => { arrived = 0; layout(); }); });
+// Months that arrive one after the other are laid out together
+let arrived: Promise<void> | undefined;
+let last = 0;
+onLoad(() => {
+  arrived ??= new Promise((done) => setTimeout(() => requestAnimationFrame(() => {
+    arrived = undefined;
+    last = performance.now();
+    layout();
+    done();
+  }), Math.max(0, 200 - (performance.now() - last))));
+});
 
 // What is drawn, by name. Moving on only takes away what has left and adds what has come: the rest,
 // pictures and all, stays as it is.
-inn.innerHTML = '<div id="ticks"></div><div id="deck"><svg aria-hidden="true"></svg><div id="axis"></div></div>';
+inn.innerHTML = '<div id="ticks"></div><div id="deck"><svg aria-hidden="true"></svg><div id="dim"></div><div id="axis"></div></div>';
 const [ticks, deck] = [...inn.children] as [HTMLElement, HTMLElement];
-const [lines, axisLine] = [...deck.children] as [SVGElement, HTMLElement];
+const [lines, , axisLine] = [...deck.children] as [SVGElement, HTMLElement, HTMLElement];
 const live = new Map<string, Element>();
+const looks = new Map<string, string>(); // what each was drawn from: drawn again only when that has changed
 
 let lit: ReadonlySet<string> = new Set();
 function light() {
@@ -153,10 +172,10 @@ function light() {
   for (const id of lit) for (const kind of 'cl') live.get(kind + id)?.classList.add('from');
 }
 
-/** `all`: places have changed, so nothing that is drawn can stay. */
+/** `all`: places may have changed, even where the tape has not moved. */
 function paint(all = false) {
   const a = tape.scrollLeft;
-  const w = tape.clientWidth;
+  const w = wide;
   hold();
   frame();
   setWhere(day());
@@ -164,54 +183,57 @@ function paint(all = false) {
   if (chunk === from && !all) return;
   from = chunk;
   want();
-  if (all) {
-    for (const el of live.values()) el.remove();
-    live.clear();
-    axisLine.style.top = `${axis}px`;
-  }
+  if (all) axisLine.style.top = `${axis}px`;
   const lo = chunk * 400 - 700;
   const hi = lo + w + 1800;
   const seen = (l: number) => l > lo && l < hi;
   const keep = new Set<string>();
   const add = ['', '', '']; // ticks, deck, lines
-  const put = (layer: number, key: string, html: () => string) => { keep.add(key); if (!live.has(key)) add[layer] += html(); };
+  const put = (layer: number, key: string, look: string, html: () => string) => {
+    keep.add(key);
+    if (looks.get(key) === look) return;
+    live.get(key)?.remove();
+    looks.set(key, look);
+    add[layer] += html();
+  };
   const music = !picked.size || picked.has('music') ? all_.get('music')! : undefined;
   for (let d = Math.max(START, START + Math.floor((lo - PAD) / px)); d <= TODAY; d++) {
     const l = dayX(d);
     if (l > hi) break;
     const p = parts(d);
-    if (p.day === 1 && (px > 5 || !p.m)) put(0, `t${d}`, () => `<div class="t${p.m ? '' : ' y'}" data-key="t${d}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`);
-    else if (px > 40 && p.wd === 'Mon') put(0, `t${d}`, () => `<div class="t week" data-key="t${d}" style="left:${l}px"><span>${p.mon} ${two(p.day)}</span></div>`);
+    if (p.day === 1 && (px > 5 || !p.m)) put(0, `t${d}`, `${l} ${px}`, () => `<div class="t${p.m ? '' : ' y'}" data-key="t${d}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`);
+    else if (px > 40 && p.wd === 'Mon') put(0, `t${d}`, `${l} ${px}`, () => `<div class="t week" data-key="t${d}" style="left:${l}px"><span>${p.mon} ${two(p.day)}</span></div>`);
     const plays = music?.get(d);
     if (!plays) continue;
     const t = 3 + Math.min(20, plays * 0.5);
-    put(1, `w${d}`, () => `<i class="w" data-key="w${d}" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`);
-    if (picked.size === 1 && px > 5) put(1, `m${d}`, () => `<button class="p" data-key="m${d}" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`);
+    put(1, `w${d}`, `${l} ${axis} ${px}`, () => `<i class="w" data-key="w${d}" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`);
+    if (picked.size === 1 && px > 5) put(1, `m${d}`, `${l} ${axis}`, () => `<button class="p" data-key="m${d}" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`);
   }
   for (const c of cards) {
     if (!seen(c.c)) continue;
     const { x, l, below } = c;
     const top = topOf(c);
     const id = esc(x.id);
-    put(2, `l${x.id}`, () => {
+    const look = `${l} ${c.c} ${top} ${axis} ${opened.has(x.id)}`;
+    put(2, `l${x.id}`, look, () => {
       const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
       return `<path data-key="l${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
     });
-    put(1, `c${x.id}`, () => {
+    put(1, `c${x.id}`, look, () => {
       const p = parts(Math.floor((x.at + OFFSET) / DAY));
       const pics = covers(x);
       const over = x.pile ? 0 : pics.length - 4;
       return `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-key="c${id}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${two(p.day)}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
     });
   }
-  for (const [k, { xs, l }] of marks.entries()) {
+  for (const { xs, l } of marks) {
     if (!seen(l)) continue;
     const x = xs[0]!;
-    put(1, `p${k}`, () => xs.length > 1
-      ? `<button class="p many" data-key="p${k}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
-      : `<button class="p${x.gone ? ' gone' : ''}" data-key="p${k}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`);
+    put(1, `p${x.id}`, `${l} ${xs.length} ${axis}`, () => xs.length > 1
+      ? `<button class="p many" data-key="p${esc(x.id)}" data-k="${esc(x.id)}" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
+      : `<button class="p${x.gone ? ' gone' : ''}" data-key="p${esc(x.id)}" data-k="${esc(x.id)}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`);
   }
-  for (const [key, el] of live) if (!keep.has(key)) { el.remove(); live.delete(key); }
+  for (const [key, el] of live) if (!keep.has(key)) { el.remove(); live.delete(key); looks.delete(key); }
   [ticks, deck, lines].forEach((box, i) => {
     if (!add[i]) return;
     const last = box.lastElementChild;
@@ -227,7 +249,7 @@ inn.addEventListener('pointerover', (e) => {
   if (!on) return hint(null);
   const { k, m } = on.dataset;
   if (k) {
-    const { xs } = marks[Number(k)]!;
+    const xs = markOf.get(k)!;
     const [a, b] = [xs.at(-1)!.day, xs[0]!.day];
     return hint(on, a === b ? a : `${a} to ${b}`, xs);
   }
@@ -260,7 +282,7 @@ function frame() {
   const u = map.querySelector('u');
   if (!u) return;
   u.style.left = `${(tape.scrollLeft / W) * 100}%`;
-  u.style.width = `${(tape.clientWidth / W) * 100}%`;
+  u.style.width = `${(wide / W) * 100}%`;
 }
 
 let due = 0;
@@ -338,7 +360,7 @@ const box = peek(tape, deck, axisLine, {
       while (to?.month) { await load(to.month); to = next(x, s); }
     } catch { return; }
     // Rows that have just come are given their places first
-    if (to?.x && arrived) await new Promise(requestAnimationFrame);
+    await arrived;
     return to?.x;
   },
   canZoom: () => scales.indexOf(px) > 0,
@@ -359,7 +381,7 @@ inn.addEventListener('click', async (e) => {
   // Beside what is open, a press does one thing: it closes it
   if (box.isOpen()) return box.close();
   const on = (e.target as Element).closest<HTMLElement>('[data-k],[data-id],[data-m]');
-  const xs = on?.dataset.k ? marks[Number(on.dataset.k)]!.xs : [];
+  const xs = on?.dataset.k ? markOf.get(on.dataset.k)! : [];
   if (xs.length > 1) return box.openAll(xs);
   const id = on?.dataset.id ?? musicAt(e, on?.dataset.m);
   if (!id) return;
