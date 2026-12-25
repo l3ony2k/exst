@@ -255,8 +255,12 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     const now = box.getBoundingClientRect();
     const y = lineY() + 0.5;
     const end = jobs.get(box)?.big ?? now;
+    // To the left corner, as with a card, unless the line would lie so flat that it runs along the box.
+    // It takes a little more to change back, so that a hand that trembles does not make it jump
+    const rise = Math.max(0, (below ? end.top - y : y - end.bottom) - STEM);
+    const flat = x > end.left + end.width * (hold?.to.u === 1 ? 0.6 : 0.67) && rise < (x - end.left) * (hold?.to.u === 1 ? 0.6 : 0.45);
     // On a narrow screen the box is as wide as the window: straight down to it
-    const far = sheet ? x / end.width : across ? (side > 0 ? 0 : 1) : x > end.left + end.width / 2 ? 1 : 0;
+    const far = sheet ? x / end.width : across ? (side > 0 ? 0 : 1) : flat ? 1 : 0;
     const to = { u: far, v: across || below ? 0 : 1, a: across ? 1 : 0 };
     if (sheet) hold = undefined;
     let { u, v, a } = held(to);
