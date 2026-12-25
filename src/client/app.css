@@ -12,7 +12,7 @@
 .x-mark i::after{height:.53em;bottom:0;transform:scaleY(0);transform-origin:bottom}
 :is(a,button,h1):hover>.x-mark i::before,.x-mark:hover i::before{transform:translateY(-.66em)}
 :is(a,button,h1):hover>.x-mark i::after,.x-mark:hover i::after{transform:none}
-.x-brand{color:var(--lok-text);font:inherit;font-size:16px;padding:4px 0;background:none;border:0}
+.x-brand .x-mark{font-size:16px}
 .lok-btn[aria-current]{color:var(--lok-text);background:var(--lok-control-on)}
 .x-lead{display:flex;align-items:baseline;gap:8px;min-width:0}
 .x-where{display:flex;align-items:baseline;gap:1em;min-width:0;margin-inline-start:4px;white-space:nowrap;font-size:12px;color:var(--lok-muted)}
@@ -101,7 +101,7 @@ a:hover>.x-out{translate:1px -1px}
 .x-tracks .cov img{display:block;width:20px;height:20px;object-fit:cover}
 .x-tracks a{grid-column:-2;color:inherit;text-decoration:none}.x-tracks a:hover{color:var(--lok-link)}
 .x-tracks small{color:var(--lok-muted)}
-.x-full .x-rest{margin:8px 0 0;padding-inline-start:calc(8.5em + 16px)}.x-full .covered+.x-rest{padding-inline-start:calc(8.5em + 44px)}
+.x-tracks li[hidden],.x-rest[hidden]{display:none}.x-full .x-rest{margin-top:12px}
 
 /* a blog post: its picture, its title, and how it starts */
 .x-cover{display:block;margin:0 0 12px;aspect-ratio:1.91;background:var(--lok-placeholder);border:1px solid var(--lok-line-inner)}.x-cover img{display:block;width:100%;height:100%;object-fit:cover}

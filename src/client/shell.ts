@@ -149,6 +149,15 @@ addEventListener('click', (e) => { if (beside && isBeside(e)) (e.target as HTMLD
 document.addEventListener('click', (e) => {
   const t = e.target as Element;
   t.closest('.x-spoil')?.classList.add('shown');
+  const songs = t.closest('.x-rest');
+  if (songs) {
+    const list = [...songs.previousElementSibling!.querySelectorAll<HTMLElement>('li')];
+    const first = list.find((l) => l.hidden);
+    list.forEach((l) => { l.hidden = false; });
+    songs.remove();
+    first?.querySelector('a')!.focus({ preventScroll: true });
+    return;
+  }
   const id = t.closest<HTMLElement>('[data-open]')?.dataset.open;
   if (!id) return;
   const box = t.closest('.x-full')!;

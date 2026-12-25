@@ -44,7 +44,7 @@ export function dayOfMusic(day: string, listens: Listen[]): Entry {
     music: {
       plays: listens.length,
       top: most([...artists], (a) => a[1])[0]?.[0] ?? '',
-      tracks: most([...tracks.values()], (t) => t.plays).slice(0, 30),
+      tracks: most([...tracks.values()], (t) => t.plays),
     },
   };
 }

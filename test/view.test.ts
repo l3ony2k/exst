@@ -125,7 +125,6 @@ test('songs are grouped by artist, who is named once, most played first', () => 
   const html = full(row({ source: 'music', music: { plays: 6, top: 'B', tracks: [t('a1', 'A', 2), t('b1', 'B', 1), t('b2', 'B', 2)] } }));
   expect([...html.matchAll(/>([ab]\d)/g)].map((m) => m[1])).toEqual(['b1', 'b2', 'a1']);
   expect(html.match(/class="who"/g)).toHaveLength(2);
-  expect(html).toContain('and 1 more');
 });
 
 test('every song has its cover, or an empty box', () => {
@@ -133,4 +132,11 @@ test('every song has its cover, or an empty box', () => {
   const html = full(row({ source: 'music', music: { plays: 4, top: 'A', tracks: [t('a', 'x'), t('b', 'x'), t('c', 'y'), t('d')] } }));
   expect(html.match(/<img/g)).toHaveLength(3);
   expect(html.match(/class="cov"/g)).toHaveLength(4);
+});
+
+test('a long day of songs opens in full on request', () => {
+  const tracks = Array.from({ length: 50 }, (_, i) => ({ title: `t${i}`, artist: `A${i}`, plays: 1 }));
+  const html = full(row({ source: 'music', music: { plays: 50, top: 'A0', tracks } }));
+  expect(html.match(/<li hidden/g)).toHaveLength(20);
+  expect(html).toContain('Show 20 more');
 });

@@ -107,19 +107,23 @@ function mediaHtml(list: Media[], url: string): string {
 const foldHtml = (x: Shown) =>
   `<div class="x-fold" data-fold="${esc(x.id)}"><p>${emojis(esc(x.fold!), x.emoji)}</p><button class="lok-btn" type="button" data-open="${esc(x.id)}">Open</button></div>`;
 
+const SONGS = 30;
 function bodyHtml(x: Shown): string {
   if (x.gone) return '<p class="x-quiet">This was deleted where it was posted. Only its moment is left.</p>';
   if (x.music) {
-    const { plays, tracks } = x.music;
-    const rest = plays - tracks.reduce((n, t) => n + t.plays, 0);
+    const { tracks, top } = x.music;
     // As on a sleeve: who, once, and beside it what. Who was played most comes first.
-    const by = [...Map.groupBy(tracks, (t) => t.artist)].map(([who, list]) => ({ who, list, n: list.reduce((n, t) => n + t.plays, 0) })).sort((a, b) => b.n - a.n);
+    const by = [...Map.groupBy(tracks, (t) => t.artist)].map(([who, list]) => ({ who, list, n: list.reduce((n, t) => n + t.plays, 0) })).sort((a, b) => b.n - a.n || Number(b.who === top) - Number(a.who === top));
     const pictures = tracks.some((t) => t.cover);
     const cover = (t: (typeof tracks)[number]) =>
       !pictures ? '' : `<i class="cov">${t.cover ? `<img src="https://i.scdn.co/image/ab67616d00004851${esc(t.cover)}" width="20" height="20" alt="" loading="lazy" decoding="async">` : ''}</i>`;
     const line = (who: string, t: (typeof tracks)[number], first: boolean) =>
       `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span>${cover(t)}<a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
-    return `<ol class="x-tracks${pictures ? ' covered' : ''}">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
+    // A long day shows its first songs, and the others on request
+    const lines = by.flatMap(({ who, list }) => list.map((t, i) => line(who, t, !i)));
+    const rest = lines.length > SONGS + 2 ? lines.length - SONGS : 0;
+    const items = lines.map((l, i) => (rest && i >= SONGS ? l.replace('<li', '<li hidden') : l)).join('');
+    return `<ol class="x-tracks${pictures ? ' covered' : ''}">${items}</ol>${rest ? `<button class="lok-btn x-rest" type="button">Show ${rest} more</button>` : ''}`;
   }
   const text = x.html ? richHtml(x.html, x.emoji) : !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
   if (x.work) {

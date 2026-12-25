@@ -101,10 +101,10 @@ function shorten(rows: Row[]) {
       const few = rows.length > 1 && hit !== 'music' ? 5 : 12;
       const rest = [...el.querySelectorAll<HTMLElement>('.x-tracks li')].slice(few);
       if (rest.length < 3) return;
-      const tail = el.querySelector<HTMLElement>('.x-tracks+p');
+      const tail = el.querySelector<HTMLElement>('.x-rest');
       if (tail) rest.push(tail);
       rest.forEach((e) => { e.hidden = true; });
-      more(el, 'Show more songs', () => rest.forEach((e) => { e.hidden = false; }));
+      more(el, 'Show more songs', () => { rest.forEach((e) => { e.hidden = false; }); tail?.remove(); });
     } else if (rows.length > 1 && x.source !== hit && el.querySelector('.x-full')!.scrollHeight > 340) {
       el.classList.add('cut');
       toHere(el.querySelector('.x-full')!);
