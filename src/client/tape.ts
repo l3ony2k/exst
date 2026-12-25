@@ -1,6 +1,6 @@
 import { DAY, OFFSET, parts, toDay } from '../days.ts';
 import type { Row } from '../types.ts';
-import { brief, cover, full, goLink, more, SRC, when } from '../view/render.ts';
+import { brief, covers, full, goLink, more, SRC, when } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all, have, isPicked, list, load, loaded, picked, rowOf, START, TODAY } from './data.ts';
@@ -10,12 +10,19 @@ const tape = $('tape');
 const inn = $('in');
 const map = $('map');
 const dlg = $<HTMLDialogElement>('dlg');
-const CARD = 88, ROOM = 27, PAD = 40;
+const CARD = 88, GAP = 14, ROOM = 27, PAD = 40;
+const TOP = 32; // the names of the months
+const FOOT = 44; // the scales
+const KEEP = 90; // how near the line may come to an edge
+const LANE = CARD + GAP;
 const DAYS = TODAY - START + 1;
 const RANK = { blog: 0, status: 1, arena: 2, neodb: 3, fediverse: 4, bluesky: 4, music: 9 };
 let px = 48; // one day
-let cards: { x: Row; l: number; below: boolean; k: number }[] = [];
-let dots: { x: Row; l: number }[] = [];
+interface Placed { x: Row; /** its moment */ l: number; /** its card */ c: number; below: boolean; k: number }
+let cards: Placed[] = [];
+let marks: { xs: Row[]; l: number }[] = [];
+let width = 210;
+let lift = 0; // how far the line is moved from the middle, to see cards further out
 let axis = 0;
 let W = 0;
 let from = -1;
@@ -24,31 +31,92 @@ let cur = '';
 const dayX = (d: number) => (d - START) * px + PAD;
 const X = (x: Row) => ((x.at + OFFSET) / DAY - START) * px + PAD;
 
-/** Gives every row that is here its place: a card if there is room, else a dot on the line. */
+/**
+ * Gives every row that is here its place, by one rule at every scale. First straight over its moment,
+ * in a lane in view; then aside, on a slanted line; then in the lanes further out, which come into view
+ * by moving the line. What still has no room is a mark on the line, and marks that touch are one, with a number.
+ */
 function layout() {
-  axis = Math.round(tape.clientHeight / 2) + 8;
-  const width = innerWidth < 768 ? 180 : 210;
+  const room = tape.clientHeight;
+  axis = Math.round(room / 2) + 8;
+  width = innerWidth < 768 ? 180 : 210;
   W = DAYS * px + width + 80;
   inn.style.width = `${W}px`;
-  const n = Math.max(1, Math.floor((axis - 32 - ROOM) / (CARD + 14)));
-  const lanes = [0, 1].map(() => Array.from({ length: n }, (): number[] => []));
+  const near = Math.max(1, Math.floor((axis - TOP - ROOM) / LANE));
+  const far = Math.max(near, Math.floor((room - KEEP - TOP - ROOM) / LANE));
+  const step = width + 12;
+  const lanes = [0, 1].map(() => Array.from({ length: far }, (): number[] => []));
   cards = [];
-  dots = [];
+  const left: Row[] = [];
   const rows = loaded().filter((x) => x.source !== 'music' && isPicked(x)).sort((a, b) => RANK[a.source] - RANK[b.source] || b.at - a.at);
   for (const x of rows) {
     const l = X(x);
     const own = x.source === 'neodb' || x.source === 'arena' ? 1 : 0;
-    const free = x.gone ? undefined : (picked.size ? [own, 1 - own] : [own])
-      .flatMap((s) => lanes[s]!.map((lane, k) => ({ s, k, lane })))
-      .find(({ lane }) => !lane.some((o) => Math.abs(o - l) < width + 12));
-    if (free) {
-      free.lane.push(l);
-      cards.push({ x, l, below: free.s === 1, k: free.k });
-    } else dots.push({ x, l });
+    let best: { s: number; k: number; c: number; cost: number } | undefined;
+    if (!x.gone) for (const s of picked.size ? [own, 1 - own] : [own]) {
+      for (let k = 0; k < far; k++) {
+        // The further out, the further aside: lines keep a slope that can be followed
+        const reach = Math.min(2 * step, (ROOM + k * LANE) * 1.6);
+        const close = lanes[s]![k]!.filter((o) => Math.abs(o - l) < step + reach);
+        for (const c of [l, ...close.flatMap((o) => [o - step, o + step])]) {
+          const aside = Math.abs(c - l);
+          if (aside > reach || c < 8 || c > W - width - 8) continue;
+          const cost = (k < near ? 0 : 1000) + (aside ? 100 + aside / 4 : 0) + k * 10 + (s === own ? 0 : 5);
+          if (best && best.cost <= cost) continue;
+          if (!close.some((o) => Math.abs(o - c) < step - 0.01)) best = { s, k, c, cost };
+        }
+      }
+    }
+    if (best) {
+      lanes[best.s]![best.k]!.push(best.c);
+      cards.push({ x, l, c: best.c, below: best.s === 1, k: best.k });
+    } else left.push(x);
+  }
+  marks = [];
+  for (const x of left.sort((a, b) => b.at - a.at)) {
+    const l = X(x);
+    const last = marks.at(-1);
+    if (last && last.l - l < 22) last.xs.push(x);
+    else marks.push({ xs: [x], l });
   }
   from = -1;
   paint();
 }
+const topOf = (p: Placed) => (p.below ? axis + ROOM + p.k * LANE : axis - ROOM - CARD - p.k * LANE);
+
+/** How far the line may move here: as far as the cards around need, and no further. */
+function range(): [number, number] {
+  const a = tape.scrollLeft - width;
+  const b = a + tape.clientWidth + 2 * width;
+  let low = 0, high = 0;
+  for (const p of cards) {
+    if (p.c < a || p.c > b) continue;
+    if (p.below) low = Math.min(low, tape.clientHeight - FOOT - topOf(p) - CARD);
+    else high = Math.max(high, TOP - topOf(p));
+  }
+  return [low, high];
+}
+function hold(to = lift) {
+  const [low, high] = range();
+  lift = clamp(to, low, high);
+  inn.style.setProperty('--lift', `${Math.round(lift)}px`);
+  // Cards that are out of sight, up and down
+  const a = tape.scrollLeft;
+  const b = a + tape.clientWidth;
+  const out = [0, 0];
+  for (const p of cards) {
+    if (p.c + width < a || p.c > b) continue;
+    const middle = topOf(p) + CARD / 2 + lift;
+    if (middle < 0) out[0]!++;
+    else if (middle > tape.clientHeight) out[1]!++;
+  }
+  for (const [i, id] of ['up', 'down'].entries()) {
+    $(id).hidden = !out[i];
+    $(id).querySelector('span')!.textContent = `${out[i]} more`;
+  }
+}
+$('up').onclick = () => hold(Infinity);
+$('down').onclick = () => hold(-Infinity);
 
 /** Asks for the months in view, once the tape rests a moment. */
 let timer = 0;
@@ -67,6 +135,7 @@ function want() {
 function paint() {
   const a = tape.scrollLeft;
   const w = tape.clientWidth;
+  hold();
   const chunk = Math.floor(a / 400);
   frame();
   setWhere(day());
@@ -77,13 +146,14 @@ function paint() {
   const hi = lo + w + 1800;
   const seen = (l: number) => l > lo && l < hi;
   let h = `<div id="axis" style="top:${axis}px"></div>`;
+  let names = '';
   const music = !picked.size || picked.has('music') ? all.get('music')! : undefined;
   for (let d = Math.max(START, START + Math.floor((lo - PAD) / px)); d <= TODAY; d++) {
     const l = dayX(d);
     if (l > hi) break;
     const p = parts(d);
-    if (p.day === 1 && (px > 5 || !p.m)) h += `<div class="t${p.m ? '' : ' y'}" style="left:${l}px">${p.m ? p.mon : p.y}</div>`;
-    else if (px > 40 && p.wd === 'Mon') h += `<div class="t week" style="left:${l}px">${p.mon} ${p.day}</div>`;
+    if (p.day === 1 && (px > 5 || !p.m)) names += `<div class="t${p.m ? '' : ' y'}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`;
+    else if (px > 40 && p.wd === 'Mon') names += `<div class="t week" style="left:${l}px"><span>${p.mon} ${p.day}</span></div>`;
     const plays = music?.get(d);
     if (plays) {
       const t = 3 + Math.min(20, plays * 0.5);
@@ -91,15 +161,33 @@ function paint() {
       if (picked.size === 1 && px > 5) h += `<button class="p" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`;
     }
   }
-  for (const { x, l, below, k } of cards) {
-    if (!seen(l)) continue;
-    const top = below ? axis + ROOM + k * (CARD + 14) : axis - ROOM - CARD - k * (CARD + 14);
-    const pic = cover(x);
+  let lines = '';
+  for (const c of cards) {
+    if (!seen(c.c)) continue;
+    const { x, l, below } = c;
+    const top = topOf(c);
     const p = parts(Math.floor((x.at + OFFSET) / DAY));
-    h += `<i class="stem" style="left:${l}px;top:${below ? axis : top}px;height:${below ? top - axis : axis - top}px"></i><button class="c s-${x.source}" data-id="${esc(x.id)}" style="left:${l}px;top:${top}px"><span><small>${SRC[x.source].name} ${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pic ? `<img src="${esc(pic)}" alt="" draggable="false" decoding="async">` : ''}</button>`;
+    const pics = covers(x);
+    const id = esc(x.id);
+    const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
+    lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
+    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" style="left:${Math.round(c.c)}px;top:${top}px"><span><small>${SRC[x.source].name} ${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${pics.length}">${pics.map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}</span>` : ''}</button>`;
   }
-  for (const { x, l } of dots) if (seen(l)) h += `<button class="p${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`;
-  inn.innerHTML = h;
+  for (const { xs, l } of marks) {
+    if (!seen(l)) continue;
+    const x = xs[0]!;
+    h += xs.length > 1
+      ? `<button class="p many" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
+      : `<button class="p${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`;
+  }
+  inn.innerHTML = `${names}<div id="deck"><svg aria-hidden="true">${lines}</svg>${h}</div>`;
+}
+/** A card and its line light up together. */
+for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) {
+  inn.addEventListener(type, (e) => {
+    const id = (e.target as Element).closest<HTMLElement>('.c')?.dataset.id;
+    if (id) inn.querySelector(`[data-line="${CSS.escape(id)}"]`)?.classList.toggle('hot', type === 'pointerover' || type === 'focusin');
+  });
 }
 
 function drawMap() {
@@ -125,19 +213,31 @@ tape.addEventListener('wheel', (e) => {
   tape.scrollLeft += e.deltaY;
   e.preventDefault();
 }, { passive: false });
-let down: { x: number; s: number } | null = null;
+// Holding on moves the tape sideways, and up or down where cards are out of sight.
+// With a finger the browser does the first by itself.
+let down: { x: number; y: number; s: number; lift: number; mouse: boolean } | null = null;
 let moved = false;
 tape.addEventListener('pointerdown', (e) => {
   moved = false;
-  if (e.pointerType === 'mouse' && !e.button) down = { x: e.clientX, s: tape.scrollLeft };
+  if (e.isPrimary && !e.button) down = { x: e.clientX, y: e.clientY, s: tape.scrollLeft, lift, mouse: e.pointerType === 'mouse' };
 });
 addEventListener('pointermove', (e) => {
   if (!down) return;
   const dx = e.clientX - down.x;
-  if (Math.abs(dx) > 4) { moved = true; tape.classList.add('drag'); }
-  if (moved) tape.scrollLeft = down.s - dx;
+  const dy = e.clientY - down.y;
+  if (!moved && Math.max(down.mouse ? Math.abs(dx) : 0, Math.abs(dy)) > (down.mouse ? 4 : 8)) { moved = true; tape.classList.add('drag'); }
+  if (!moved) return;
+  if (down.mouse) tape.scrollLeft = down.s - dx;
+  hold(down.lift + dy);
 });
-addEventListener('pointerup', () => { down = null; tape.classList.remove('drag'); });
+const letGo = () => { down = null; tape.classList.remove('drag'); };
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, letGo);
+tape.addEventListener('keydown', (e) => {
+  const s = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (!s) return;
+  e.preventDefault();
+  hold(lift + s * LANE);
+});
 
 inn.addEventListener('click', async (e) => {
   const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;

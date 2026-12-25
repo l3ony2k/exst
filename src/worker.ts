@@ -1,5 +1,5 @@
 import { page } from './page.ts';
-import { month, overview, toRows } from './store.ts';
+import { month, overview, toRows, versionOf } from './store.ts';
 import { syncNext } from './sync.ts';
 import type { Secrets } from './types.ts';
 import { type View, VIEWS } from './view/frame.ts';
@@ -48,7 +48,7 @@ async function route(url: URL, env: Env): Promise<Response> {
     env.DB.prepare("SELECT MAX(updated) AS version FROM entries WHERE day >= ?1 || '-01' AND day <= ?1 || '-31'").bind(name).first<{ version: number | null }>(),
   ]);
   // Only the address with the current version may be kept for good.
-  const current = latest!.version !== null && url.searchParams.get('v') === String(latest!.version);
+  const current = latest!.version !== null && url.searchParams.get('v') === String(versionOf(latest!.version));
   return json(toRows(entries, name), current ? FOREVER : SHORT);
 }
 

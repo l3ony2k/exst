@@ -105,6 +105,24 @@ export function setWhere(d: number, top = d >= TODAY) {
   $<HTMLButtonElement>('today').disabled = top;
 }
 
+// The last thing used, keyboard or pointer, decides whether focus is shown
+for (const type of ['pointerdown', 'keydown'] as const) {
+  addEventListener(type, (e) => {
+    if (e instanceof KeyboardEvent && !/^(Tab|Enter| |Arrow.*|Home|End)$/.test(e.key)) return;
+    document.documentElement.classList.toggle('by-key', type === 'keydown');
+  }, true);
+}
+// A press beside a dialog closes it. One that starts inside, to select text, does not.
+let beside = false;
+const isBeside = (e: MouseEvent) => {
+  const t = e.target;
+  if (!(t instanceof HTMLDialogElement)) return false;
+  const r = t.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+};
+addEventListener('pointerdown', (e) => { beside = isBeside(e); }, true);
+addEventListener('click', (e) => { if (beside && isBeside(e)) (e.target as HTMLDialogElement).close(); });
+
 // Folds and spoilers
 document.addEventListener('click', (e) => {
   const t = e.target as Element;

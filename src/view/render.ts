@@ -50,7 +50,9 @@ export function brief(x: Row): string {
 export const more = (x: Row) => score(x) + (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
 const score = (x: Row) =>
   x.work?.rating && !x.gone && !(x.fold && !opened.has(x.id)) ? `<span class="x-more" aria-label="${x.work.rating} out of 10">${x.work.rating}/10</span>` : '';
-function briefOne(x: Shown): string {
+const THINGS: Partial<Record<SourceId, string>> = { neodb: 'mark', arena: 'block', status: 'status' };
+function briefOne(x: Row): string {
+  if (x.pile) return `<b>${x.pile.length} ${THINGS[x.source] ?? 'post'}${x.source === 'status' ? 'es' : 's'}</b>`;
   if (x.gone) return '<span class="x-quiet">Deleted where it was posted</span>';
   if (x.fold && !opened.has(x.id)) return `<span class="x-quiet">Folded: ${emojis(esc(x.fold), x.emoji)}</span>`;
   if (x.music) {
@@ -67,6 +69,8 @@ function briefOne(x: Shown): string {
   return esc(x.card?.title ?? hostOf(x.url!));
 }
 
+/** The pictures that can stand for a row: one, or a few from a pile. */
+export const covers = (x: Row): string[] => (x.pile ? x.pile.map(cover) : [cover(x)]).filter((c) => c !== undefined).slice(0, 4);
 /** The picture that can stand for a row. */
 export const cover = (x: Row) =>
   x.gone || (x.fold && !opened.has(x.id)) ? undefined : (x.work?.cover ?? x.media?.find((m) => m.type === 'image')?.thumb ?? x.card?.image);
@@ -127,6 +131,10 @@ function bodyHtml(x: Shown): string {
 /** Everything a row holds. A folded row only holds its words and a button. */
 export function full(x: Row): string {
   const cls = `x-full x-${x.source}`;
+  if (x.pile) {
+    const time = (r: Row) => (r.work || r.gone ? '' : `<time><a href="${esc(r.url!)}" ${OUT}>${timeOf(r.at)}</a></time>`);
+    return `<ol class="${cls} x-pile">${x.pile.map((r) => `<li data-row="${esc(r.id)}">${time(r)}${full(r)}</li>`).join('')}</ol>`;
+  }
   if (x.fold && !opened.has(x.id)) return `<div class="${cls}">${foldHtml(x)}</div>`;
   if (!x.parts) return `<div class="${cls}">${bodyHtml(x)}</div>`;
   const part = (p: Shown) => {

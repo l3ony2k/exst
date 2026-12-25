@@ -14,3 +14,6 @@ export function parts(n: number) {
   const m = d.getUTCMonth();
   return { y: d.getUTCFullYear(), m, mon: MONTHS[m]!, day: d.getUTCDate(), wd: WEEK[d.getUTCDay()]! };
 }
+
+/** More lines than this from one source on one day become one line, a pile. */
+export const PILE = 10;

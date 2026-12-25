@@ -37,7 +37,7 @@ function draw() {
     h += `<div class="mo" style="height:${n * CELL}px"><span${year ? ' class="y"' : ''}>${p.mon}${year ? ` ${p.y}` : ''}</span>${k}</div>`;
     back += n;
   }
-  strip.innerHTML = h;
+  strip.innerHTML = `${h}<div class="aim" aria-hidden="true" hidden><b></b></div>`;
   at = -1;
   read();
 }
@@ -79,14 +79,44 @@ function put(d: number, rows: Row[] | null, empty: string) {
 }
 const goBack = (back: number) =>
   scrollTo({ top: back * CELL, behavior: Math.abs(back - at) < 60 && !calm.matches ? 'smooth' : 'auto' });
+// A press goes to the day under it, on a square also to its source. Holding on moves the strip.
+const backAt = (y: number) => clamp(Math.round((y - strip.getBoundingClientRect().top - parseFloat(getComputedStyle(strip).paddingTop) - CELL / 2) / CELL), 0, LAST);
+let held: { y: number; from: number } | null = null;
+let moved = false;
 strip.onclick = (e) => {
+  if (moved) return;
   const k = (e.target as Element).closest<HTMLElement>('.k');
-  if (!k) return;
-  hit = k.dataset.s as SourceId;
-  const back = TODAY - Number(k.dataset.d);
-  if (back === at) void show();
-  else goBack(back);
+  hit = (k?.dataset.s ?? '') as SourceId | '';
+  const back = k ? TODAY - Number(k.dataset.d) : backAt(e.clientY);
+  aim(null);
+  if (back !== at) goBack(back);
+  else if (hit) void show();
 };
+function aim(y: number | null) {
+  const el = strip.querySelector<HTMLElement>('.aim');
+  if (!el) return;
+  const back = y === null ? at : backAt(y);
+  el.hidden = back === at;
+  if (el.hidden) return;
+  const p = parts(TODAY - back);
+  el.style.top = `calc(var(--head) + ${back * CELL}px)`;
+  el.firstElementChild!.textContent = `${p.mon} ${p.day}`;
+}
+strip.onpointerdown = (e) => {
+  moved = false;
+  if (e.pointerType === 'mouse' && !e.button) held = { y: e.clientY, from: scrollY };
+};
+strip.onpointermove = (e) => { if (e.pointerType === 'mouse' && !held) aim(e.clientY); };
+strip.onpointerleave = () => aim(null);
+addEventListener('pointermove', (e) => {
+  if (!held) return;
+  if (!moved && Math.abs(e.clientY - held.y) > 4) { moved = true; aim(null); document.body.classList.add('dragging'); }
+  if (moved) scrollTo(0, held.from + held.y - e.clientY);
+});
+const letGo = () => { held = null; document.body.classList.remove('dragging'); };
+addEventListener('pointerup', letGo);
+addEventListener('pointercancel', letGo);
+addEventListener('blur', letGo);
 addEventListener('keydown', (e) => {
   const s = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (!s || (e.target as Element).closest('input,#pane,.lok-menu,dialog')) return;
@@ -95,7 +125,7 @@ addEventListener('keydown', (e) => {
   while (back > 0 && back < LAST && !on(TODAY - back).length) back += s;
   scrollTo(0, clamp(back, 0, LAST) * CELL);
 });
-addEventListener('scroll', () => requestAnimationFrame(read), { passive: true });
+addEventListener('scroll', () => { aim(null); requestAnimationFrame(read); }, { passive: true });
 function fit() {
   const left = `${strip.getBoundingClientRect().left}px`;
   heads.style.left = left;

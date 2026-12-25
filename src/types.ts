@@ -82,6 +82,8 @@ export type Row = Shown & {
   more?: number;
   /** The whole thread, oldest first. */
   parts?: Shown[];
+  /** More lines of one source on one day than anyone would read, as one line. Newest first. */
+  pile?: Row[];
 };
 
 export interface Overview {

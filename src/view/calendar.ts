@@ -1,5 +1,5 @@
 // The overview, unpacked: which days have how many lines. The Worker and the browser both use this.
-import { parts, toDay, toNum } from '../days.ts';
+import { parts, PILE, toDay, toNum } from '../days.ts';
 import type { Overview, SourceId } from '../types.ts';
 import { KEYS } from './render.ts';
 
@@ -9,8 +9,10 @@ export interface Block {
   y: number;
   mon: string;
   /** Newest first. */
-  days: { d: number; n: number }[];
+  days: { d: number; n: number; lines: number }[];
   n: number;
+  /** How many lines that takes: a pile is one. */
+  lines: number;
 }
 
 export type Picked = ReadonlySet<SourceId>;
@@ -35,18 +37,29 @@ export function barTop(values: number[]): number {
 
 /** The months that have something to show, newest first. No sources picked means all of them. */
 export function blocks(all: Map<SourceId, Map<number, number>>, picked: Picked): Block[] {
-  const days = new Map<number, number>();
-  for (const [s, list] of all) if (!picked.size || picked.has(s)) for (const [d, n] of list) days.set(d, (days.get(d) ?? 0) + counts(s, n));
+  const days = new Map<number, { d: number; n: number; lines: number }>();
+  for (const [s, list] of all) {
+    if (picked.size && !picked.has(s)) continue;
+    for (const [d, v] of list) {
+      const n = counts(s, v);
+      const day = days.get(d) ?? { d, n: 0, lines: 0 };
+      day.n += n;
+      day.lines += n > PILE ? 1 : n;
+      days.set(d, day);
+    }
+  }
   const out: Block[] = [];
   for (const d of [...days.keys()].sort((a, b) => b - a)) {
     const key = toDay(d).slice(0, 7);
     if (out.at(-1)?.key !== key) {
       const p = parts(d);
-      out.push({ key, y: p.y, mon: p.mon, days: [], n: 0 });
+      out.push({ key, y: p.y, mon: p.mon, days: [], n: 0, lines: 0 });
     }
     const b = out.at(-1)!;
-    b.days.push({ d, n: days.get(d)! });
-    b.n += days.get(d)!;
+    const day = days.get(d)!;
+    b.days.push(day);
+    b.n += day.n;
+    b.lines += day.lines;
   }
   return out;
 }

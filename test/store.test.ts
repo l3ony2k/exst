@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { dayOf } from '../src/days.ts';
-import { FOLD_NOTE, foldSql, month, overview, save, toRows } from '../src/store.ts';
+import { FOLD_NOTE, foldSql, month, overview, save, toRows, versionOf } from '../src/store.ts';
 import { syncNext, wait } from '../src/sync.ts';
 import type { Entry, Secrets, Source } from '../src/types.ts';
 import { testDb } from './d1.ts';
@@ -20,7 +20,7 @@ test('the same visit twice writes nothing the second time', async () => {
   expect(await save(db, 'status', { entries: [entry(1), entry(2)] }, 1)).toBe(2);
   expect(await save(db, 'status', { entries: [entry(1), entry(2)] }, 2)).toBe(0);
   expect(await save(db, 'status', { entries: [entry(1, { text: 'edited' })] }, 3)).toBe(1);
-  expect((await overview(db)).version).toBe(3);
+  expect((await overview(db)).version).toBe(versionOf(3));
 });
 
 test('a deletion counts on the second check, empties the entry and can be undone', async () => {
@@ -119,11 +119,11 @@ test('every month that shows a thread is renewed when a part of it changes', asy
   await save(db, 'status', { entries: [entry(1), late, entry(5, { at: Date.UTC(2026, 2, 3) })] }, 1);
   const months = async () => (await overview(db)).months;
   await fold(['status:1'], { folded: true }, 2);
-  expect(await months()).toEqual({ '2026-01': 2, '2026-02': 2, '2026-03': 1 });
+  expect(await months()).toEqual({ '2026-01': versionOf(2), '2026-02': versionOf(2), '2026-03': versionOf(1) });
   await save(db, 'status', { entries: [{ ...late, text: 'edited' }] }, 3);
-  expect(await months()).toEqual({ '2026-01': 3, '2026-02': 3, '2026-03': 1 });
+  expect(await months()).toEqual({ '2026-01': versionOf(3), '2026-02': versionOf(3), '2026-03': versionOf(1) });
   for (const now of [4, 5]) await save(db, 'status', { entries: [], present: ['status:9', 'status:5'], completeSince: at }, now);
-  expect(await months()).toEqual({ '2026-01': 5, '2026-02': 5, '2026-03': 1 });
+  expect(await months()).toEqual({ '2026-01': versionOf(5), '2026-02': versionOf(5), '2026-03': versionOf(1) });
 });
 
 test('a thread is one line, and one more each time it goes on after a pause', async () => {
@@ -141,7 +141,7 @@ test('the overview counts the same lines that the months hold', async () => {
   await save(db, 'status', { entries: [entry(1, { at }), entry(2, { at: at + 20 * h, parent: 'status:1' }), entry(3, { at: at + 60 * h, parent: 'status:2' }), entry(4, { at: at + 60 * h })] }, 1);
   await save(db, 'music', { entries: [], listens: [1, 2, 3].map((n) => ({ at: at + n * 60_000, track: `t${n}`, artist: 'a', url: null })) }, 2);
   const o = await overview(db);
-  expect(o).toMatchObject({ version: 2, start: '2026-01-10', days: { status: [0, 1, 2, 2], music: [0, 3] } });
+  expect(o).toMatchObject({ version: versionOf(2), start: '2026-01-10', days: { status: [0, 1, 2, 2], music: [0, 3] } });
   expect(toRows(await month(db, '2026-01'), '2026-01').filter((r) => r.source === 'status')).toHaveLength(3);
   // Kept until something changes
   await db.prepare("UPDATE summary SET body = json_set(body, '$.start', 'kept')").run();

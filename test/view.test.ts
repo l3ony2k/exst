@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { page, THEME } from '../src/page.ts';
-import { foldSql, save } from '../src/store.ts';
+import { foldSql, save, toRows } from '../src/store.ts';
 import type { Row } from '../src/types.ts';
 import { brief, cover, full, more, opened } from '../src/view/render.ts';
+import { blocks } from '../src/view/calendar.ts';
 import { mdHtml, plainHtml, richHtml } from '../src/view/text.ts';
 import { testDb } from './d1.ts';
 
@@ -86,4 +87,17 @@ test('formatted posts keep their formatting, and only that', () => {
   expect(richHtml('<a href="javascript:x()">t</a><script>x()</script><img src=x onerror=x()><p style="x">y')).toBe('t<p>y</p>');
   expect(richHtml('<ul><li><b>a</li></ul></div>')).toBe('<ul><li><strong>a</strong></li></ul>');
   expect(richHtml('1 &lt;script&gt; 2 < 3')).toBe('1 &lt;script&gt; 2 &lt; 3');
+});
+
+test('a day of bulk imports is one line that holds the others', async () => {
+  const marks = Array.from({ length: 12 }, (_, i) => row({ id: `neodb:${i}`, source: 'neodb', at: at + i, title: `F${i}`, work: { act: 'done', kind: 'movie' } }));
+  marks[3]!.fold = 'heavy';
+  const rows = toRows([...marks, row({})], '2026-01');
+  expect(rows.map((r) => r.id)).toEqual(['pile:neodb:2026-01-10', 'fediverse:1']);
+  expect(brief(rows[0]!)).toBe('<b>12 marks</b>');
+  expect(full(rows[0]!)).toContain('F11');
+  expect(full(rows[0]!)).not.toContain('F3<');
+  expect(toRows(marks.slice(0, 10), '2026-01')).toHaveLength(10);
+  const [b] = blocks(new Map([['neodb', new Map([[1, 12]])]]), new Set());
+  expect([b!.n, b!.lines]).toEqual([12, 1]);
 });

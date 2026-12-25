@@ -1,5 +1,6 @@
 import { dayOfMusic } from './sources/music.ts';
-import { DAY, dayOf, OFFSET, toNum } from './days.ts';
+import { DAY, dayOf, OFFSET, PILE, toNum } from './days.ts';
+import { SRC } from './view/render.ts';
 import type { Entry, Listen, Overview, Pull, Row, Shown, SourceId } from './types.ts';
 
 /** An own reply that comes later than this gets a line of its own. */
@@ -123,6 +124,12 @@ export function foldSql(ids: string[], choice: { folded: boolean; note?: string 
 UPDATE entries SET updated = ${now} WHERE id IN ${roots} OR thread IN ${roots};`;
 }
 
+/** Raise this when the same entries give other rows than before, so that copies kept by browsers are not used. */
+const SHAPE = 1;
+
+/** The version of a month or of everything, from the moment of its last change. */
+export const versionOf = (updated: number | null | undefined) => (updated ? updated + SHAPE : 0);
+
 /** The overview, counted again only after something changed. */
 export async function overview(db: D1Database): Promise<Overview> {
   const [latest, kept, sources] = await db.batch<Record<string, unknown>>([
@@ -131,7 +138,7 @@ export async function overview(db: D1Database): Promise<Overview> {
     db.prepare('SELECT id, ok_at FROM sources WHERE ok_at IS NOT NULL'),
   ]);
   const checked = Object.fromEntries(sources!.results.map((r) => [r.id, r.ok_at])) as Overview['checked'];
-  const version = (latest!.results[0]?.version as number | null) ?? 0;
+  const version = versionOf(latest!.results[0]?.version as number | null);
   const row = kept!.results[0];
   if (row && row.version === version) return { ...(JSON.parse(row.body as string) as Overview), checked };
   const fresh = await count(db, version);
@@ -156,7 +163,7 @@ async function count(db: D1Database, version: number): Promise<Overview> {
   const last: Partial<Record<SourceId, number>> = {};
   for (const r of results) {
     const month = r.day.slice(0, 7);
-    out.months[month] = Math.max(out.months[month] ?? 0, r.updated);
+    out.months[month] = Math.max(out.months[month] ?? 0, versionOf(r.updated));
     if (!r.n) continue;
     const at = toNum(r.day) - toNum(start);
     (out.days[r.source] ??= []).push(at - (last[r.source] ?? 0), r.plays ?? r.n);
@@ -213,5 +220,16 @@ export function toRows(entries: Shown[], name: string): Row[] {
       });
     });
   }
-  return rows.sort((a, b) => b.at - a.at);
+  return piled(rows.sort((a, b) => b.at - a.at));
+}
+
+/** A day of bulk imports is one line that holds the others. */
+function piled(rows: Row[]): Row[] {
+  const groups = Map.groupBy(rows, (r) => `${r.source}:${r.day}`);
+  return rows.flatMap((r) => {
+    const key = `${r.source}:${r.day}`;
+    const pile = groups.get(key)!;
+    if (pile.length <= PILE) return [r];
+    return r === pile[0] ? [{ id: `pile:${key}`, source: r.source, at: r.at, day: r.day, url: SRC[r.source].url, pile }] : [];
+  });
 }

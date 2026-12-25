@@ -24,13 +24,13 @@ function between(d: number, newer: number | undefined) {
 export function blockHtml(b: Block, newer: number | undefined, perYear: Map<number, number>, rows: Row[] | null): string {
   const byDay = rows && Map.groupBy(rows, (r) => toNum(r.day));
   let h = '';
-  b.days.forEach(({ d, n }, i) => {
+  b.days.forEach(({ d, lines }, i) => {
     const p = parts(d);
     const { quiet, year } = between(d, i ? b.days[i - 1]!.d : newer);
     if (quiet) h += `<div class="gap" style="height:${gapPx(quiet)}px">${plural(quiet, 'quiet day')}</div>`;
     if (year) h += `<h2 class="year">${p.y}<span>${plural(perYear.get(p.y) ?? 0, 'trace')}</span></h2>`;
     const label = i ? `${p.wd} ${p.day}` : `${p.mon} ${p.day}, ${p.y}`;
-    const inner = byDay ? (byDay.get(d) ?? []).map(rowHtml).join('') : `<div style="height:calc(${n}*var(--row))"></div>`;
+    const inner = byDay ? (byDay.get(d) ?? []).map(rowHtml).join('') : `<div style="height:calc(${lines}*var(--row))"></div>`;
     h += `<section data-d="${d}" class="day${i ? '' : ' first'}"><time datetime="${toDay(d)}">${label}</time><div class="recs">${inner}</div></section>`;
   });
   return h;
@@ -45,7 +45,7 @@ export function blockSize(b: Block, newer: number | undefined): string {
     if (quiet) px += gapPx(quiet);
     if (year) years += 1;
   });
-  return `calc(${b.n}*var(--row) + ${b.days.length}*var(--day) + ${years}*var(--year) + ${px}px)`;
+  return `calc(${b.lines}*var(--row) + ${b.days.length}*var(--day) + ${years}*var(--year) + ${px}px)`;
 }
 
 /** Every block; `rowsOf` gives the rows of those that can be drawn at once. */

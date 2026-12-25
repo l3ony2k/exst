@@ -16,7 +16,7 @@ export const list = (): Block[] => blocks(all, picked);
 const months = new Map<string, Row[]>(Object.entries(first.rows));
 const asked = new Map<string, Promise<Row[]>>();
 const byId = new Map<string, Row>();
-const index = (rows: Row[]) => rows.forEach((r) => byId.set(r.id, r));
+const index = (rows: Row[]) => rows.forEach((r) => { byId.set(r.id, r); if (r.pile) index(r.pile); });
 [...months.values()].forEach(index);
 
 export const rowOf = (id: string) => byId.get(id);

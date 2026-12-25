@@ -40,6 +40,8 @@
 .x-tracks a{display:flex;justify-content:space-between;gap:16px;margin:0 -6px;padding:4px 6px;color:inherit;text-decoration:none}
 .x-tracks a:hover{background:var(--lok-row-hover)}
 .x-title{color:inherit;text-decoration:none}.x-title:hover{color:var(--lok-link)}
+/* Rings are for the keyboard: a mouse or a finger already knows where it is */
+html:not(.by-key) :focus-visible{outline:none!important}html:not(.by-key) .lok-menu-item:focus-visible:not(:hover){background:none}
 /* The way out: a status bar along the foot of a card, or a small link in a line of facts */
 .x-out{width:14px;height:14px;flex:none;transition:translate .15s}
 a:hover>.x-out{translate:1px -1px}
@@ -81,6 +83,10 @@ a:hover>.x-out{translate:1px -1px}
 .x-parts>li.here::after{background:var(--lok-text);border-color:var(--lok-text)}
 .x-parts time{display:block;font:12px/20px var(--lok-mono);color:var(--lok-muted)}.x-parts time a{color:inherit;text-decoration:none}.x-parts time a:hover{color:var(--lok-link)}
 .x-parts p:last-child{margin-bottom:0}
+/* many things of one day, as a list */
+.x-pile{list-style:none;margin:0;padding:0}.x-pile>li{padding:10px 0}.x-pile>li+li{border-top:1px solid var(--lok-line-inner)}.x-pile>li:first-child{padding-top:0}
+.x-pile time{display:block;font:12px/20px var(--lok-mono)}.x-pile time a{color:var(--lok-muted);text-decoration:none}.x-pile time a:hover{color:var(--lok-link)}
+.x-pile .x-work{grid-template-columns:40px minmax(0,1fr);gap:12px}.x-pile .x-work>:is(img,.x-nocover){width:40px;height:58px;object-fit:cover}
 .x-about dd small{display:inline-block;margin-inline-start:1em;color:var(--lok-muted)}
 @media(max-width:767px){.x-where span,.x-view span,#today span{display:none}.x-view,#today{width:32px;padding:0;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.x-mark i::before,.x-mark i::after{transition:none}}
