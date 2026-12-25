@@ -79,11 +79,15 @@ function put(d: number, rows: Row[] | null, empty: string) {
   const jump = held.map((s) => `<button type="button" data-to="${s}" aria-label="${SRC[s].name}, ${count(s)}">${mark(s)}${count(s)}</button>`).join('');
   pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="jump">${jump}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
   if (rows) shorten(rows);
-  pane.scrollTop = 0;
   const h = pane.querySelector<HTMLElement>('.hit');
-  if (h) pane.scrollTop = h.offsetTop - 60;
+  pane.scrollTop = 0;
+  if (h) pane.scrollTop = under(h);
   if (rows) hit = '';
 }
+/** Where the card has to scroll to for a part to start right under its heading, which stays on top. */
+const under = (el: HTMLElement) =>
+  pane.scrollTop + el.getBoundingClientRect().top - pane.querySelector('.dt')!.getBoundingClientRect().bottom;
+
 /** Songs beyond the first few, and the rest of long posts, wait for a press. */
 function shorten(rows: Row[]) {
   const more = (el: Element, words: string, open: () => void) => {
@@ -112,7 +116,7 @@ pane.addEventListener('click', (e) => {
   const to = (e.target as Element).closest<HTMLElement>('[data-to]')?.dataset.to;
   if (!to) return;
   const el = pane.querySelector<HTMLElement>(`.it[data-s="${to}"]`)!;
-  pane.scrollTo({ top: el.offsetTop - 45, behavior: calm.matches ? 'auto' : 'smooth' });
+  pane.scrollTo({ top: under(el), behavior: calm.matches ? 'auto' : 'smooth' });
 });
 const goBack = (back: number) =>
   scrollTo({ top: back * CELL, behavior: Math.abs(back - at) < 60 && !calm.matches ? 'smooth' : 'auto' });

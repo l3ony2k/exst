@@ -25,7 +25,7 @@ body{background-image:none}
 .aim b{position:absolute;left:0;top:-11px;width:calc(var(--lab) - 4px);font-size:12px;font-weight:400;line-height:20px;background:var(--lok-bg);color:var(--lok-text)}
 .dragging,.dragging *{cursor:grabbing!important;user-select:none}
 .pane{position:sticky;top:35px;height:calc(100vh - 70px);align-self:start;display:flex;flex-direction:column;justify-content:center;padding:44px 0 16px;box-sizing:border-box}
-.pane .lok-card{max-height:100%;overflow:auto;padding:0;box-sizing:border-box}
+.pane .lok-card{scroll-padding-top:45px;max-height:100%;overflow:auto;padding:0;box-sizing:border-box}
 .dt{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;height:45px;box-sizing:border-box;margin:0;padding:0 16px;font-size:16px;background:var(--lok-surface);border-bottom:1px solid var(--lok-line-inner)}
 .it{padding:14px 16px}.it+.it{border-top:1px solid var(--lok-line-inner)}
 .it>.lok-meta{margin-bottom:6px}.it.hit{background:var(--lok-row-hover)}
