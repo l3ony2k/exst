@@ -115,13 +115,11 @@ function bodyHtml(x: Shown): string {
     // As on a sleeve: who, once, and beside it what. Who was played most comes first.
     const by = [...Map.groupBy(tracks, (t) => t.artist)].map(([who, list]) => ({ who, list, n: list.reduce((n, t) => n + t.plays, 0) })).sort((a, b) => b.n - a.n);
     const pictures = tracks.some((t) => t.cover);
-    // A cover, too, is shown once while the album stays the same.
-    const cover = (t: (typeof tracks)[number], before?: string) =>
-      !pictures ? '' : t.cover && t.cover === before ? '<i></i>'
-        : `<i class="cov">${t.cover ? `<img src="https://i.scdn.co/image/ab67616d00004851${esc(t.cover)}" width="20" height="20" alt="" loading="lazy" decoding="async">` : ''}</i>`;
-    const line = (who: string, t: (typeof tracks)[number], first: boolean, before?: string) =>
-      `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span>${cover(t, before)}<a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
-    return `<ol class="x-tracks${pictures ? ' covered' : ''}">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i, list[i - 1]?.cover)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
+    const cover = (t: (typeof tracks)[number]) =>
+      !pictures ? '' : `<i class="cov">${t.cover ? `<img src="https://i.scdn.co/image/ab67616d00004851${esc(t.cover)}" width="20" height="20" alt="" loading="lazy" decoding="async">` : ''}</i>`;
+    const line = (who: string, t: (typeof tracks)[number], first: boolean) =>
+      `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span>${cover(t)}<a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
+    return `<ol class="x-tracks${pictures ? ' covered' : ''}">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
   }
   const text = x.html ? richHtml(x.html, x.emoji) : !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
   if (x.work) {
