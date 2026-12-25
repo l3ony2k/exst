@@ -15,6 +15,8 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 | `src/client/` | what runs in the browser: one file and one stylesheet per view. `lok/` is a copy of lok-design-system |
 | `migrations/` | database tables |
 | `scripts/` | the one-time import of old entries, and `fold.ts` |
+| `src/view/about.ts` | the words and the badges of About |
+| `scripts/badges.py`, `scripts/og.mjs` | draw the 88x31 badges and `public/og.png`, pixel by pixel |
 
 ## Rules
 

@@ -2,7 +2,7 @@ import { parts, timeOf, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, goLink, KEYS, SRC, mark } from '../view/render.ts';
 import { esc } from '../view/text.ts';
-import { all, have, isPicked, load, monthOf as keyOf, picked, START, TODAY } from './data.ts';
+import { all, have, isPicked, load, monthOf as keyOf, onLoad, picked, START, TODAY } from './data.ts';
 import { EASE, IN, unfold } from './motion.ts';
 import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
@@ -55,14 +55,17 @@ function read() {
   clearTimeout(timer);
   timer = setTimeout(show, 50);
 }
+/** The month of a day that could not be shown. It is shown once it comes. */
+let missed = '';
+onLoad(() => { if (missed && missed === keyOf(TODAY - at) && have(missed)) { missed = ''; void show(); } });
 async function show() {
   const d = TODAY - at;
   const key = keyOf(d);
   const some = on(d).length > 0;
   if (some && !have(key)) {
     // A short wait goes unseen; a longer one says so
-    const slow = setTimeout(() => { if (TODAY - at === d) put(d, null, 'One moment.'); }, 200);
-    try { await load(key); } catch { if (TODAY - at === d) put(d, null, 'This day could not be loaded. Scroll to try again.'); return; } finally { clearTimeout(slow); }
+    const slow = setTimeout(() => { if (TODAY - at === d) put(d, null, ''); }, 200);
+    try { await load(key); } catch { if (TODAY - at === d) { put(d, null, 'This day could not be loaded.'); missed = key; } return; } finally { clearTimeout(slow); }
     if (TODAY - at !== d) return;
   }
   put(d, some ? have(key)!.filter((x) => toNum(x.day) === d && isPicked(x)) : [], 'Nothing was left on this day.');
@@ -73,11 +76,14 @@ function put(d: number, rows: Row[] | null, empty: string) {
   // In the order of the day, with the music, which runs under all of it, at the end
   rows = rows && [...rows].sort((a, b) => Number(!!a.music) - Number(!!b.music) || a.at - b.at);
   const item = (x: Row) => `<section class="it${x.source === hit ? ' hit' : ''}" data-s="${x.source}" data-row="${esc(x.id)}"><span class="lok-meta">${mark(x.source)}<span>${SRC[x.source].name}</span><span>${timeOf(x.at)}</span>${goLink(x, 'x-go')}</span>${x.music ? `<p class="sum">${brief(x)}</p>` : ''}${full(x)}</section>`;
-  const held = KEYS.filter((s) => rows?.some((x) => x.source === s));
+  // While they are on their way: what the day holds is known, only the words are missing
+  const wait = !rows && !empty;
+  const held = wait ? on(d) : KEYS.filter((s) => rows?.some((x) => x.source === s));
+  const ghost = (s: SourceId) => `<section class="it" data-s="${s}"><span class="lok-meta">${mark(s)}<span>${SRC[s].name}</span></span><div class="ghost"></div></section>`;
   const count = (s: SourceId) => all.get(s)!.get(d)!;
   const jump = held.map((s) => `<button type="button" data-to="${s}" aria-label="${SRC[s].name}, ${count(s)}">${mark(s)}${count(s)}</button>`).join('');
   const from = pane.offsetHeight; // it may still be on its way from the day before
-  pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="jump">${jump}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
+  pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="jump">${jump}</span></h2>${wait ? held.map(ghost).join('') : rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
   if (rows) shorten(rows);
   const h = pane.querySelector<HTMLElement>('.hit');
   pane.scrollTop = 0;

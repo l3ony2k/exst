@@ -1,7 +1,7 @@
 import { DAY, OFFSET, parts, toDay, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
 import { briefLong, chain, covers, more, opened, SRC, mark } from '../view/render.ts';
-import { barTop, counts } from '../view/calendar.ts';
+import { barTop, type Block, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all as all_, have, isPicked, list, load, loaded, onLoad, picked, rowOf, START, TODAY } from './data.ts';
 import { peek } from './peek.ts';
@@ -25,6 +25,7 @@ let markOf = new Map<string, Row[]>();
 let width = 210;
 let lift = 0; // how far the line is moved from the middle, to see cards further out
 let axis = 0;
+let near = 1; // how many lanes are in view on each side, with the line in the middle
 let wide = 0, room = 0; // the window of the tape, measured once: asking on every frame makes the browser lay out again
 let W = 0;
 let from = -1;
@@ -44,7 +45,7 @@ function layout() {
   width = innerWidth < 768 ? 180 : 210;
   W = DAYS * px + width + 80;
   inn.style.width = `${W}px`;
-  const near = Math.max(1, Math.floor((axis - TOP - ROOM) / LANE));
+  near = Math.max(1, Math.floor((axis - TOP - ROOM) / LANE));
   const far = Math.max(near, Math.floor((room - KEEP - TOP - ROOM) / LANE));
   const step = width + 12;
   // Taken places, by lane, in boxes one card wide: only the ones close by have to be looked at
@@ -89,6 +90,23 @@ function layout() {
   }
   markOf = new Map(marks.map((m) => [m.xs[0]!.id, m.xs]));
   paint(true);
+}
+/** Outlines for a month that is not here yet, in the lanes in view, as many as fit without touching. */
+function ghosts(b: Block): { l: number; top: number }[] {
+  const ends = [0, 1].map(() => Array<number>(near).fill(-Infinity));
+  const out: { l: number; top: number }[] = [];
+  for (const { d } of [...b.days].reverse()) {
+    for (const [s, days] of all_) {
+      if (s === 'music' || !days.has(d) || (picked.size && !picked.has(s))) continue;
+      const below = s === 'neodb' || s === 'arena';
+      const l = Math.round(dayX(d) + px / 2);
+      const k = ends[Number(below)]!.findIndex((end) => end <= l);
+      if (k < 0) continue;
+      ends[Number(below)]![k] = l + width + 12;
+      out.push({ l, top: below ? axis + ROOM + k * LANE : axis - ROOM - CARD - k * LANE });
+    }
+  }
+  return out;
 }
 const topOf = (p: Placed) => (p.below ? axis + ROOM + p.k * LANE : axis - ROOM - CARD - p.k * LANE);
 
@@ -208,6 +226,12 @@ function paint(all = false) {
     const t = 3 + Math.min(20, plays * 0.5);
     put(1, `w${d}`, `${l} ${axis} ${px}`, () => `<i class="w" data-key="w${d}" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`);
     if (picked.size === 1 && px > 5) put(1, `m${d}`, `${l} ${axis}`, () => `<button class="p" data-key="m${d}" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`);
+  }
+  // Months on their way: how much there will be is known already, so it is there in outline
+  const [first, last] = [START + (lo - PAD) / px, START + (hi - PAD) / px];
+  for (const b of list()) {
+    if (b.days[0]!.d < first || b.days.at(-1)!.d > last || have(b.key)) continue;
+    ghosts(b).forEach((g, i) => put(1, `g${b.key} ${i}`, `${g.l} ${g.top}`, () => `<i class="ghost" data-key="g${b.key} ${i}" style="left:${g.l}px;top:${g.top}px"></i>`));
   }
   for (const c of cards) {
     if (!seen(c.c)) continue;
@@ -436,6 +460,14 @@ shell({
     if (opening) { opening = false; this.go(TODAY); }
   },
   day,
+  grab() {
+    const [s, l] = [tape.scrollLeft, lift];
+    return (dx, dy) => {
+      moved = true;
+      tape.scrollLeft = s - dx;
+      hold(l + dy);
+    };
+  },
   go(d) {
     tape.scrollLeft = d >= TODAY ? W : dayX(d) + px / 2 - tape.clientWidth / 2;
     from = -1;

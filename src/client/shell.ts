@@ -1,3 +1,4 @@
+import { type Grab, pan } from './pan.ts';
 import { shut, tip } from './kit.ts';
 import { calm, unfold } from './motion.ts';
 import { parts, toDay, toNum } from '../days.ts';
@@ -5,7 +6,7 @@ import type { Row, SourceId } from '../types.ts';
 import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
 import { plural } from '../view/text.ts';
 import { clamp } from './beside.ts';
-import { list, picked, rowOf, START, TODAY } from './data.ts';
+import { list, load, lost, picked, rowOf, START, TODAY, whenLost } from './data.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export { calm, clamp };
@@ -17,6 +18,8 @@ interface View {
   day(): number;
   /** Goes to a day, or to the nearest older one that has something. */
   go(d: number): void;
+  /** Takes hold of the canvas. Without it the page scrolls. */
+  grab?: Grab;
 }
 
 /** Where a thread went on after a pause, its box starts at the post of that day, not at the first one. */
@@ -81,6 +84,8 @@ export function shell(view: View) {
     a.addEventListener('pointerdown', keep);
     a.addEventListener('click', keep);
   });
+  pan(view.grab ?? (() => { const y = scrollY; return (_, dy) => scrollTo({ top: y - dy, behavior: 'instant' }); }));
+  missing();
   theme();
   // When each source was last read
   document.querySelector('[data-dialog="about"]')!.addEventListener('click', () => {
@@ -94,6 +99,19 @@ export function shell(view: View) {
   const d = /^\d{4}-\d\d-\d\d$/.test(day) ? toNum(day) : NaN;
   if (d < TODAY) view.go(Math.max(START, d));
   if (location.hash) history.replaceState(null, '', location.pathname);
+}
+
+/** Says when part of the time did not load, and tries again when asked or when the network is back. */
+function missing() {
+  const again = () => lost.forEach((key) => load(key).catch(() => {}));
+  whenLost(() => {
+    const b = document.getElementById('lost');
+    if (!lost.size) return b?.remove();
+    if (b) return;
+    document.body.insertAdjacentHTML('beforeend', '<button class="lok-btn" id="lost" type="button" role="status">Some of this did not load. Try again</button>');
+    $('lost').onclick = again;
+  });
+  addEventListener('online', again);
 }
 
 function theme() {
@@ -148,7 +166,7 @@ export function setWhere(d: number, top = d >= TODAY) {
 // The last thing used, keyboard or pointer, decides whether focus is shown
 for (const type of ['pointerdown', 'keydown'] as const) {
   addEventListener(type, (e) => {
-    if (e instanceof KeyboardEvent && !/^(Tab|Enter| |Arrow.*|Home|End)$/.test(e.key)) return;
+    if (e instanceof KeyboardEvent && !/^(Tab|Enter|Arrow.*|Home|End)$/.test(e.key)) return;
     document.documentElement.classList.toggle('by-key', type === 'keydown');
   }, true);
 }

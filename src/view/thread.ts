@@ -38,7 +38,7 @@ export function blockHtml(b: Block, newer: number | undefined, perYear: Map<numb
     // The month stands beside its days and stays in view with them. On a phone there is no room beside: its first day says it
     if (!i) h += `<div class="mon" aria-hidden="true"><b>${p.y} ${p.mon}</b></div>`;
     const label = `<span>${two(p.day)} ${p.wd}</span>${i ? '' : `<b>${p.y} ${p.mon} ${two(p.day)} ${p.wd}</b>`}`;
-    const inner = byDay ? (byDay.get(d) ?? []).map(rowHtml).join('') : `<div style="height:calc(${lines}*var(--row))"></div>`;
+    const inner = byDay ? (byDay.get(d) ?? []).map(rowHtml).join('') : `<div class="ghost" style="height:calc(${lines}*var(--row))"></div>`;
     h += `<section data-d="${d}" class="day${i ? '' : ' first'}"><time datetime="${toDay(d)}">${label}</time><div class="recs">${inner}</div></section>`;
   });
   return h;

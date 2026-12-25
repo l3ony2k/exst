@@ -18,6 +18,8 @@ html,body{height:100%;overflow:hidden}
 .c:focus-visible{outline:2px solid var(--lok-focus)}
 .c>.tx{padding:8px 10px;overflow:hidden}
 .c small>.x-ico{margin-inline-end:5px;vertical-align:-2px}
+/* cards on their way */
+#deck>.ghost{position:absolute;z-index:0;width:210px;height:88px;box-sizing:border-box;pointer-events:none;border:1px solid var(--lok-line-inner);background:linear-gradient(var(--lok-placeholder) 0 0) 10px 12px/38% 8px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 10px 34px/calc(100% - 20px) 9px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 10px 54px/110px 9px no-repeat,var(--lok-surface)}
 /* a thread runs down the side of its card, a dot for every post */
 .c:has(>.x-chain){grid-template-columns:auto minmax(0,1fr)}.c>.x-chain{flex-direction:column;gap:4px;width:17px;height:100%;margin:0;padding:5px 0;box-sizing:border-box;align-items:center;background:linear-gradient(var(--lok-line-outer) 0 0) center/1px 100% no-repeat}.c>.x-chain+.tx{padding-inline-start:2px}.c>.x-chain i:nth-child(n){display:block}.c small .x-chain{display:none}
 .c small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:3px;font-size:11px;line-height:14px;color:var(--lok-muted)}
@@ -74,7 +76,7 @@ html,body{height:100%;overflow:hidden}
 #way .x-bar{height:100%;justify-content:flex-start;gap:6px;border:0;background:none}#way .x-bar:hover{background:var(--lok-row-hover)}
 #way .x-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #zoom{position:fixed;right:12px;bottom:101px;z-index:5}
-@media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c{width:180px}}
+@media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c,#deck>.ghost{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
 @media(max-width:767px),(pointer:coarse){.one{height:44px}.foot #closer{height:32px}}
 @media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide,.under{transition:none}}

@@ -34,6 +34,11 @@ export const loaded = () => [...months.values()].flat();
 const heard: (() => void)[] = [];
 export const onLoad = (hear: () => void) => void heard.push(hear);
 
+/** The months that did not come, even after trying again. Told on every change. */
+export const lost = new Set<string>();
+let onLost = () => {};
+export const whenLost = (tell: () => void) => { onLost = tell; };
+
 /** The rows of a month, asked for once. A failure is tried again after a while, then left to the next call. */
 export function load(key: string): Promise<Row[]> {
   const here = months.get(key);
@@ -43,9 +48,10 @@ export function load(key: string): Promise<Row[]> {
     job = get(key).then((rows) => {
       months.set(key, rows);
       index(rows);
+      if (lost.delete(key)) onLost();
       heard.forEach((hear) => hear());
       return rows;
-    }).finally(() => asked.delete(key));
+    }).catch((error: unknown) => { lost.add(key); onLost(); throw error; }).finally(() => asked.delete(key));
     asked.set(key, job);
   }
   return job;

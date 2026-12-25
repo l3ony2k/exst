@@ -43,3 +43,5 @@ body{background-image:none}
  .pane .lok-card{height:100%;border-width:1px 0 0;box-shadow:none}
  .heads{top:43px}.now{width:100%}
 }
+/* a day on its way */
+.it>.ghost{height:66px;background:linear-gradient(var(--lok-placeholder) 0 0) 0 6px/86% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 28px/94% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 50px/40% 10px no-repeat}

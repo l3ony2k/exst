@@ -1,6 +1,7 @@
 // The page around every view. Top: where you are, how to look at it, what this is.
 // Bottom, near the thumb: which sources, back to today, light or dark.
 import type { Overview, SourceId } from '../types.ts';
+import { BADGES_HTML, WORDS_HTML } from './about.ts';
 import { perYear } from './calendar.ts';
 import { CROSS, icon, KEYS, SRC, mark } from './render.ts';
 import { parts, toNum } from '../days.ts';
@@ -41,9 +42,8 @@ ${here === 'thread' ? '<button class="lok-btn" id="closeall" type="button" data-
 <div class="lok-menu x-srcs" id="srcs" popover role="menu" aria-label="Sources">${item('', 'All sources', total)}<hr>${KEYS.map((k) => item(k, SRC[k].name, each(k))).join('')}</div>
 <dialog class="lok-dialog x-about" id="about" aria-labelledby="about-t"><h2 class="lok-window-title"><span class="lok-cut" id="about-t">About</span><button class="lok-btn lok-btn-icon" data-close aria-label="Close">${CROSS}</button></h2>
 <div class="x-room"><div class="x-big">${MARK}</div>
-<div class="x-say"><p>This is <i>exist</i> with the i missing. Only its dot is left.</p>
-<p>I'm lok. I write, listen, watch and collect things in different corners of the web. This page gathers what I leave there, one day at a time, and that is how the i gets filled in.</p></div>
-<div class="x-places" style="--y:${to - from + 1}"><p aria-hidden="true"><span>${from}</span><span>${to}</span></p><ul>${places.join('')}</ul></div></div>
+${WORDS_HTML}
+<div class="x-places" style="--y:${to - from + 1}"><p aria-hidden="true"><span>${from}</span><span>${to}</span></p><ul>${places.join('')}</ul></div>${BADGES_HTML}</div>
 <p class="x-foot"><span>${plural(total, 'trace')} since ${o.start}</span><span>Days begin at midnight, UTC+8</span></p></dialog>`,
   };
 }

@@ -2,7 +2,7 @@ import { dayOf, toNum } from './days.ts';
 import { overview, rowsOf } from './store.ts';
 import type { Overview, Row, SourceId } from './types.ts';
 import { type Block, blocks, unpack } from './view/calendar.ts';
-import { frame, MARK, type View } from './view/frame.ts';
+import { frame, MARK, type View, VIEWS } from './view/frame.ts';
 import { heroHtml, lineHtml } from './view/thread.ts';
 
 /** Sets the chosen theme before anything is painted. Its hash is in the content security policy. */
@@ -10,6 +10,17 @@ export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.docume
 
 /** Lets one view turn into another. In the head, because the browser looks for it before other styles may be there. */
 const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
+
+/** The cat, and the picture shown where the address is shared. */
+const SITE = 'https://ex.st';
+const SAY = 'exist, with the i missing. What lok leaves around the web, one day at a time.';
+const FACE = `<meta name="description" content="${SAY}">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ex.st"><meta property="og:title" content="ex.st"><meta property="og:description" content="${SAY}">
+<meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
+<meta name="twitter:card" content="summary_large_image">`;
 
 /** The browser asks for the newest months at once, until they hold this many lines. The thread comes with them drawn. */
 const ENOUGH = 40;
@@ -44,7 +55,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    head: `<style>${TURN}</style><script>${THEME}</script>${asked}`,
+    head: `${FACE}<meta property="og:url" content="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,

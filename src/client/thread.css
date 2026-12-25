@@ -28,6 +28,9 @@ html{scrollbar-width:none}
 @media(min-width:768px) and (max-width:830px){.wrap{padding-inline-end:36px}}
 .recs{padding:0 0 14px}
 .rec{position:relative}
+/* rows on their way: every one has its place, only the words are missing */
+.ghost{position:relative;--c:var(--lok-placeholder);--y:calc(var(--row)/2);--bar:linear-gradient(transparent calc(var(--y) - 5px),var(--c) 0 calc(var(--y) + 5px),transparent 0);background:var(--bar) 8px 0/44% calc(var(--row)*3) repeat-y,var(--bar) 8px var(--row)/63% calc(var(--row)*3) repeat-y,var(--bar) 8px calc(var(--row)*2)/31% calc(var(--row)*3) repeat-y,var(--bar) right 8px top 0/64px var(--row) repeat-y}
+.ghost::before{content:"";position:absolute;left:-16px;top:0;bottom:0;width:7px;background:linear-gradient(transparent calc(var(--y) - 4px),var(--lok-line-outer) 0 calc(var(--y) + 3px),transparent 0) 0 0/7px var(--row)}
 .rec::before{content:"";position:absolute;left:-16px;top:13px;width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-line-outer);box-sizing:border-box;z-index:1}
 .inline .rec.open .row{position:sticky;top:35px;z-index:2;background:var(--lok-bg)}.inline .rec.open .row:hover{background:var(--lok-row-hover)}
 .rec.open::before,.rec:hover::before{background:var(--lok-text)}

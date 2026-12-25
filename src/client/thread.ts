@@ -5,7 +5,7 @@ import { CROSS, full, goLink, SRC, when, mark as badge } from '../view/render.ts
 import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
-import { have, isPicked, list, load, picked, rowOf, TODAY } from './data.ts';
+import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
 import { ease, IN, mix, OUT } from './motion.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
@@ -36,6 +36,9 @@ function draw() {
 const near = new IntersectionObserver((seen) => {
   for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); void fill(s.target as HTMLElement); }
 }, { rootMargin: '1800px 0px' });
+/** Months that did not come. They are drawn when they do. */
+const late = new Set<HTMLElement>();
+onLoad(() => late.forEach((box) => { if (have(box.dataset.m!)) { late.delete(box); if (box.isConnected) near.observe(box); } }));
 async function fill(box: HTMLElement) {
   if ('full' in box.dataset) return;
   const i = boxes.indexOf(box);
@@ -50,7 +53,7 @@ async function fill(box: HTMLElement) {
     box.dataset.full = '';
     revive(box);
   } catch {
-    if (box.isConnected) setTimeout(() => near.observe(box), 5000);
+    late.add(box);
   }
 }
 // Safari does not hold the page still when something above it changes its height
