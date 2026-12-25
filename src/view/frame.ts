@@ -3,6 +3,7 @@
 import type { Overview } from '../types.ts';
 import { blocks, counts, unpack } from './calendar.ts';
 import { CROSS, icon, KEYS, SRC } from './render.ts';
+import { mark, SPRITE } from './icons.ts';
 import { OUT, plural } from './text.ts';
 
 export const VIEWS = {
@@ -21,11 +22,11 @@ export function frame(here: View, o: Overview): { top: string; bottom: string } 
   const views = Object.entries(VIEWS).map(([k, v]) =>
     `<a class="lok-btn x-view" href="${v.path}" aria-label="${v.name}"${k === here ? ' aria-current="page"' : ''}>${icon(v.icon)}<span>${v.name}</span></a>`);
   const item = (k: string, name: string, n: number) =>
-    `<button class="lok-menu-item" type="button" role="menuitemcheckbox" aria-checked="${!k}" data-k="${k}"><span>${name}</span><small>${n.toLocaleString('en')}</small></button>`;
+    `<button class="lok-menu-item" type="button" role="menuitemcheckbox" aria-checked="${!k}" data-k="${k}"><span>${k ? mark(k as (typeof KEYS)[number]) : ''}${name}</span><small>${n.toLocaleString('en')}</small></button>`;
   const places = KEYS.map((k) =>
-    `<dt>${SRC[k].name}</dt><dd><a href="${SRC[k].url}" ${OUT}>${SRC[k].place}</a>${o.checked[k] ? `<small data-checked="${o.checked[k]}"></small>` : ''}</dd>`);
+    `<dt>${mark(k)}${SRC[k].name}</dt><dd><a href="${SRC[k].url}" ${OUT}>${SRC[k].place}</a>${o.checked[k] ? `<small data-checked="${o.checked[k]}"></small>` : ''}</dd>`);
   return {
-    top: `<header class="lok-bar lok-bar-fixed x-head"><a class="x-brand" href="#" aria-label="ex.st, back to today">${MARK}</a><div class="x-where"><b></b><span></span><span></span></div><span class="lok-spacer"></span>
+    top: `${SPRITE}<header class="lok-bar lok-bar-fixed x-head"><a class="x-brand" href="#" aria-label="ex.st, back to today">${MARK}</a><div class="x-where"><b></b><span></span><span></span></div><span class="lok-spacer"></span>
 <nav class="lok-join" aria-label="View">${views.join('')}</nav>
 <button class="lok-btn" type="button" data-dialog="about">About</button></header>`,
     bottom: `<footer class="lok-bar lok-bar-fixed lok-bar-foot"><button class="lok-btn" id="src" type="button" popovertarget="srcs" aria-haspopup="menu"><span>All sources</span>${icon('M4.5 10L8 6.5l3.5 3.5')}</button><span class="lok-spacer"></span>

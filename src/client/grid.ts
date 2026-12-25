@@ -1,9 +1,10 @@
 import { parts, timeOf, toDay, toNum } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
-import { full, goLink, KEYS, SRC } from '../view/render.ts';
-import { esc, plural } from '../view/text.ts';
+import { brief, full, goLink, KEYS, SRC } from '../view/render.ts';
+import { mark } from '../view/icons.ts';
+import { esc } from '../view/text.ts';
 import { all, have, isPicked, load, picked, START, TODAY } from './data.ts';
-import { $, calm, clamp, setWhere, shell } from './shell.ts';
+import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const CELL = 20; // one day
 const strip = $('strip');
@@ -70,13 +71,49 @@ async function show() {
   for (const near of [d - 31, d + 31]) if (near >= START && near <= TODAY && on(near).length) load(keyOf(near)).catch(() => {});
 }
 function put(d: number, rows: Row[] | null, empty: string) {
-  const item = (x: Row) => `<section class="it${x.source === hit ? ' hit' : ''}" data-row="${esc(x.id)}"><span class="lok-meta"><span>${SRC[x.source].name}</span><span>${timeOf(x.at)}</span>${goLink(x, 'x-go')}</span>${full(x)}</section>`;
-  pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="n">${rows?.length ? plural(rows.length, 'trace') : ''}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
+  // In the order of the day, with the music, which runs under all of it, at the end
+  rows = rows && [...rows].sort((a, b) => Number(!!a.music) - Number(!!b.music) || a.at - b.at);
+  const item = (x: Row) => `<section class="it${x.source === hit ? ' hit' : ''}" data-s="${x.source}" data-row="${esc(x.id)}"><span class="lok-meta">${mark(x.source)}<span>${SRC[x.source].name}</span><span>${timeOf(x.at)}</span>${goLink(x, 'x-go')}</span>${x.music ? `<p class="sum">${brief(x)}</p>` : ''}${full(x)}</section>`;
+  const held = KEYS.filter((s) => rows?.some((x) => x.source === s));
+  const count = (s: SourceId) => all.get(s)!.get(d)!;
+  const jump = held.map((s) => `<button type="button" data-to="${s}" aria-label="${SRC[s].name}, ${count(s)}">${mark(s)}${count(s)}</button>`).join('');
+  pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="jump">${jump}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
+  if (rows) shorten(rows);
   pane.scrollTop = 0;
   const h = pane.querySelector<HTMLElement>('.hit');
   if (h) pane.scrollTop = h.offsetTop - 60;
   if (rows) hit = '';
 }
+/** Songs beyond the first few, and the rest of long posts, wait for a press. */
+function shorten(rows: Row[]) {
+  const more = (el: Element, words: string, open: () => void) => {
+    el.insertAdjacentHTML('beforeend', `<button class="lok-btn all" type="button">${words}</button>`);
+    const b = el.lastElementChild as HTMLButtonElement;
+    b.onclick = () => { open(); b.remove(); };
+  };
+  pane.querySelectorAll<HTMLElement>('.it').forEach((el, i) => {
+    const x = rows[i]!;
+    if (x.music) {
+      const few = rows.length > 1 && hit !== 'music' ? 5 : 12;
+      const rest = [...el.querySelectorAll<HTMLElement>('.x-tracks li')].slice(few);
+      if (rest.length < 3) return;
+      const tail = el.querySelector<HTMLElement>('.x-tracks+p');
+      if (tail) rest.push(tail);
+      rest.forEach((e) => { e.hidden = true; });
+      more(el, 'Show more songs', () => rest.forEach((e) => { e.hidden = false; }));
+    } else if (rows.length > 1 && x.source !== hit && el.querySelector('.x-full')!.scrollHeight > 340) {
+      el.classList.add('cut');
+      toHere(el.querySelector('.x-full')!);
+      more(el, 'Show all', () => el.classList.remove('cut'));
+    }
+  });
+}
+pane.addEventListener('click', (e) => {
+  const to = (e.target as Element).closest<HTMLElement>('[data-to]')?.dataset.to;
+  if (!to) return;
+  const el = pane.querySelector<HTMLElement>(`.it[data-s="${to}"]`)!;
+  pane.scrollTo({ top: el.offsetTop - 45, behavior: calm.matches ? 'auto' : 'smooth' });
+});
 const goBack = (back: number) =>
   scrollTo({ top: back * CELL, behavior: Math.abs(back - at) < 60 && !calm.matches ? 'smooth' : 'auto' });
 // A press goes to the day under it, on a square also to its source. Holding on moves the strip.
@@ -130,7 +167,7 @@ function fit() {
   const left = `${strip.getBoundingClientRect().left}px`;
   heads.style.left = left;
   now.style.left = left;
-  heads.innerHTML = KEYS.map((k) => `<span>${innerWidth <= 1000 || k === 'fediverse' || k === 'bluesky' ? SRC[k].short : SRC[k].name}</span>`).join('');
+  heads.innerHTML = KEYS.map((k) => `<span>${mark(k)}${innerWidth <= 1000 ? '' : innerWidth < 1280 ? SRC[k].short : SRC[k].name}</span>`).join('');
   at = -1;
   read();
 }

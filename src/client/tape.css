@@ -3,7 +3,8 @@ html,body{height:100%;overflow:hidden}
 #tape.drag{cursor:grabbing;user-select:none}
 #in{position:relative;height:100%;overflow:hidden}
 /* everything on the line moves up and down with it; the names of the months stay */
-#deck{position:absolute;inset:0;transform:translateY(var(--lift,0px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}#tape.drag #deck{transition:none}
+#deck{position:absolute;inset:0;transform:translateY(var(--lift,0px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}#tape:is(.drag,.live) #deck,#tape:is(.drag,.live)~#mid{transition:none}
+#mid{position:fixed;right:12px;translate:0 -50%;z-index:5;transition:top .28s cubic-bezier(.2,.8,.2,1)}#mid[hidden]{display:none}
 #deck>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #deck>svg path{fill:none;stroke:color-mix(in srgb,var(--lok-line-outer) 55%,var(--lok-bg))}#deck>svg path.hot{stroke:var(--lok-text);stroke-width:2}
 .away{position:fixed;left:50%;translate:-50%;z-index:5;display:inline-flex;align-items:center;gap:6px}.away[hidden]{display:none}#up{top:68px}#down{bottom:101px}
@@ -12,10 +13,13 @@ html,body{height:100%;overflow:hidden}
 .t{position:absolute;top:0;height:100%;border-left:1px solid var(--lok-line-inner);padding:6px 0 0 6px;font-size:12px;line-height:16px;color:var(--lok-muted);white-space:nowrap;box-sizing:border-box;pointer-events:none}
 .t>span{position:relative;z-index:4}
 #in::before{content:"";position:absolute;inset:0 0 auto;height:26px;box-sizing:border-box;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner);z-index:3}.t.week{border-color:transparent}.t.y{color:var(--lok-text);font-weight:600}
-.c{position:absolute;display:grid;grid-template-columns:minmax(0,1fr) auto;width:210px;height:88px;padding:0;overflow:hidden;text-align:start;font:inherit;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card);z-index:1}
+.c{position:absolute;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;width:210px;height:88px;padding:0;overflow:hidden;text-align:start;font:inherit;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card);z-index:1}
 .c:hover{background:var(--lok-row-hover);border-color:var(--lok-text);z-index:2}
 .c:focus-visible{outline:2px solid var(--lok-focus)}
-.c>span:first-child{padding:8px 10px;overflow:hidden}
+.c>.tx{padding:8px 10px;overflow:hidden}
+.c small>.x-ico{margin-inline-end:5px;vertical-align:-2px}
+/* a thread runs down the side of its card, a dot for every post */
+.c:has(>.x-chain){grid-template-columns:auto minmax(0,1fr)}.c>.x-chain{flex-direction:column;gap:4px;width:17px;height:100%;margin:0;padding:5px 0;box-sizing:border-box;align-items:center;background:linear-gradient(var(--lok-line-outer) 0 0) center/1px 100% no-repeat}.c>.x-chain+.tx{padding-inline-start:2px}.c>.x-chain i:nth-child(n){display:block}.c small .x-chain{display:none}
 .c small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:3px;font-size:11px;line-height:14px;color:var(--lok-muted)}
 .c .b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:13px/19px var(--lok-sans)}
 .pics{display:grid;width:64px;height:86px;gap:1px;background:var(--lok-line-inner);border-left:1px solid var(--lok-line-inner)}.pics img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;background:var(--lok-placeholder)}
@@ -40,4 +44,4 @@ html,body{height:100%;overflow:hidden}
 #zoom{position:fixed;right:12px;bottom:101px;z-index:5}
 @media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
-@media(prefers-reduced-motion:reduce){#deck{transition:none}}
+@media(prefers-reduced-motion:reduce){#deck,#mid{transition:none}}

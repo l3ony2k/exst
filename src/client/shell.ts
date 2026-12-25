@@ -18,6 +18,12 @@ interface View {
   go(d: number): void;
 }
 
+/** Where a thread went on after a pause, its box starts at the post of that day, not at the first one. */
+export function toHere(box: HTMLElement) {
+  const here = box.querySelector('.here');
+  box.scrollTop = here ? here.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0;
+}
+
 let perMonth = new Map<string, number>();
 
 export function shell(view: View) {

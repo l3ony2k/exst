@@ -1,10 +1,11 @@
 import { DAY, OFFSET, parts, toDay } from '../days.ts';
 import type { Row } from '../types.ts';
-import { brief, covers, full, goLink, more, SRC, when } from '../view/render.ts';
+import { brief, chain, covers, full, goLink, more, SRC, when } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
+import { mark } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
 import { all, have, isPicked, list, load, loaded, picked, rowOf, START, TODAY } from './data.ts';
-import { $, clamp, setWhere, shell } from './shell.ts';
+import { $, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const tape = $('tape');
 const inn = $('in');
@@ -97,8 +98,12 @@ function range(): [number, number] {
   return [low, high];
 }
 function hold(to = lift) {
+  // It stays where it was put: only a hand moves it, further out or back
   const [low, high] = range();
-  lift = clamp(to, low, high);
+  lift = clamp(to, Math.min(low, lift), Math.max(high, lift));
+  const mid = $('mid');
+  mid.hidden = Math.abs(lift) < 2;
+  mid.style.top = `${Math.round(tape.offsetTop + axis + lift)}px`;
   inn.style.setProperty('--lift', `${Math.round(lift)}px`);
   // Cards that are out of sight, up and down
   const a = tape.scrollLeft;
@@ -115,8 +120,9 @@ function hold(to = lift) {
     $(id).querySelector('span')!.textContent = `${out[i]} more`;
   }
 }
-$('up').onclick = () => hold(Infinity);
-$('down').onclick = () => hold(-Infinity);
+$('up').onclick = () => hold(range()[1]);
+$('down').onclick = () => hold(range()[0]);
+$('mid').onclick = () => hold(0);
 
 /** Asks for the months in view, once the tape rests a moment. */
 let timer = 0;
@@ -171,7 +177,7 @@ function paint() {
     const id = esc(x.id);
     const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
     lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
-    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" style="left:${Math.round(c.c)}px;top:${top}px"><span><small>${SRC[x.source].name} ${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${pics.length}">${pics.map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}</span>` : ''}</button>`;
+    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${pics.length}">${pics.map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}</span>` : ''}</button>`;
   }
   for (const { xs, l } of marks) {
     if (!seen(l)) continue;
@@ -208,9 +214,20 @@ function frame() {
 }
 
 tape.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+// Two fingers move freely in every direction. The wheel of a mouse has only one, and that is along the tape.
+let pad = false;
+let rest = 0;
 tape.addEventListener('wheel', (e) => {
-  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-  tape.scrollLeft += e.deltaY;
+  if (e.ctrlKey) return; // a pinch
+  if (!tape.classList.contains('live')) pad = false;
+  const old = (e as unknown as { wheelDeltaY?: number }).wheelDeltaY;
+  pad ||= e.deltaMode === 0 && ((e.deltaX !== 0 && !e.shiftKey) || (!!old && old === -3 * e.deltaY));
+  const unit = e.deltaMode === 1 ? 30 : 1;
+  tape.scrollLeft += (pad || !e.deltaY ? e.deltaX : e.deltaY) * unit;
+  if (pad && e.deltaY) hold(lift - e.deltaY);
+  tape.classList.add('live');
+  clearTimeout(rest);
+  rest = setTimeout(() => tape.classList.remove('live'), 160);
   e.preventDefault();
 }, { passive: false });
 // Holding on moves the tape sideways, and up or down where cards are out of sight.
@@ -249,14 +266,14 @@ function show(id: string) {
   const x = rowOf(id);
   if (!x) return;
   cur = id;
-  $('dt').textContent = `${SRC[x.source].name}, ${when(x)}`;
+  $('dt').innerHTML = `${mark(x.source)}${SRC[x.source].name}, ${when(x)}`;
   $('db').dataset.row = id;
   $('db').innerHTML = full(x);
-  $('db').scrollTop = 0;
   $('way').innerHTML = goLink(x, 'x-bar');
   $<HTMLButtonElement>('older').disabled = !next(1);
   $<HTMLButtonElement>('newer').disabled = !next(-1);
   if (!dlg.open) dlg.showModal();
+  toHere($('db'));
 }
 
 // Music is on almost every day, so stepping passes it unless it was asked for
@@ -297,6 +314,7 @@ map.onpointermove = (e) => { if (e.buttons) seek(e); };
 $('zoom').addEventListener('change', (e) => {
   const middle = (tape.scrollLeft + tape.clientWidth / 2 - PAD) / px;
   px = Number((e.target as HTMLInputElement).value);
+  lift = 0;
   layout();
   tape.scrollLeft = middle * px + PAD - tape.clientWidth / 2;
   from = -1;
@@ -307,6 +325,7 @@ const day = () => (atEnd() ? TODAY : clamp(START + Math.floor((tape.scrollLeft +
 let opening = true;
 shell({
   draw() {
+    lift = 0;
     layout();
     drawMap();
     if (opening) { opening = false; this.go(TODAY); }
@@ -318,4 +337,4 @@ shell({
     paint();
   },
 });
-addEventListener('resize', layout);
+addEventListener('resize', () => { lift = 0; layout(); });

@@ -1,9 +1,12 @@
 /* --head: the middle of the room between the bars, where the day in view is */
 :root{--lane:60px;--lab:80px;--head:round(50vh + 14px,1px)}
+@media(min-width:1280px){:root{--lane:80px}}
 html{scrollbar-gutter:stable}
 body{background-image:none}
 .stage{display:grid;grid-template-columns:calc(var(--lab) + var(--lane)*7) minmax(0,30rem);gap:40px;justify-content:center;padding:0 24px}
-.strip{position:relative;cursor:grab;touch-action:pan-y;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head));background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 calc(var(--head) - 10px)/20px 20px}
+.strip{position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
+/* one ground of dots behind everything; days and sources sit on it */
+.lok-page{overflow-x:clip}.strip::before{content:"";position:absolute;inset:0 -2000px;z-index:-1;pointer-events:none;background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 calc(var(--head) - 10px)/20px 20px}.stage{position:relative;z-index:0}
 .mo{position:relative;content-visibility:auto}
 .mo>span{position:absolute;left:0;top:0;width:var(--lab);line-height:20px;font-size:12px;color:var(--lok-muted);background:var(--lok-bg)}
 .mo>span.y{color:var(--lok-text);font-weight:600}
@@ -12,7 +15,8 @@ body{background-image:none}
 .k:hover::before{outline:1px solid var(--lok-text);outline-offset:2px}
 .k:focus-visible{outline:2px solid var(--lok-focus)}
 .heads{position:fixed;top:35px;z-index:6;display:flex;width:calc(var(--lab) + var(--lane)*7);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
-.heads span{width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
+.heads::before{content:"";position:absolute;inset:0 -2000px -1px;z-index:-1;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
+.heads span{display:flex;align-items:center;gap:3px;box-sizing:border-box;padding-inline-start:4px;width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
 .heads span.on{color:var(--lok-text);font-weight:600}
 .now{position:fixed;top:var(--head);height:0;z-index:4;pointer-events:none;border-top:1px solid var(--lok-text);width:calc(var(--lab) + var(--lane)*7 + 40px)}
 .now b{position:absolute;left:0;top:-10px;width:calc(var(--lab) - 4px);font-size:12px;line-height:20px;background:var(--lok-bg)}
@@ -25,7 +29,12 @@ body{background-image:none}
 .dt{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;height:45px;box-sizing:border-box;margin:0;padding:0 16px;font-size:16px;background:var(--lok-surface);border-bottom:1px solid var(--lok-line-inner)}
 .it{padding:14px 16px}.it+.it{border-top:1px solid var(--lok-line-inner)}
 .it>.lok-meta{margin-bottom:6px}.it.hit{background:var(--lok-row-hover)}
-.dt .n{font-size:12px;font-weight:400;color:var(--lok-muted)}
+/* what the day holds; a press goes there */
+.jump{display:flex;gap:2px;margin-inline-end:-8px}.jump button{display:flex;align-items:center;gap:5px;height:28px;padding:0 8px;font:12px/1 var(--lok-mono);color:var(--lok-muted);background:none;border:0}.jump button:hover{color:var(--lok-text);background:var(--lok-row-hover)}
+.it .x-ico{margin-inline-end:-6px;align-self:center}
+.it .sum{margin:0 0 .4em}
+/* long things show their start, so that the whole day can be seen */
+.it.cut>.x-full{max-height:240px;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}.it .all{margin-top:8px}
 .none{margin:0;padding:32px 16px;color:var(--lok-muted)}
 @media(max-width:1000px){
  :root{--lane:40px;--lab:60px;--head:round(25vh + 14px,1px)}

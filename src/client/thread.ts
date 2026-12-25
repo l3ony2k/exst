@@ -2,10 +2,11 @@ import { toDay } from '../days.ts';
 import type { Row } from '../types.ts';
 import { barTop, type Block } from '../view/calendar.ts';
 import { CROSS, full, goLink, SRC, when } from '../view/render.ts';
+import { mark as badge } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { have, isPicked, list, load, picked, rowOf, TODAY } from './data.ts';
-import { $, calm, clamp, setWhere, shell } from './shell.ts';
+import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
 const rail = $('rail');
@@ -144,7 +145,7 @@ function show(id: string) {
   if (!rec || !x) return;
   if (WIDE.matches) {
     const name = SRC[x.source].name;
-    side.insertAdjacentHTML('beforeend', `<article class="lok-card side" data-row="${esc(id)}" aria-label="${name}, ${when(x)}"><h3 class="lok-window-title"><span class="lok-cut">${name}<small>${when(x)}</small></span><button class="lok-btn lok-btn-icon" type="button" aria-label="Close">${CROSS}</button></h3><div class="in">${full(x)}</div>${goLink(x, 'x-bar')}</article>`);
+    side.insertAdjacentHTML('beforeend', `<article class="lok-card side" data-row="${esc(id)}" aria-label="${name}, ${when(x)}"><h3 class="lok-window-title"><span class="lok-cut">${badge(x.source)}${name}<small>${when(x)}</small></span><button class="lok-btn lok-btn-icon" type="button" aria-label="Close">${CROSS}</button></h3><div class="in">${full(x)}</div>${goLink(x, 'x-bar')}</article>`);
     const el = side.lastElementChild as HTMLElement;
     const path = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
     el.querySelector('button')!.onclick = () => {
@@ -159,6 +160,7 @@ function show(id: string) {
     rowBtn(rec).onpointerleave = () => { if (open.get(id)) hot(false); };
     open.set(id, { el, path, y: null, to: 0, from: 0, rx: 0, ry: 0, h: 0, w: 0, x: 0 });
     sized.observe(el);
+    toHere(el.querySelector('.in')!);
   } else {
     const box = inside(rec);
     box.innerHTML = `<div class="lok-card in-place" data-row="${esc(id)}"><div>${full(x)}</div>${goLink(x, 'x-bar')}</div>`;

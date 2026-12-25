@@ -47,7 +47,9 @@ export function brief(x: Row): string {
   return later + briefOne(x);
 }
 /** What stays in view after a line that is cut short: the score, or how many posts follow. */
-export const more = (x: Row) => score(x) + (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
+export const more = (x: Row) => score(x) + (x.more ? `<span class="x-more" aria-label="and ${x.more} more">${chain(x)}+${x.more}</span>` : '');
+/** A thread as what it is: a dot for every post, on a line. */
+export const chain = (x: Row) => (x.more ? `<span class="x-chain" aria-hidden="true">${'<i></i>'.repeat(Math.min(x.more + 1, 9))}</span>` : '');
 const score = (x: Row) =>
   x.work?.rating && !x.gone && !(x.fold && !opened.has(x.id)) ? `<span class="x-more" aria-label="${x.work.rating} out of 10">${x.work.rating}/10</span>` : '';
 const THINGS: Partial<Record<SourceId, string>> = { neodb: 'mark', arena: 'block', status: 'status' };

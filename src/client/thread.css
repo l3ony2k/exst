@@ -28,10 +28,10 @@ html{scrollbar-width:none}
 .row:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
 .row .b{display:flex;min-width:0}.row .b>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .x-more{flex:none}
 .row b{font-weight:600}
-.row .s{color:var(--lok-muted);font-size:12px}
+.row .s{display:flex;align-items:center;gap:6px;color:var(--lok-muted);font-size:12px}
 /* the source name is the way out; it lies over the row's own label */
-.go{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:2px;font-size:12px;line-height:22px;color:transparent;text-decoration:none}
-.go .x-out{margin-inline-start:-16px}
+.go{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;font-size:12px;line-height:22px;color:transparent;text-decoration:none}
+.go .x-out{margin-inline:-20px 0}
 .go:is(:hover,:focus-visible){color:var(--lok-link)}.go:focus-visible{outline:2px solid var(--lok-focus)}
 .rec:has(.go:is(:hover,:focus-visible)) .s{visibility:hidden}
 .rec:hover .go .x-out{color:var(--lok-muted)}.rec .go:hover .x-out{color:inherit}
@@ -80,7 +80,7 @@ html{scrollbar-width:none}
  .day>time{display:block;position:static;text-align:start;padding:8px 8px 2px}
  .year{padding:32px 0 12px 30px}.year::before{left:8px}.year::after{top:48px;left:3px;width:11px}
  .inline .rec.open .row{top:43px}.rec::before{left:-17px;top:17px}.s-blog::before{left:-19px}.row{padding:9px 8px}
- .row .s,.go{display:none}.gap,.end{padding-left:30px}
+ .row .s>span,.go{display:none}.gap,.end{padding-left:30px}
  .rail{width:26px}.rail span{display:none}.rail i{max-width:14px}
 }
 @media(prefers-reduced-motion:reduce){.body{transition:none}.side{animation:none}.wide .wrap{transition:none}}
