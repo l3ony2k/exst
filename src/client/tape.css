@@ -8,7 +8,8 @@ html,body{height:100%;overflow:hidden}
 #deck>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #deck>svg path{fill:none;stroke:color-mix(in srgb,var(--lok-line-outer) 55%,var(--lok-bg))}#deck>svg path.hot{stroke:var(--lok-text);stroke-width:2}
 .away{position:fixed;left:50%;translate:-50%;z-index:5;display:inline-flex;align-items:center;gap:6px}.away[hidden]{display:none}#up{top:68px}#down{bottom:101px}
-#axis{position:absolute;left:0;right:0;height:1px;background:var(--lok-line-outer)}
+/* the box is the one pixel that all is measured from; what shows is three, around it */
+#axis{position:absolute;left:0;right:0;height:1px}#axis::before{content:"";position:absolute;inset:-1px 0;background:light-dark(var(--lok-line-outer),var(--lok-line-hover))}
 .w{opacity:.28;position:absolute;background:var(--lok-text)}
 .t{position:absolute;top:0;height:100%;border-left:1px solid var(--lok-line-inner);padding:6px 0 0 6px;font-size:12px;line-height:16px;color:var(--lok-muted);white-space:nowrap;box-sizing:border-box;pointer-events:none}
 .t>span{position:relative;z-index:4}
@@ -45,7 +46,9 @@ html,body{height:100%;overflow:hidden}
 .c.face{left:-2px;top:-2px;border-color:transparent;background:none;box-shadow:none}.sheet .c.face{left:0}.face .left{visibility:hidden}
 .flown{position:fixed;z-index:8;object-fit:cover;pointer-events:none}
 .opened .c.from{visibility:hidden}.opened #deck>svg path.from{opacity:0}
-#lead{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}#lead path{fill:none;stroke:var(--lok-text);stroke-width:1.5}
+#lead{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}#lead path{fill:none;stroke:var(--tie,var(--lok-text));stroke-width:2}
+/* the line and the frame it leads to are one thing: one colour, one width */
+#peek,#read,#peek.sheet{border-color:var(--tie,var(--lok-text))}
 #db,#rb{flex:1 1 auto;min-height:0;padding:16px;overflow:auto;overscroll-behavior:contain}
 .list #db{padding:4px 0}
 /* a line of the list: read beside it, or opened under it */
@@ -65,7 +68,7 @@ html,body{height:100%;overflow:hidden}
 #pin::before{content:"";position:absolute;left:-5px;top:-5px;width:11px;height:11px;background:var(--lok-text);box-shadow:0 0 0 2px var(--lok-bg)}
 #pin span{position:absolute;top:9px;translate:-50%;padding:0 4px;font-size:11px;line-height:16px;white-space:nowrap;color:var(--lok-text);background:var(--lok-bg)}
 #pin.up span{top:-26px}#pin.l span{translate:calc(-100% + 10px)}#pin.r span{translate:-10px}
-#span{height:5px;margin-top:-2px;background:var(--lok-text)}
+#span{height:7px;margin-top:-3px;background:var(--lok-text)}
 .w{cursor:pointer}
 /* narrow: from below, as wide as the window */
 #peek.sheet{left:0;right:0;bottom:99px;width:auto;height:calc((100dvh - 142px)*.56);border-width:2px 0 0;box-shadow:none}

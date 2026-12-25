@@ -288,13 +288,16 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     const way = c && (c.t + c.b) / 2 > parseFloat(axis.style.top) + on.lift() ? 1 : -1;
     u = mix(c ? 0 : 0.5, u, p);
     v = mix(c ? (way > 0 ? 0 : 1) : 0.5, v, p);
-    const cx = now.left + u * now.width;
-    const cy = now.top + v * now.height;
+    // To the middle of the frame, which is two pixels wide
+    const cx = now.left + 1 + u * (now.width - 2);
+    const cy = now.top + 1 + v * (now.height - 2);
     const near = Math.sign(cy - y) * Math.min(STEM, Math.abs(cy - y) / 2);
     const along = -Math.max(12, y - cy - Math.abs(cx - x)); // up along the box, and over to it at half a right angle
     const bend = mix(c ? way * 8 : 0, mix(near, along, a), p);
     line.setAttribute('d', `M${x} ${y}V${y + bend}L${cx} ${cy}`);
-    line.style.stroke = `color-mix(in srgb,var(--lok-text) ${Math.round(100 * p)}%,var(--lok-line-outer))`;
+    // Both dim together on the way back to the card, which is bright already when it is pressed
+    const tie = leaving ? `color-mix(in srgb,var(--lok-text) ${Math.round(100 * p)}%,var(--lok-line-outer))` : '';
+    for (const e of [line, box]) e.style.setProperty('--tie', tie);
     track2(now);
   }
   /** From the line of the list to what is read from it. */
