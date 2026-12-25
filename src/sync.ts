@@ -1,5 +1,5 @@
 import { SOURCES } from './sources/index.ts';
-import { save } from './store.ts';
+import { overview, save } from './store.ts';
 import type { Secrets, Source } from './types.ts';
 
 const MINUTE = 60_000;
@@ -32,6 +32,8 @@ export async function syncNext(db: D1Database, secrets: Secrets, now = Date.now(
       .prepare('UPDATE sources SET due = ?, ok_at = ?, fails = 0, note = NULL WHERE id = ?')
       .bind(now + wait(source.every, 0), now, source.id)
       .run();
+    // Counted again here, if anything changed, so that no reader has to wait for it
+    await overview(db);
     return { source: source.id, changed };
   } catch (error) {
     const note = error instanceof Error ? error.message : String(error);

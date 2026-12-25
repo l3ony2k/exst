@@ -1,10 +1,10 @@
 // The page around every view. Top: where you are, how to look at it, what this is.
 // Bottom, near the thumb: which sources, back to today, light or dark.
-import type { Overview } from '../types.ts';
-import { blocks, counts, unpack } from './calendar.ts';
-import { CROSS, icon, KEYS, SRC } from './render.ts';
+import type { Overview, SourceId } from '../types.ts';
+import { perYear } from './calendar.ts';
+import { CROSS, icon, KEYS, SRC, mark } from './render.ts';
 import { parts, toNum } from '../days.ts';
-import { mark, SPRITE } from './icons.ts';
+import { SPRITE } from './icons.ts';
 import { OUT, plural } from './text.ts';
 
 export const VIEWS = {
@@ -16,19 +16,18 @@ export type View = keyof typeof VIEWS;
 
 export const MARK = '<span class="x-mark" role="img" aria-label="ex.st"><span>ex</span><i></i><span>st</span></span>';
 
-export function frame(here: View, o: Overview): { top: string; bottom: string } {
-  const all = unpack(o);
-  const total = blocks(all, new Set()).reduce((n, b) => n + b.n, 0);
-  const each = (s: (typeof KEYS)[number]) => [...all.get(s)!.values()].reduce((n, v) => n + counts(s, v), 0);
+/** `all` is the overview unpacked, `total` the number of traces: the page has both already. */
+export function frame(here: View, o: Overview, all: Map<SourceId, Map<number, number>>, total: number): { top: string; bottom: string } {
+  // Every source with its years: a square for each, as large as the year was full
+  const [from, to] = [toNum(o.start), KEYS.reduce((last, k) => Math.max(last, [...all.get(k)!.keys()].at(-1) ?? 0), 0)].map((d) => parts(d).y) as [number, number];
+  const yearly = new Map(KEYS.map((k) => [k, perYear(k, all.get(k)!, from, to)]));
+  const each = (s: SourceId) => yearly.get(s)!.reduce((n, v) => n + v, 0);
   const views = Object.entries(VIEWS).map(([k, v]) =>
     `<a class="lok-btn x-view" href="${v.path}" aria-label="${v.name}"${k === here ? ' aria-current="page"' : ''}>${icon(v.icon)}<span>${v.name}</span></a>`);
   const item = (k: string, name: string, n: number) =>
-    `<button class="lok-menu-item" type="button" role="menuitemcheckbox" aria-checked="${!k}" data-k="${k}"><span>${k ? mark(k as (typeof KEYS)[number]) : ''}${name}</span><small>${n.toLocaleString('en')}</small></button>`;
-  // Every source with its years: a square for each, as large as the year was full
-  const [from, to] = [toNum(o.start), KEYS.reduce((last, k) => Math.max(last, ...all.get(k)!.keys()), 0)].map((d) => parts(d).y) as [number, number];
-  const years = (k: (typeof KEYS)[number]) => {
-    const n = Array<number>(to - from + 1).fill(0);
-    for (const [d, v] of all.get(k)!) n[parts(d).y - from]! += counts(k, v);
+    `<button class="lok-menu-item" type="button" role="menuitemcheckbox" aria-checked="${!k}" data-k="${k}"><span>${k ? mark(k as SourceId) : ''}${name}</span><small>${n.toLocaleString('en')}</small></button>`;
+  const years = (k: SourceId) => {
+    const n = yearly.get(k)!;
     const max = Math.max(...n);
     return n.map((v) => `<i${v ? ` style="--z:${3 + Math.round(7 * Math.sqrt(v / max))}px"` : ''}></i>`).join('');
   };

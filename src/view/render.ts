@@ -15,6 +15,8 @@ export const SRC: Record<SourceId, { name: string; short: string; place: string;
 export const KEYS = Object.keys(SRC) as SourceId[];
 
 export const icon = (d: string) => `<svg class="lok-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+/** The mark of a source. The page holds the drawings, in `icons.ts`. */
+export const mark = (s: SourceId) => `<svg class="x-ico" aria-hidden="true"><use href="#i-${s}"/></svg>`;
 export const ARROW = '<svg class="lok-icon x-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>';
 export const UP = icon('M4 10l4-4 4 4');
 export const CROSS = icon('M4 4l8 8M12 4l-8 8');

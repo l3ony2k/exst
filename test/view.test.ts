@@ -66,7 +66,7 @@ test('a page comes with its newest months drawn, and nothing folded in its HTML'
   await save(db, 'status', { entries: [1, 2].map((n) => ({ id: `status:${n}`, source: 'status' as const, at: at + n * 1000, url: 'https://x/', text: `<t${n}>`, face: 'x' })) }, 1);
   const quote = (v: string | null) => (v === null ? 'NULL' : `'${v}'`);
   for (const sql of foldSql(['status:2'], { folded: true, note: 'heavy' }, 2, quote).split(';\n')) await db.prepare(sql).run();
-  const html = await page(db, 'thread', '<!--theme--><!--top--><!--hero--><!--line--><!--bottom--><!--data-->', at + 86_400_000);
+  const html = await page(db, 'thread', '<!--head--><!--top--><!--hero--><!--line--><!--bottom--><!--data-->', at + 86_400_000);
   const [seen] = html.split('id="data"');
   expect(seen).toContain('&lt;t1&gt;');
   expect(seen).not.toContain('t2');

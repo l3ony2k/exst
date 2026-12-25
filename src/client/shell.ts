@@ -1,13 +1,13 @@
-import './lok/kit.js';
+import { tip } from './kit.ts';
 import { parts, toDay, toNum } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
-import { mark } from '../view/icons.ts';
-import { brief, full, KEYS, more, opened, SRC } from '../view/render.ts';
+import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
 import { plural } from '../view/text.ts';
+import { clamp } from './beside.ts';
 import { list, picked, rowOf, START, TODAY } from './data.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-export const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+export { clamp };
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 interface View {
@@ -56,6 +56,7 @@ export function shell(view: View) {
     $('src').firstElementChild!.textContent = !names.length ? 'All sources' : names.length < 3 ? names.join(', ') : `${names.length} sources`;
     $('src').classList.toggle('is-set', names.length > 0);
     perMonth = new Map(list().map((b) => [b.key, b.n]));
+    said = '';
   };
   menu.addEventListener('change', (e) => {
     const k = (e.target as HTMLElement).dataset.k as SourceId | '' | undefined;
@@ -113,6 +114,7 @@ function theme() {
   };
   dark.addEventListener('change', label);
   label();
+  tip($('theme'));
 }
 
 function agoOf(d: number): string {
@@ -122,7 +124,12 @@ function agoOf(d: number): string {
 }
 
 /** Views call this while they move. */
+let said = '';
 export function setWhere(d: number, top = d >= TODAY) {
+  // Asked on every frame of a move; written only when the answer is another
+  const now = `${d} ${top}`;
+  if (now === said) return;
+  said = now;
   const p = parts(d);
   const w = document.querySelector('.x-where')!.children;
   w[0]!.textContent = `${p.y} ${p.mon}`;

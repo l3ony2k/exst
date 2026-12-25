@@ -200,32 +200,52 @@ async function count(db: D1Database, version: number): Promise<Overview> {
   return out;
 }
 
+const IN_MONTH = "day >= ?1 || '-01' AND day <= ?1 || '-31'";
 /** The entries of a month, newest first, plus the rest of any thread that touches it. */
+const MONTH = `WITH here AS (SELECT id, thread FROM entries WHERE ${IN_MONTH}),
+      roots AS (SELECT DISTINCT thread AS id FROM here WHERE thread IS NOT NULL)
+ SELECT day, thread, gone, body, folded, note FROM entries LEFT JOIN folds USING (id)
+ WHERE id IN (SELECT id FROM here) OR id IN (SELECT id FROM roots)
+    OR thread IN (SELECT id FROM roots) OR thread IN (SELECT id FROM here)
+ ORDER BY at DESC`;
+interface Stored { day: string; thread: string | null; gone: number; body: string; folded: number | null; note: string | null }
+
+function shown(r: Stored): Shown {
+  const { warning, ...entry } = JSON.parse(r.body) as Entry;
+  // A choice made here wins over the content warning at the source.
+  const words = warning ?? (entry.sensitive && entry.media ? 'Sensitive picture' : undefined);
+  const folded = !r.gone && (r.folded ?? (words ? 1 : 0));
+  return {
+    ...entry,
+    day: r.day,
+    ...(r.thread && { thread: r.thread }),
+    ...(r.gone && { gone: true as const }),
+    ...(folded && { fold: r.note ?? words ?? FOLD_NOTE }),
+  };
+}
+
 export async function month(db: D1Database, name: string): Promise<Shown[]> {
-  const { results } = await db
-    .prepare(
-      `WITH here AS (SELECT id, thread FROM entries WHERE day >= ?1 || '-01' AND day <= ?1 || '-31'),
-            roots AS (SELECT DISTINCT thread AS id FROM here WHERE thread IS NOT NULL)
-       SELECT day, thread, gone, body, folded, note FROM entries LEFT JOIN folds USING (id)
-       WHERE id IN (SELECT id FROM here) OR id IN (SELECT id FROM roots)
-          OR thread IN (SELECT id FROM roots) OR thread IN (SELECT id FROM here)
-       ORDER BY at DESC`,
-    )
-    .bind(name)
-    .all<{ day: string; thread: string | null; gone: number; body: string; folded: number | null; note: string | null }>();
-  return results.map((r) => {
-    const { warning, ...entry } = JSON.parse(r.body) as Entry;
-    // A choice made here wins over the content warning at the source.
-    const words = warning ?? (entry.sensitive && entry.media ? 'Sensitive picture' : undefined);
-    const folded = !r.gone && (r.folded ?? (words ? 1 : 0));
-    return {
-      ...entry,
-      day: r.day,
-      ...(r.thread && { thread: r.thread }),
-      ...(r.gone && { gone: true as const }),
-      ...(folded && { fold: r.note ?? words ?? FOLD_NOTE }),
-    };
-  });
+  return (await db.prepare(MONTH).bind(name).all<Stored>()).results.map(shown);
+}
+
+/** The lines of several months, asked for in one go. */
+export async function rowsOf(db: D1Database, names: string[]): Promise<Row[][]> {
+  if (!names.length) return [];
+  const got = await db.batch<Stored>(names.map((name) => db.prepare(MONTH).bind(name)));
+  return got.map((g, i) => toRows(g.results.map(shown), names[i]!));
+}
+
+/** The lines of a month, and whether `v` is its version now: only then may the answer be kept for good. */
+export async function monthAt(db: D1Database, name: string, v: string | null): Promise<{ rows: Row[]; current: boolean }> {
+  const [entries, latest] = await db.batch<Record<string, unknown>>([
+    db.prepare(MONTH).bind(name),
+    db.prepare(`SELECT MAX(updated) AS version FROM entries WHERE ${IN_MONTH}`).bind(name),
+  ]);
+  const version = latest!.results[0]?.version as number | null;
+  return {
+    rows: toRows((entries!.results as unknown as Stored[]).map(shown), name),
+    current: version !== null && v === String(versionOf(version)),
+  };
 }
 
 /** The lines of a month, newest first. `entries` is what `month` returns. */

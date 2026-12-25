@@ -2,8 +2,7 @@
 import { parts, timeOf, toDay, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
 import type { Block } from './calendar.ts';
-import { ARROW, brief, covers, more, SRC, UP } from './render.ts';
-import { mark } from './icons.ts';
+import { ARROW, brief, covers, more, SRC, UP, mark } from './render.ts';
 import { esc, hostOf, OUT, plural } from './text.ts';
 
 const QUIET = 3;

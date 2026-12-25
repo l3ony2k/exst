@@ -1,32 +1,52 @@
 import { dayOf, toNum } from './days.ts';
-import { month, overview, toRows } from './store.ts';
-import type { Row } from './types.ts';
-import { blocks, unpack } from './view/calendar.ts';
+import { overview, rowsOf } from './store.ts';
+import type { Overview, Row, SourceId } from './types.ts';
+import { type Block, blocks, unpack } from './view/calendar.ts';
 import { frame, MARK, type View } from './view/frame.ts';
 import { heroHtml, lineHtml } from './view/thread.ts';
 
 /** Sets the chosen theme before anything is painted. Its hash is in the content security policy. */
 export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.documentElement.dataset.theme=t}catch{}";
 
-/** The newest months come with the page until they hold this many lines. The browser asks for the others. */
+/** The browser asks for the newest months at once, until they hold this many lines. The thread comes with them drawn. */
 const ENOUGH = 40;
 
-/** Fills a template, `thread.html` and so on, with the frame, the overview and the newest months. */
+/** What follows from the overview alone. Kept between requests until the site changes. */
+interface Kept {
+  version: number;
+  all: Map<SourceId, Map<number, number>>;
+  list: Block[];
+  total: number;
+  first: string[];
+  thread?: Promise<{ last: Row | undefined; line: string }>;
+}
+let kept: Kept | undefined;
+
+function derive(o: Overview): Kept {
+  const all = unpack(o);
+  const list = blocks(all, new Set());
+  let lines = 0;
+  const first = list.filter((b) => { const take = lines < ENOUGH; lines += b.n; return take; }).map((b) => b.key);
+  return { version: o.version, all, list, total: lines, first };
+}
+
+/** Fills a template, `thread.html` and so on, with the frame, the overview and, for the thread, its newest months. */
 export async function page(db: D1Database, view: View, template: string, now = Date.now()): Promise<string> {
   const o = await overview(db);
-  const list = blocks(unpack(o), new Set());
-  const rows: Record<string, Row[]> = {};
-  const first = list.filter((_, i) => list.slice(0, i).reduce((n, b) => n + b.n, 0) < ENOUGH);
-  await Promise.all(first.map(async (b) => { rows[b.key] = toRows(await month(db, b.key), b.key); }));
-  const { top, bottom } = frame(view, o);
-  const total = list.reduce((n, b) => n + b.n, 0);
+  const k = kept?.version === o.version ? kept : (kept = derive(o));
+  const thread = view !== 'thread' ? undefined : await (k.thread ??= rowsOf(db, k.first).then((rows) => {
+    const byKey = new Map(k.first.map((key, i) => [key, rows[i]]));
+    return { last: rows[0]?.[0], line: lineHtml(k.list, (b) => byKey.get(b.key)) };
+  }).catch((error: unknown) => { k.thread = undefined; throw error; }));
+  const { top, bottom } = frame(view, o, k.all, k.total);
+  const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    theme: `<script>${THEME}</script>`,
+    head: `<script>${THEME}</script>${asked}`,
     top,
     bottom,
-    hero: `<h1>${MARK}</h1><p id="now">${heroHtml(rows[list[0]?.key ?? '']?.[0], total, o.start, toNum(dayOf(now)))}</p>`,
-    line: view === 'thread' ? lineHtml(list, (b) => rows[b.key]) : '',
-    data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, rows }).replaceAll('<', '\\u003c')}</script>`,
+    hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
+    line: thread?.line ?? '',
+    data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, first: k.first }).replaceAll('<', '\\u003c')}</script>`,
   };
   return template.replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
 }

@@ -1,5 +1,5 @@
 import { page } from './page.ts';
-import { month, overview, toRows, versionOf } from './store.ts';
+import { monthAt } from './store.ts';
 import { syncNext } from './sync.ts';
 import type { Secrets } from './types.ts';
 import { type View, VIEWS } from './view/frame.ts';
@@ -27,29 +27,41 @@ const PATHS = new Map(Object.entries(VIEWS).map(([view, v]) => [v.path as string
 
 /** The parts of an address that change the answer. Anything else is dropped, so that it cannot get around the cache. */
 function keyOf(url: URL): string | null {
+  if (PATHS.has(url.pathname)) return url.origin + url.pathname;
   const v = url.searchParams.get('v');
-  if (PATHS.has(url.pathname) || url.pathname === '/api/overview') return url.origin + url.pathname;
   if (/^\/api\/month\/\d{4}-(0[1-9]|1[0-2])$/.test(url.pathname)) return url.origin + url.pathname + (v && /^\d{1,15}$/.test(v) ? `?v=${v}` : '');
   return null;
+}
+
+/** A template and what it names, read once: they only change with a deploy, which starts anew. */
+const templates = new Map<View, Promise<{ html: string; link: string }>>();
+function templateOf(view: View, env: Env, origin: string) {
+  let job = templates.get(view);
+  if (!job) {
+    job = env.ASSETS.fetch(`${origin}/${view}.html`).then(async (r) => {
+      if (!r.ok) throw new Error(`no template for ${view}: ${r.status}`);
+      const html = await r.text();
+      // The same files as a header, which can be sent ahead of the page as early hints
+      const link = [...html.matchAll(/<link rel="(stylesheet|preload|modulepreload)"([^>]*) href="([^"]+)"/g)].map(([, rel, rest, href]) => {
+        const as = rel === 'stylesheet' ? 'style' : /as="(\w+)"/.exec(rest!)?.[1];
+        return `<${href}>; rel=${rel === 'modulepreload' ? rel : 'preload'}${as ? `; as=${as}` : ''}${rest!.includes('crossorigin') ? '; crossorigin' : ''}`;
+      }).join(', ');
+      return { html, link };
+    });
+    job.catch(() => templates.delete(view));
+    templates.set(view, job);
+  }
+  return job;
 }
 
 async function route(url: URL, env: Env): Promise<Response> {
   const view = PATHS.get(url.pathname);
   if (view) {
-    const template = await env.ASSETS.fetch(new URL(`/${view}.html`, url));
-    if (!template.ok) throw new Error(`no template for ${view}: ${template.status}`);
-    return new Response(await page(env.DB, view, await template.text()), { headers: PAGE_HEADERS });
+    const { html, link } = await templateOf(view, env, url.origin);
+    return new Response(await page(env.DB, view, html), { headers: { ...PAGE_HEADERS, ...(link && { Link: link }) } });
   }
-  if (url.pathname === '/api/overview') return json(await overview(env.DB), SHORT);
-
-  const name = url.pathname.slice('/api/month/'.length);
-  const [entries, latest] = await Promise.all([
-    month(env.DB, name),
-    env.DB.prepare("SELECT MAX(updated) AS version FROM entries WHERE day >= ?1 || '-01' AND day <= ?1 || '-31'").bind(name).first<{ version: number | null }>(),
-  ]);
-  // Only the address with the current version may be kept for good.
-  const current = latest!.version !== null && url.searchParams.get('v') === String(versionOf(latest!.version));
-  return json(toRows(entries, name), current ? FOREVER : SHORT);
+  const { rows, current } = await monthAt(env.DB, url.pathname.slice('/api/month/'.length), url.searchParams.get('v'));
+  return json(rows, current ? FOREVER : SHORT);
 }
 
 export default {

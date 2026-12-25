@@ -19,7 +19,7 @@ export interface View { /** Top and bottom of the free part of the window. */ a:
 export interface Spot { /** On the page, from the top of the thread, holds before it counted. */ y: number; /** The hold it passes by in, if any. */ hold: number; /** How far into that hold it is beside its row. */ at: number }
 
 const GAP = 16;
-const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+export const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
 /** `list` is in the order of the rows. */
 export function arrange(list: Want[], v: View): { spots: Spot[]; holds: Hold[] } {

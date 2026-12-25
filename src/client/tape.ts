@@ -1,10 +1,9 @@
 import { DAY, OFFSET, parts, toDay, two } from '../days.ts';
 import type { Row } from '../types.ts';
-import { briefLong, chain, covers, full, goLink, more, SRC, when } from '../view/render.ts';
+import { briefLong, chain, covers, full, goLink, more, SRC, when, mark } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
-import { mark } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
-import { all, have, isPicked, list, load, loaded, picked, rowOf, START, TODAY } from './data.ts';
+import { all as all_, have, isPicked, list, load, loaded, onLoad, picked, rowOf, START, TODAY } from './data.ts';
 import { $, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const tape = $('tape');
@@ -80,8 +79,7 @@ function layout() {
     if (last && last.l - l < 22) last.xs.push(x);
     else marks.push({ xs: [x], l });
   }
-  from = -1;
-  paint();
+  paint(true);
 }
 const topOf = (p: Placed) => (p.below ? axis + ROOM + p.k * LANE : axis - ROOM - CARD - p.k * LANE);
 
@@ -116,10 +114,13 @@ function hold(to = lift) {
     else if (middle > tape.clientHeight) out[1]!++;
   }
   for (const [i, id] of ['up', 'down'].entries()) {
+    if (out[i] === told[i]) continue;
+    told[i] = out[i]!;
     $(id).hidden = !out[i];
     $(id).querySelector('span')!.textContent = `${out[i]} more`;
   }
 }
+const told = [-1, -1];
 $('up').onclick = () => hold(range()[1]);
 $('down').onclick = () => hold(range()[0]);
 $('mid').onclick = () => hold(0);
@@ -128,66 +129,88 @@ $('mid').onclick = () => hold(0);
 let timer = 0;
 function want() {
   clearTimeout(timer);
-  timer = setTimeout(async () => {
+  timer = setTimeout(() => {
     const low = Math.floor((tape.scrollLeft - 700 - PAD) / px) + START;
     const high = low + Math.ceil((tape.clientWidth + 1400) / px);
-    const keys = list().filter((b) => b.days[0]!.d >= low && b.days.at(-1)!.d <= high && !have(b.key)).map((b) => b.key);
-    if (!keys.length) return;
-    const got = await Promise.allSettled(keys.map(load));
-    if (got.some((g) => g.status === 'fulfilled')) layout();
+    for (const b of list()) if (b.days[0]!.d >= low && b.days.at(-1)!.d <= high && !have(b.key)) load(b.key).catch(() => {});
   }, 90);
 }
+// Months that arrive together are laid out together
+let arrived = 0;
+onLoad(() => { cancelAnimationFrame(arrived); arrived = requestAnimationFrame(layout); });
 
-function paint() {
+// What is drawn, by name. Moving on only takes away what has left and adds what has come: the rest,
+// pictures and all, stays as it is.
+inn.innerHTML = '<div id="ticks"></div><div id="deck"><svg aria-hidden="true"></svg><div id="axis"></div></div>';
+const [ticks, deck] = [...inn.children] as [HTMLElement, HTMLElement];
+const [lines, axisLine] = [...deck.children] as [SVGElement, HTMLElement];
+const live = new Map<string, Element>();
+
+/** `all`: places have changed, so nothing that is drawn can stay. */
+function paint(all = false) {
   const a = tape.scrollLeft;
   const w = tape.clientWidth;
   hold();
-  const chunk = Math.floor(a / 400);
   frame();
   setWhere(day());
-  if (chunk === from) return;
+  const chunk = Math.floor(a / 400);
+  if (chunk === from && !all) return;
   from = chunk;
   want();
+  if (all) {
+    for (const el of live.values()) el.remove();
+    live.clear();
+    axisLine.style.top = `${axis}px`;
+  }
   const lo = chunk * 400 - 700;
   const hi = lo + w + 1800;
   const seen = (l: number) => l > lo && l < hi;
-  let h = `<div id="axis" style="top:${axis}px"></div>`;
-  let names = '';
-  const music = !picked.size || picked.has('music') ? all.get('music')! : undefined;
+  const keep = new Set<string>();
+  const add = ['', '', '']; // ticks, deck, lines
+  const put = (layer: number, key: string, html: () => string) => { keep.add(key); if (!live.has(key)) add[layer] += html(); };
+  const music = !picked.size || picked.has('music') ? all_.get('music')! : undefined;
   for (let d = Math.max(START, START + Math.floor((lo - PAD) / px)); d <= TODAY; d++) {
     const l = dayX(d);
     if (l > hi) break;
     const p = parts(d);
-    if (p.day === 1 && (px > 5 || !p.m)) names += `<div class="t${p.m ? '' : ' y'}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`;
-    else if (px > 40 && p.wd === 'Mon') names += `<div class="t week" style="left:${l}px"><span>${p.mon} ${two(p.day)}</span></div>`;
+    if (p.day === 1 && (px > 5 || !p.m)) put(0, `t${d}`, () => `<div class="t${p.m ? '' : ' y'}" data-key="t${d}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`);
+    else if (px > 40 && p.wd === 'Mon') put(0, `t${d}`, () => `<div class="t week" data-key="t${d}" style="left:${l}px"><span>${p.mon} ${two(p.day)}</span></div>`);
     const plays = music?.get(d);
-    if (plays) {
-      const t = 3 + Math.min(20, plays * 0.5);
-      h += `<i class="w" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`;
-      if (picked.size === 1 && px > 5) h += `<button class="p" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`;
-    }
+    if (!plays) continue;
+    const t = 3 + Math.min(20, plays * 0.5);
+    put(1, `w${d}`, () => `<i class="w" data-key="w${d}" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`);
+    if (picked.size === 1 && px > 5) put(1, `m${d}`, () => `<button class="p" data-key="m${d}" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`);
   }
-  let lines = '';
   for (const c of cards) {
     if (!seen(c.c)) continue;
     const { x, l, below } = c;
     const top = topOf(c);
-    const p = parts(Math.floor((x.at + OFFSET) / DAY));
-    const pics = covers(x);
-    const over = x.pile ? 0 : pics.length - 4;
     const id = esc(x.id);
-    const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
-    lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
-    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${two(p.day)}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
+    put(2, `l${x.id}`, () => {
+      const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
+      return `<path data-key="l${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
+    });
+    put(1, `c${x.id}`, () => {
+      const p = parts(Math.floor((x.at + OFFSET) / DAY));
+      const pics = covers(x);
+      const over = x.pile ? 0 : pics.length - 4;
+      return `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-key="c${id}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${two(p.day)}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
+    });
   }
   for (const [k, { xs, l }] of marks.entries()) {
     if (!seen(l)) continue;
     const x = xs[0]!;
-    h += xs.length > 1
-      ? `<button class="p many" data-k="${k}" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
-      : `<button class="p${x.gone ? ' gone' : ''}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`;
+    put(1, `p${k}`, () => xs.length > 1
+      ? `<button class="p many" data-key="p${k}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
+      : `<button class="p${x.gone ? ' gone' : ''}" data-key="p${k}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`);
   }
-  inn.innerHTML = `${names}<div id="deck"><svg aria-hidden="true">${lines}</svg>${h}</div>`;
+  for (const [key, el] of live) if (!keep.has(key)) { el.remove(); live.delete(key); }
+  [ticks, deck, lines].forEach((box, i) => {
+    if (!add[i]) return;
+    const last = box.lastElementChild;
+    box.insertAdjacentHTML('beforeend', add[i]!);
+    for (let el = last ? last.nextElementSibling : box.firstElementChild; el; el = el.nextElementSibling) live.set((el as HTMLElement).dataset.key!, el);
+  });
 }
 // What a mark or a bar stands for, before it is opened
 inn.addEventListener('pointerover', (e) => {
@@ -209,14 +232,14 @@ inn.addEventListener('pointerleave', () => hint(null));
 for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) {
   inn.addEventListener(type, (e) => {
     const id = (e.target as Element).closest<HTMLElement>('.c')?.dataset.id;
-    if (id) inn.querySelector(`[data-line="${CSS.escape(id)}"]`)?.classList.toggle('hot', type === 'pointerover' || type === 'focusin');
+    if (id) live.get(`l${id}`)?.classList.toggle('hot', type === 'pointerover' || type === 'focusin');
   });
 }
 
 function drawMap() {
   const n = Math.ceil(DAYS / 14);
   const bars = Array<number>(n).fill(0);
-  for (const [s, days] of all) if (!picked.size || picked.has(s)) for (const [d, v] of days) bars[Math.floor((d - START) / 14)]! += counts(s, v);
+  for (const [s, days] of all_) if (!picked.size || picked.has(s)) for (const [d, v] of days) bars[Math.floor((d - START) / 14)]! += counts(s, v);
   const max = barTop(bars);
   let h = bars.map((v, i) => `<i style="left:${(i / n) * 100}%;width:max(1px,calc(${100 / n}% - 1px));height:${Math.min(1, v / max) * 34}px"></i>`).join('');
   for (let y = parts(START).y + 1; y <= parts(TODAY).y; y++) h += `<span style="left:${((Date.UTC(y, 0, 1) / DAY - START) / DAYS) * 100}%">${y}</span>`;
@@ -230,7 +253,8 @@ function frame() {
   u.style.width = `${(tape.clientWidth / W) * 100}%`;
 }
 
-tape.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+let due = 0;
+tape.addEventListener('scroll', () => { due ||= requestAnimationFrame(() => { due = 0; paint(); }); }, { passive: true });
 // The wheel of a mouse goes along the tape. Two fingers on a pad go in every direction. The two look
 // alike, so it takes a slanted move, which no wheel can make, to know a pad; after that, also the soft start of one.
 let pad = false;

@@ -1,9 +1,8 @@
 import { parts, timeOf, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
-import { brief, full, goLink, KEYS, SRC } from '../view/render.ts';
-import { mark } from '../view/icons.ts';
+import { brief, full, goLink, KEYS, SRC, mark } from '../view/render.ts';
 import { esc } from '../view/text.ts';
-import { all, have, isPicked, load, picked, START, TODAY } from './data.ts';
+import { all, have, isPicked, load, monthOf as keyOf, picked, START, TODAY } from './data.ts';
 import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const CELL = 20; // one day
@@ -55,7 +54,6 @@ function read() {
   clearTimeout(timer);
   timer = setTimeout(show, 50);
 }
-const keyOf = (d: number) => toDay(d).slice(0, 7);
 async function show() {
   const d = TODAY - at;
   const key = keyOf(d);

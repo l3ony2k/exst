@@ -1,8 +1,7 @@
 import { toDay } from '../days.ts';
 import type { Row } from '../types.ts';
 import { barTop, type Block } from '../view/calendar.ts';
-import { CROSS, full, goLink, SRC, when } from '../view/render.ts';
-import { mark as badge } from '../view/icons.ts';
+import { CROSS, full, goLink, SRC, when, mark as badge } from '../view/render.ts';
 import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
@@ -90,10 +89,13 @@ const recOf = (id: string) => line.querySelector<HTMLElement>(`[data-id="${CSS.e
 const rowBtn = (rec: Element) => rec.firstElementChild as HTMLElement;
 const inside = (rec: Element) => rec.querySelector<HTMLElement>('.body>div')!;
 
-line.addEventListener('click', (e) => {
+line.addEventListener('click', async (e) => {
   const b = (e.target as Element).closest('.row');
   if (!b) return;
   const id = b.parentElement!.dataset.id!;
+  // The newest months come drawn with the page, a moment before their rows
+  if (!rowOf(id)) await load(b.closest<HTMLElement>('.month')!.dataset.m!).catch(() => {});
+  if (!rowOf(id)) return;
   const url = rowOf(id)?.url;
   if ((e.metaKey || e.ctrlKey) && url) window.open(url, '_blank', 'noopener');
   else toggle(id);
@@ -199,8 +201,7 @@ function lay(s = scrollY) {
 }
 // What is at the top of the window, to stay there when the thread above it changes its height
 let ref: { d: string; y: number } | null = null;
-function keepRef() {
-  const el = [...(boxes[monthHere()]?.querySelectorAll<HTMLElement>('.day') ?? [])].findLast((e) => topOf(e) <= LINE);
+function keepRef(el = dayHere(monthHere())) {
   ref = el ? { d: el.dataset.d!, y: topOf(el) - topOf(stick) } : null;
 }
 function lines() {
@@ -332,14 +333,18 @@ function monthHere() {
   }
   return low - 1;
 }
-function day(i = monthHere()): number {
+/** The day at the top of the window, among those of a month that are drawn. */
+const dayHere = (i: number) => [...(boxes[i]?.querySelectorAll<HTMLElement>('.day') ?? [])].findLast((e) => topOf(e) <= LINE);
+function day(i = monthHere(), el = dayHere(i)): number {
   if (scrollY < 150 || i < 0) return TODAY;
-  const el = [...boxes[i]!.querySelectorAll<HTMLElement>('.day')].findLast((e) => topOf(e) <= LINE);
   return el ? Number(el.dataset.d) : months[i]!.days[0]!.d;
 }
+/** Says where the page is. Finds the day at the top once, for all that ask on this frame. */
 function place() {
   const i = Math.max(0, monthHere());
-  setWhere(day(i), scrollY < 150);
+  const el = dayHere(i);
+  if (holds.length) keepRef(el);
+  setWhere(day(i, el), scrollY < 150);
   const u = rail.querySelector('u');
   if (!u || !boxes[i]) return;
   const r = boxes[i].getBoundingClientRect();
@@ -349,7 +354,7 @@ let waiting = false;
 addEventListener('scroll', () => {
   if (waiting) return;
   waiting = true;
-  requestAnimationFrame(() => { waiting = false; if (holds.length) { lay(); lines(); keepRef(); } place(); });
+  requestAnimationFrame(() => { waiting = false; if (holds.length) { lay(); lines(); } place(); });
 }, { passive: true });
 
 // Months on the way change height as they are drawn, so aim until the place holds still

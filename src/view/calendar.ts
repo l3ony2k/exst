@@ -1,5 +1,5 @@
 // The overview, unpacked: which days have how many lines. The Worker and the browser both use this.
-import { parts, PILE, toDay, toNum } from '../days.ts';
+import { DAY, parts, PILE, toNum, two } from '../days.ts';
 import type { Overview, SourceId } from '../types.ts';
 import { KEYS } from './render.ts';
 
@@ -49,17 +49,31 @@ export function blocks(all: Map<SourceId, Map<number, number>>, picked: Picked):
     }
   }
   const out: Block[] = [];
+  let first = Infinity; // of the month that is being filled
+  let b!: Block;
   for (const d of [...days.keys()].sort((a, b) => b - a)) {
-    const key = toDay(d).slice(0, 7);
-    if (out.at(-1)?.key !== key) {
+    if (d < first) {
       const p = parts(d);
-      out.push({ key, y: p.y, mon: p.mon, days: [], n: 0, lines: 0 });
+      first = d - p.day + 1;
+      out.push((b = { key: `${p.y}-${two(p.m + 1)}`, y: p.y, mon: p.mon, days: [], n: 0, lines: 0 }));
     }
-    const b = out.at(-1)!;
     const day = days.get(d)!;
     b.days.push(day);
     b.n += day.n;
     b.lines += day.lines;
   }
   return out;
+}
+
+/** What every year from `from` to `to` holds of one source. */
+export function perYear(source: SourceId, days: Map<number, number>, from: number, to: number): number[] {
+  const starts = Array.from({ length: to - from + 2 }, (_, i) => Date.UTC(from + i, 0, 1) / DAY);
+  const n = Array<number>(to - from + 1).fill(0);
+  // Days are in order, oldest first
+  let y = 0;
+  for (const [d, v] of days) {
+    while (d >= starts[y + 1]!) y++;
+    n[y]! += counts(source, v);
+  }
+  return n;
 }
