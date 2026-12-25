@@ -7,7 +7,7 @@ import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, picked, rowOf, TODAY } from './data.ts';
-import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
+import { $, agoOf, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
 const rail = $('rail');
@@ -115,7 +115,7 @@ function closeAll() {
 // With cards open, thread and cards are centred together; without, the thread alone is
 const EDGE = 56, LEAD = 72, TEXT = 708; // rail, leader line, thread up to the end of its rows
 const width = () => document.documentElement.clientWidth;
-const cardWidth = () => Math.min(460, width() - EDGE - TEXT - LEAD - 36);
+const cardWidth = () => Math.min(460, width() - EDGE - TEXT - LEAD - 88);
 function sync() {
   const on = WIDE.matches && open.size > 0;
   wrap.style.translate = on ? Math.round(Math.max(16, (width() - EDGE - TEXT - LEAD - cardWidth()) / 2) - (width() - wrap.offsetWidth) / 2) + 'px' : '';
@@ -337,9 +337,15 @@ function day(i = monthHere()): number {
   const el = [...boxes[i]!.querySelectorAll<HTMLElement>('.day')].findLast((e) => topOf(e) <= LINE);
   return el ? Number(el.dataset.d) : months[i]!.days[0]!.d;
 }
+let said: Element | null = null;
 function place() {
   const i = Math.max(0, monthHere());
-  setWhere(day(i), scrollY < 150);
+  const d = day(i);
+  setWhere(d, scrollY < 150);
+  // Only the month that stays at the top says how long ago it is
+  const ago = boxes[i]?.querySelector('.ago') ?? null;
+  if (ago !== said) { if (said) said.textContent = ''; said = ago; }
+  if (ago) ago.textContent = scrollY < 150 ? '' : agoOf(d);
   const u = rail.querySelector('u');
   if (!u || !boxes[i]) return;
   const r = boxes[i].getBoundingClientRect();
@@ -384,7 +390,7 @@ function tip(e: PointerEvent) {
   const { r, i } = at(e);
   const em = rail.querySelector('em');
   if (!em || !months[i]) return;
-  em.textContent = `${months[i].mon} ${months[i].y}`;
+  em.textContent = `${months[i].y} ${months[i].mon}`;
   em.style.top = `${clamp(e.clientY - r.top, 12, r.height - 12)}px`;
 }
 rail.onpointerdown = (e) => { rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); tip(e); goMonth(at(e).i); };

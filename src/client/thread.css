@@ -21,10 +21,11 @@ html{scrollbar-width:none}
 .day>time{position:sticky;top:44px;align-self:start;padding:7px 0;text-align:right;color:var(--lok-muted);font-size:12px;line-height:20px;white-space:nowrap}
 .day>time b{display:none}
 /* the month, beside the day that is at the top. It takes no room of its own; its height only says where it has to leave */
-.month{margin-inline-start:-24px;padding-inline-start:24px}
-.mon{position:sticky;top:44px;z-index:1;box-sizing:border-box;width:76px;height:34px;margin-inline-start:-24px;padding:7px 0;text-align:right;font-size:12px;line-height:20px;white-space:nowrap;pointer-events:none}.mon.tall{height:52px}.mon+.day{margin-top:-34px}.mon.tall+.day{margin-top:-52px}
+.month{margin-inline-start:-36px;padding-inline-start:36px}
+.mon{position:sticky;top:44px;z-index:1;box-sizing:border-box;width:88px;height:34px;margin-inline-start:-36px;padding:7px 0;text-align:right;font-size:12px;line-height:20px;white-space:nowrap;pointer-events:none}.mon.tall{height:68px}.mon+.day{margin-top:-34px}.mon.tall+.day{margin-top:-68px}
 .mon b{display:block;font-weight:600}.mon small{display:block;font-size:11px;line-height:16px;color:var(--lok-muted)}
 @media(min-width:768px){.x-where{display:none}}
+@media(min-width:768px) and (max-width:830px){.wrap{margin-inline-start:36px;padding-inline-end:52px}}
 .recs{padding:0 0 14px}
 .rec{position:relative}
 .rec::before{content:"";position:absolute;left:-16px;top:13px;width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-line-outer);box-sizing:border-box;z-index:1}

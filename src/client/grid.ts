@@ -35,7 +35,7 @@ function draw() {
       }
     }
     const year = !back || p.m === 11;
-    h += `<div class="mo" style="height:${n * CELL}px"><span${year ? ' class="y"' : ''}>${p.mon}${year ? ` ${p.y}` : ''}</span>${k}</div>`;
+    h += `<div class="mo" style="height:${n * CELL}px"><span${year ? ' class="y"' : ''}>${year ? `${p.y} ` : ''}${p.mon}</span>${k}</div>`;
     back += n;
   }
   strip.innerHTML = `${h}<div class="aim" aria-hidden="true" hidden><b></b></div>`;

@@ -37,8 +37,8 @@ export function blockHtml(b: Block, newer: number | undefined, perYear: Map<numb
     if (quiet) h += `<div class="gap" style="height:${gapPx(quiet)}px">${plural(quiet, 'quiet day')}</div>`;
     if (year) h += `<h2 class="year">${p.y}<span>${plural(perYear.get(p.y) ?? 0, 'trace')}</span></h2>`;
     // The month stands beside its days and stays in view with them. On a phone there is no room beside: its first day says it
-    if (!i) h += `<div class="mon${b.lines > 2 ? ' tall' : ''}" aria-hidden="true"><b>${p.mon} ${p.y}</b>${b.lines > 2 ? `<small>${plural(b.n, 'trace')}</small>` : ''}</div>`;
-    const label = `<span>${p.wd} ${p.day}</span>${i ? '' : `<b>${p.mon} ${p.day}, ${p.y}</b>`}`;
+    if (!i) h += `<div class="mon${b.lines > 2 ? ' tall' : ''}" aria-hidden="true"><b>${p.y} ${p.mon}</b>${b.lines > 2 ? `<small>${plural(b.n, 'trace')}</small><small class="ago"></small>` : ''}</div>`;
+    const label = `<span>${p.day} ${p.wd}</span>${i ? '' : `<b>${p.y} ${p.mon} ${p.day} ${p.wd}</b>`}`;
     const inner = byDay ? (byDay.get(d) ?? []).map(rowHtml).join('') : `<div style="height:calc(${lines}*var(--row))"></div>`;
     h += `<section data-d="${d}" class="day${i ? '' : ' first'}"><time datetime="${toDay(d)}">${label}</time><div class="recs">${inner}</div></section>`;
   });

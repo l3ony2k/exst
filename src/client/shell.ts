@@ -115,14 +115,20 @@ function theme() {
   label();
 }
 
+/** How long ago a day was, in a few words. */
+export function agoOf(d: number): string {
+  const ago = TODAY - d;
+  const years = ago / 365.25;
+  return ago > 364 ? `${years.toFixed(years < 9.95 ? 1 : 0)} years ago` : ago ? `${plural(ago, 'day')} ago` : 'today';
+}
+
 /** Views call this while they move. */
 export function setWhere(d: number, top = d >= TODAY) {
   const p = parts(d);
-  const ago = TODAY - d;
   const w = document.querySelector('.x-where')!.children;
-  w[0]!.textContent = `${p.mon} ${p.y}`;
+  w[0]!.textContent = `${p.y} ${p.mon}`;
   w[1]!.textContent = plural(perMonth.get(toDay(d).slice(0, 7)) ?? 0, 'trace');
-  w[2]!.textContent = ago > 364 ? `${(ago / 365.25).toFixed(1)} years ago` : ago ? `${plural(ago, 'day')} ago` : 'today';
+  w[2]!.textContent = agoOf(d);
   document.body.classList.toggle('at-top', top);
   $<HTMLButtonElement>('today').disabled = top;
 }
