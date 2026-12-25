@@ -37,16 +37,20 @@ html,body{height:100%;overflow:hidden}
 #map span{position:absolute;top:4px;padding-left:4px;font-size:11px;line-height:12px;color:var(--lok-muted);border-left:1px solid var(--lok-line-inner)}
 #map u{position:absolute;top:0;bottom:0;min-width:4px;border:1px solid var(--lok-text);background:color-mix(in srgb,var(--lok-text) 10%,transparent);box-sizing:border-box}
 /* What is open: beside its source, tied to its moment on the axis, while the rest steps back */
-#peek{position:fixed;z-index:7;width:420px;box-sizing:border-box;overflow:hidden;outline:0}#peek.glide{transition:top .28s cubic-bezier(.2,.8,.2,1),left .28s cubic-bezier(.2,.8,.2,1)}#peek[hidden],#peek [hidden],#pin[hidden],#span[hidden]{display:none}
+#peek,#read{position:fixed;z-index:7;width:420px;box-sizing:border-box;overflow:hidden;outline:0}#peek.glide{transition:top .28s cubic-bezier(.2,.8,.2,1),left .28s cubic-bezier(.2,.8,.2,1)}#peek[hidden],#read[hidden],#peek [hidden],#pin[hidden],#span[hidden]{display:none}
 /* a card on its way to being the box, or back */
-#peek.morph{min-width:0;max-height:none!important}#peek.morph>:not(.face){width:var(--w);box-sizing:border-box}#peek.morph #db{overflow:hidden}
+#peek.morph,#read.morph{min-width:0;max-height:none!important}:is(#peek,#read).morph>:not(.face){width:var(--w);box-sizing:border-box}:is(#peek,#read).morph :is(#db,#rb){overflow:hidden}
 .c.face{left:-2px;top:-2px;border-color:transparent;background:none;box-shadow:none}.sheet .c.face{left:0}.face .left{visibility:hidden}
 .flown{position:fixed;z-index:8;object-fit:cover;pointer-events:none}
 .opened .c.from{visibility:hidden}.opened #deck>svg path.from{opacity:0}
 #lead{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}#lead path{fill:none;stroke:var(--lok-text);stroke-width:1.5}
-#db{flex:1 1 auto;min-height:0;padding:16px;overflow:auto;overscroll-behavior:contain}
-#back{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 4px;margin-inline-start:-3px}
+#db,#rb{flex:1 1 auto;min-height:0;padding:16px;overflow:auto;overscroll-behavior:contain}
 .list #db{padding:4px 0}
+/* a line of the list: read beside it, or opened under it */
+.one>.lok-icon{flex:none;width:12px;height:12px;color:var(--lok-muted);transition:rotate .2s}.item.open>.one>.lok-icon{rotate:180deg}.item.beside>.one{background:var(--lok-control-on)}
+.under{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1)}.under>div{overflow:hidden;min-height:0}.item.open>.under{grid-template-rows:1fr}
+.item.open>.one{position:sticky;top:-4px;z-index:1;background:var(--lok-surface)}.item.open>.one:hover{background:var(--lok-row-hover)}.item.open{border-bottom:1px solid var(--lok-line-inner)}.item.open:not(:first-child){border-top:1px solid var(--lok-line-inner)}
+.under .pad{padding:8px 16px 14px}.under .x-bar{height:32px}
 .one{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 10px 0 12px;font:inherit;text-align:start;color:var(--lok-text);background:none;border:0;cursor:pointer}
 .one:hover{background:var(--lok-row-hover)}.one:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
 .one small{flex:none;min-width:6ch;font-size:12px;color:var(--lok-muted)}.one>span:not([class]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -59,7 +63,6 @@ html,body{height:100%;overflow:hidden}
 #pin span{position:absolute;top:9px;translate:-50%;padding:0 4px;font-size:11px;line-height:16px;white-space:nowrap;color:var(--lok-text);background:var(--lok-bg)}
 #span{height:5px;margin-top:-2px;background:var(--lok-text)}
 .w{cursor:pointer}
-#back:not([hidden])+#dt span{display:none}
 /* narrow: from below, as wide as the window */
 #peek.sheet{left:0;right:0;bottom:99px;width:auto;height:calc((100dvh - 142px)*.56);border-width:2px 0 0;box-shadow:none}
 .peeking~:is(#mid,#up,#down),.sheeted~#zoom{visibility:hidden}
@@ -71,5 +74,5 @@ html,body{height:100%;overflow:hidden}
 #zoom{position:fixed;right:12px;bottom:101px;z-index:5}
 @media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
-@media(max-width:767px),(pointer:coarse){#back{height:30px}.one{height:44px}.foot #closer{height:32px}}
-@media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide{transition:none}}
+@media(max-width:767px),(pointer:coarse){.one{height:44px}.foot #closer{height:32px}}
+@media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide,.under,.one>.lok-icon{transition:none}}

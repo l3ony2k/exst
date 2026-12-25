@@ -3,12 +3,14 @@
  *
  * A card becomes the box, and the box becomes the card again: the two are never seen together. From a mark on
  * the axis it grows beside the mark. A line ties it to its moment, which it never covers; the rest steps back.
- * A number on the axis opens as a list first; one of the list then takes its place, with a way back.
- * On a narrow screen there is no room for a line: the box goes to the lower half, and its moment comes to the middle of the upper one.
+ * The line is there from the first moment to the last: that of the card turns into that of the box.
+ * A number on the axis opens as a list, which stays. One of the list opens beside it, at the end of a line of
+ * its own, or, where there is no room, under its own line in the list.
+ * On a narrow screen the box goes to the lower half, and its moment comes to the middle of the upper one.
  */
 import { parts, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
-import { brief, covers, full, goLink, mark, more, SRC, when } from '../view/render.ts';
+import { brief, covers, full, goLink, icon, mark, more, SRC, when } from '../view/render.ts';
 import { esc, plural } from '../view/text.ts';
 import { $, calm, clamp, toHere } from './shell.ts';
 
@@ -31,24 +33,32 @@ export interface Deck {
 }
 
 const AWAY = 36; // between a source and its box
+const APART = 48; // between a list and what is read from it
 const EDGE = 12;
+const DOWN = icon('M4 6l4 4 4-4');
 const NONE: ReadonlySet<string> = new Set();
 const dayName = (day: string, wd = false) => {
   const p = parts(toNum(day));
   return `${p.mon} ${two(p.day)}${wd ? ` ${p.wd}` : ''}`;
 };
 
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
 export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on: Deck) {
   const box = $('peek');
   const body = $('db');
-  const line = document.querySelector<SVGPathElement>('#lead path')!;
+  const read = $('read');
+  const text = $('rb');
+  const [line, line2] = document.querySelectorAll<SVGPathElement>('#lead path') as unknown as [SVGPathElement, SVGPathElement];
   axis.insertAdjacentHTML('beforebegin', '<div id="span" hidden></div><div id="pin" hidden><span></span></div>');
   const span = $('span');
   const pin = $('pin');
 
   let row: Row | undefined; // what is read
-  let group: Row[] | undefined; // the rows of the number it came from, newest first
-  let here = false; // open, or on its way there; not on its way back
+  let group: Row[] | undefined; // or the rows of a number, newest first
+  let sub: Row | undefined; // the one of them that is read beside the list
+  let here = false; // open, or on its way there
+  let leaving = false; // on its way back
   let left = 0;
   let slot = 0; // where in the window its moment is, or will be
   let below = false; // which side of the axis
@@ -58,10 +68,11 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   let own = false; // the line is being moved from here
   let sliding = 0;
   let turn = 0;
-  let growing: { a: Animation[]; end: () => void } | undefined;
+  let glide: { from: number; t: number } | undefined; // stepping, the foot of the line goes along the axis
 
   const isOpen = () => here;
   const cardOf = () => (row && on.card(row.id)) || undefined;
+  const cardEl = () => (row && deck.querySelector<HTMLElement>(`.c[data-id="${CSS.escape(row.id)}"]`)) || undefined;
   /** The middle and half the width of what it stands for on the axis. */
   const place = () => {
     if (row) return { x: on.x(row), half: 6 };
@@ -159,140 +170,174 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     slide(to);
   }
 
-  /** The line from the moment to the box, drawn again on every move. `by`: how far up or down a hand has moved the axis. */
+
+  /** Growing and shrinking boxes. */
+  interface Job { a: Animation[]; back: boolean; big: DOMRect; end: () => void }
+  const jobs = new Map<HTMLElement, Job>();
+  const settleBox = (el: HTMLElement) => jobs.get(el)?.end();
+  /** How far a box has come, from the place it grows out of, 0, to its own, 1. */
+  function grown(el: HTMLElement): number {
+    const job = jobs.get(el);
+    if (!job) return 1;
+    const p = job.a[0]!.effect!.getComputedTiming().progress ?? 1;
+    return job.back ? 1 - p : p;
+  }
+
+  /** The lines, drawn again on every move. `by`: how far up or down a hand has moved the axis. */
   function track(by = 0) {
-    if (!here) return;
+    if (!here && !leaving) return;
     const { x: at, half } = place();
-    const x = at - tape.scrollLeft;
-    if (!sliding && (x < -2 || x > tape.clientWidth + 2)) return close(true);
-    if (by && !own && !sheet) {
+    let x = at;
+    if (glide) {
+      const k = (performance.now() - glide.t) / 280;
+      if (k < 1) x = mix(glide.from, at, 1 - (1 - k) ** 3);
+      else glide = undefined;
+    }
+    if (row) pin.style.left = `${x}px`;
+    x -= tape.scrollLeft;
+    if (here && !sliding && !glide && (x < -2 || x > tape.clientWidth + 2)) return close(true);
+    if (by && !own && !sheet && here) {
       // The box goes along, as far as there is room
-      growing?.end();
+      settleBox(box);
       box.classList.toggle('glide', !tape.matches('.drag,.live'));
       if (foot !== null) foot += by;
       const w = box.offsetWidth;
       if (upright() && x + half > left - 20 && x - half < left + w + 20) box.style.left = `${Math.round((left = aside(x, half)))}px`;
+      if (sub) beside();
       follow();
     }
-    const r = box.getBoundingClientRect();
+    const now = box.getBoundingClientRect();
+    const end = jobs.get(box)?.big ?? now;
     const y = lineY() + 0.5;
-    const to = r.bottom < y ? r.bottom - 1 : r.top > y ? r.top + 1 : y;
-    // Straight up or down where it can, else to the near corner
-    const end = to !== y && x > r.left && x < r.right ? x : x < (r.left + r.right) / 2 ? r.left : r.right;
-    line.setAttribute('d', `M${x} ${y}L${end} ${to}`);
+    // Where it meets the box, in parts of its width and height: straight up or down if it can, else the near corner
+    let v = end.bottom < y ? 1 : end.top > y ? 0 : (y - end.top) / end.height;
+    let u = (v === 0 || v === 1) && x > end.left && x < end.right ? (x - end.left) / end.width : x < (end.left + end.right) / 2 ? 0 : 1;
+    // While it grows, the line of the card turns into this one: that has a small foot, and leads to the left corner
+    const p = grown(box);
+    const c = p < 1 ? cardOf() : undefined;
+    const up = c && (c.t + c.b) / 2 > parseFloat(axis.style.top) + on.lift() ? 1 : -1;
+    u = mix(c ? 0 : 0.5, u, p);
+    v = mix(c ? (up > 0 ? 0 : 1) : 0.5, v, p);
+    line.setAttribute('d', `M${x} ${y}V${y + (c ? up * 8 * (1 - p) : 0)}L${now.left + u * now.width} ${now.top + v * now.height}`);
+    line.style.stroke = `color-mix(in srgb,var(--lok-text) ${Math.round(100 * p)}%,var(--lok-line-outer))`;
+    track2(now);
+  }
+  /** From the line of the list to what is read from it. */
+  function track2(list: DOMRect) {
+    const from = !read.hidden && body.querySelector('.item.beside');
+    if (!from) return line2.setAttribute('d', '');
+    const r = from.getBoundingClientRect();
+    const b = body.getBoundingClientRect();
+    const t = read.getBoundingClientRect();
+    const right = t.left + t.width / 2 > list.left + list.width / 2;
+    const y = clamp((r.top + r.bottom) / 2, b.top, b.bottom);
+    const x = right ? list.right : list.left;
+    // To the near corner at the top, as beside the thread
+    line2.setAttribute('d', `M${x} ${y}h${right ? 8 : -8}L${right ? t.left : t.right} ${mix((t.top + t.bottom) / 2, t.top + 1, grown(read))}`);
   }
   /** Glides tell nothing of their steps: look for as long as they take. */
-  function follow(until = performance.now() + 340) {
+  function follow(until = performance.now() + 360) {
     cancelAnimationFrame(turn);
-    turn = requestAnimationFrame(() => { track(); if (performance.now() < until && here) follow(until); });
+    turn = requestAnimationFrame(() => { track(); if (performance.now() < until && (here || leaving)) follow(until); });
   }
 
-  /** Where it comes from and goes back to: its card, or a small square on the axis. */
-  function origin(): DOMRect {
-    const el = row && !group && deck.querySelector<HTMLElement>(`.c[data-id="${CSS.escape(row.id)}"]`);
-    if (el) return el.getBoundingClientRect();
-    return new DOMRect(place().x - tape.scrollLeft - 7, lineY() - 7, 15, 15);
-  }
+  /** Where the box comes from and goes back to: its card, or a small square on the axis. */
+  const origin = () => cardEl()?.getBoundingClientRect() ?? new DOMRect(place().x - tape.scrollLeft - 7, lineY() - 7, 15, 15);
   /**
    * From one size to another. What is inside keeps the width it has when open and is only uncovered,
-   * so no line of text breaks anew. The words of the card go before those of the box come, and its picture
+   * so no line of text breaks anew. The words of a card go before those of the box come, and its picture
    * grows into the first one inside.
    */
-  function morph(small: DOMRect, back: boolean, done: () => void) {
-    growing?.end();
+  function morph(el: HTMLElement, small: DOMRect, back: boolean, done: () => void, card?: HTMLElement) {
+    settleBox(el);
     if (calm.matches) return done();
-    const big = box.getBoundingClientRect();
-    const card = (row && !group && deck.querySelector<HTMLElement>(`.c[data-id="${CSS.escape(row.id)}"]`)) || undefined;
+    const big = el.getBoundingClientRect();
     const face = card ? (card.cloneNode(true) as HTMLElement) : undefined;
     if (card && face) {
       face.className = `${card.className.replace(' from', '')} face`;
       face.removeAttribute('style');
       face.inert = true;
-      box.append(face);
+      el.append(face);
     }
-    box.style.setProperty('--w', `${box.clientWidth}px`);
-    box.classList.add('morph');
+    el.style.setProperty('--w', `${el.clientWidth}px`);
+    el.classList.add('morph');
     const frame = (r: DOMRect) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     const how = { duration: back ? 190 : 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' as const };
     const way = (a: Keyframe, b: Keyframe) => (back ? [b, a] : [a, b]);
     const thumb = card?.querySelector<HTMLImageElement>('.pics img');
-    const full = (body.querySelector('.here') ?? body).querySelector<HTMLElement>('img:not(.x-emoji),video');
+    const large = card && (body.querySelector('.here') ?? body).querySelector<HTMLElement>('img:not(.x-emoji),video');
     // Measured while the box still has its full size
-    const [t, c, f, b] = [thumb, card, full, body].map((e) => e?.getBoundingClientRect());
-    const a = [box.animate(way(frame(small), frame(big)), how)];
-    const fade = (el: Element, on: number, off: number) =>
-      a.push(el.animate([{ opacity: on }, { opacity: on, offset: 0.3 * (on ? 0 : 1) }, { opacity: off, offset: on ? 0.35 : 0.8 }, { opacity: off }], { ...how, easing: 'linear' }));
-    for (const el of box.children) if (el !== face) fade(el, back ? 1 : 0, back ? 0 : 1);
+    const [t, c, f, b] = [thumb, card, large, body].map((e) => e?.getBoundingClientRect());
+    const a = [el.animate(way(frame(small), frame(big)), how)];
+    const fade = (what: Element, on: number, off: number) =>
+      a.push(what.animate([{ opacity: on }, { opacity: on, offset: on ? 0 : 0.3 }, { opacity: off, offset: on ? 0.35 : 0.8 }, { opacity: off }], { ...how, easing: 'linear' }));
+    for (const what of el.children) if (what !== face) fade(what, back ? 1 : 0, back ? 0 : 1);
     if (face) fade(face, back ? 0 : 1, back ? 1 : 0);
     let flown: HTMLImageElement | undefined;
-    if (thumb?.complete && thumb.naturalWidth && full && t && c && f && b) {
-      if (f.width && f.top >= b.top - 1 && f.bottom <= b.bottom + 1) {
-        flown = Object.assign(document.createElement('img'), { src: thumb.src, alt: '', className: 'flown' });
-        document.body.append(flown);
-        face!.querySelector('.pics')!.classList.add('left');
-        full.style.visibility = 'hidden';
-        // Until the large one has come, the small one stands in for it
-        if (!back) full.style.background = `url("${CSS.escape(thumb.src)}") center/cover`;
-        a.push(flown.animate(way(frame(new DOMRect(small.x + t.x - c.x, small.y + t.y - c.y, t.width, t.height)), frame(f)), how));
-      }
+    if (thumb?.complete && thumb.naturalWidth && large && t && c && f?.width && b && f.top >= b.top - 1 && f.bottom <= b.bottom + 1) {
+      flown = Object.assign(document.createElement('img'), { src: thumb.src, alt: '', className: 'flown' });
+      document.body.append(flown);
+      face!.querySelector('.pics')!.classList.add('left');
+      large.style.visibility = 'hidden';
+      // Until the large one has come, the small one stands in for it
+      if (!back) large.style.background = `url("${CSS.escape(thumb.src)}") center/cover`;
+      a.push(flown.animate(way(frame(new DOMRect(small.x + t.x - c.x, small.y + t.y - c.y, t.width, t.height)), frame(f)), how));
     }
-    const job = { a, end() {
-      if (growing !== job) return;
-      growing = undefined;
+    const job: Job = { a, back, big, end() {
+      if (jobs.get(el) !== job) return;
+      jobs.delete(el);
       a.forEach((x) => x.cancel());
       face?.remove();
       flown?.remove();
-      if (flown) full!.style.visibility = '';
-      box.classList.remove('morph');
+      if (flown) large!.style.visibility = '';
+      el.classList.remove('morph');
       done();
     } };
-    growing = job;
+    jobs.set(el, job);
     a[0]!.onfinish = job.end;
   }
 
   function draw() {
-    const list = !row;
     const xs = group;
-    $('back').hidden = !(row && xs);
-    if (xs) $('back').lastElementChild!.textContent = plural(xs.length, 'trace');
-    $('step').hidden = list;
-    $('closer').hidden = !list || !on.canZoom();
-    box.classList.toggle('list', list);
+    $('step').hidden = !!xs;
+    $('closer').hidden = !xs || !on.canZoom();
+    box.classList.toggle('list', !!xs);
+    pin.style.top = span.style.top = axis.style.top;
+    span.hidden = !xs;
     if (row) {
-      $('dt').innerHTML = `${mark(row.source)}<span>${SRC[row.source].name}, </span>${when(row)}`;
+      $('dt').innerHTML = titleOf(row);
       body.dataset.row = row.id;
       body.innerHTML = full(row);
       $('way').innerHTML = goLink(row, 'x-bar');
-      $<HTMLButtonElement>('older').disabled = !can(1);
-      $<HTMLButtonElement>('newer').disabled = !can(-1);
+      $<HTMLButtonElement>('older').disabled = !on.next(row, 1);
+      $<HTMLButtonElement>('newer').disabled = !on.next(row, -1);
     } else {
       const [a, b] = [xs!.at(-1)!.day, xs![0]!.day];
       $('dt').textContent = `${plural(xs!.length, 'trace')}, ${dayName(a)}${a === b ? '' : ` to ${dayName(b)}`}`;
       delete body.dataset.row;
       body.innerHTML = xs!.map((x, i) => {
         const pic = covers(x)[0];
-        return `<button type="button" class="one" data-n="${i}"><small>${a === b ? when(x).slice(11) : dayName(x.day)}</small>${mark(x.source)}<span>${brief(x)}</span>${more(x)}${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}</button>`;
+        return `<div class="item" data-row="${esc(x.id)}"><button type="button" class="one" data-n="${i}" aria-expanded="false"><small>${a === b ? when(x).slice(11) : dayName(x.day)}</small>${mark(x.source)}<span>${brief(x)}</span>${more(x)}${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}${DOWN}</button><div class="under"><div></div></div></div>`;
       }).join('');
       $('way').innerHTML = '';
-    }
-    // On the axis: the moment, or the days a number stands for
-    pin.hidden = list;
-    span.hidden = !xs;
-    pin.style.top = span.style.top = axis.style.top;
-    if (row) {
-      pin.style.left = `${on.x(row)}px`;
-      pin.firstElementChild!.textContent = dayName(row.day, true);
-    }
-    if (xs) {
-      const [l, r] = [on.x(xs.at(-1)!), on.x(xs[0]!)];
+      const [l, r] = [on.x(xs!.at(-1)!), on.x(xs![0]!)];
       span.style.left = `${l - 4}px`;
       span.style.width = `${r - l + 8}px`;
     }
+    dot(row);
     tape.classList.add('peeking', 'opened');
     on.light(new Set(row ? [row.id] : []));
   }
+  const titleOf = (x: Row) => `${mark(x.source)}${SRC[x.source].name}, ${when(x)}`;
+  /** The moment of what is read, on the axis. */
+  function dot(x?: Row) {
+    pin.hidden = !x;
+    if (!x) return;
+    pin.style.left = `${on.x(x)}px`;
+    pin.firstElementChild!.textContent = dayName(x.day, true);
+  }
   function show(stay: boolean) {
-    growing?.end();
+    settleBox(box);
     // Stepping, what was at the foot of the box stays there
     if (!stay) foot = null;
     else if (!sheet && foot === null) foot = box.getBoundingClientRect().bottom;
@@ -307,28 +352,32 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   }
 
   function start(x?: Row, xs?: Row[]) {
-    growing?.end();
+    settleBox(box);
     [row, group] = [x, xs];
     const from = origin();
     show(false);
-    morph(from, false, follow);
+    morph(box, from, false, follow, cardEl());
+    track();
     box.focus({ preventScroll: true });
   }
   /** `now`: at once, when the place it came from is gone or on its way out. */
   function close(now = false) {
     if (!here) return;
-    growing?.end();
+    settleBox(box);
+    shut(true);
     const held = box.contains(document.activeElement);
     const id = (group?.[0] ?? row)?.id;
     here = deck.inert = false;
     clearTimeout(sliding);
     sliding = 0;
     foot = null;
-    line.setAttribute('d', '');
-    pin.hidden = span.hidden = true;
+    glide = undefined;
+    span.hidden = pin.hidden = true;
     tape.classList.remove('peeking', 'sheeted');
     if (sheet) move(was);
     const done = () => {
+      leaving = false;
+      line.setAttribute('d', '');
       box.hidden = true;
       body.textContent = ''; // a video in it stops
       row = group = undefined;
@@ -339,38 +388,135 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     };
     const to = now ? undefined : origin();
     if (to) to.y += sheet ? lineRest() - lineY() : 0; // the axis is still on its way back
-    if (!to || to.right < 0 || to.left > innerWidth || to.bottom < tape.offsetTop || to.top > innerHeight) done();
-    else morph(to, true, done);
+    if (!to || to.right < 0 || to.left > innerWidth || to.bottom < tape.offsetTop || to.top > innerHeight) return done();
+    leaving = true;
+    morph(box, to, true, done, cardEl());
+    follow();
   }
 
-  const inGroup = (s: 1 | -1) => group && group[group.indexOf(row!) + s];
-  const can = (s: 1 | -1) => (group ? !!inGroup(s) : on.next(row!, s));
+  /** Beside the list there is room to read, once both have moved over: how far, or null. */
+  function roomBeside(): number | null {
+    if (sheet) return null;
+    const w = box.offsetWidth;
+    const way = left > slot ? 1 : -1; // on the far side of the list from its moment
+    const over = Math.max(0, way > 0 ? left + w + APART + w + EDGE - tape.clientWidth : EDGE - (left - APART - w));
+    const { x, half } = place();
+    const to = slot - way * over;
+    if (to - half < EDGE || to + half > tape.clientWidth - EDGE) return null;
+    if (over && (x - to < 0 || x - to > tape.scrollWidth - tape.clientWidth)) return null; // an end of the tape
+    return way * over;
+  }
+  /** What is read, by the line of the list it belongs to. */
+  function beside() {
+    const item = body.querySelector('.item.beside')!;
+    const w = box.offsetWidth;
+    const high = tape.offsetTop + 34;
+    const low = tape.offsetTop + tape.clientHeight - 10;
+    read.style.maxHeight = `${low - high}px`;
+    const r = item.getBoundingClientRect();
+    // The list may still be on its way: its place is where it is going
+    const y = parseFloat(box.style.top) + (r.top + r.bottom) / 2 - box.getBoundingClientRect().top;
+    read.style.left = `${Math.round(left > slot ? left + w + APART : left - APART - w)}px`;
+    read.style.top = `${Math.round(clamp(y - 60, high, low - read.offsetHeight))}px`;
+  }
+  function pick(item: HTMLElement) {
+    const x = group![Number(item.querySelector<HTMLElement>('.one')!.dataset.n)]!;
+    const button = item.querySelector('.one')!;
+    if (item.classList.contains('beside')) return shut();
+    const shift = item.classList.contains('open') ? null : roomBeside();
+    if (shift === null) {
+      const open = item.classList.toggle('open');
+      const under = item.querySelector('.under > div')!;
+      button.setAttribute('aria-expanded', String(open));
+      if (open) under.innerHTML = `<div class="pad">${full(x)}</div>${goLink(x, 'x-bar')}`;
+      else setTimeout(() => { if (!item.classList.contains('open')) under.textContent = ''; }, 240);
+      return;
+    }
+    settleBox(box);
+    settleBox(read);
+    const first = read.hidden;
+    body.querySelector('.item.beside')?.classList.remove('beside');
+    body.querySelector('.one[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
+    item.classList.add('beside');
+    button.setAttribute('aria-expanded', 'true');
+    sub = x;
+    $('rt').innerHTML = titleOf(x);
+    text.dataset.row = x.id;
+    text.innerHTML = full(x);
+    $('rw').innerHTML = goLink(x, 'x-bar');
+    dot(x);
+    if (shift) {
+      left -= shift;
+      slot -= shift;
+      box.classList.add('glide');
+      box.style.left = `${Math.round(left)}px`;
+      slide(Math.round(place().x - slot));
+    }
+    read.hidden = false;
+    beside();
+    toHere(text);
+    if (first) {
+      const r = item.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      morph(read, new DOMRect(b.left + 2, r.top, b.width - 4, r.height), false, follow);
+    }
+    track();
+    follow();
+  }
+  /** Puts away what is read beside the list; the list stays. */
+  function shut(now = false) {
+    const item = body.querySelector<HTMLElement>('.item.beside');
+    if (!sub || !item) return;
+    settleBox(read);
+    sub = undefined;
+    dot();
+    const done = () => {
+      read.hidden = true;
+      text.textContent = '';
+      item.classList.remove('beside');
+      line2.setAttribute('d', '');
+    };
+    item.querySelector('.one')!.setAttribute('aria-expanded', 'false');
+    if (now) return done();
+    if (read.contains(document.activeElement)) item.querySelector<HTMLElement>('.one')!.focus({ preventScroll: true });
+    const r = item.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    morph(read, new DOMRect(b.left + 2, r.top, b.width - 4, r.height), true, done);
+    follow();
+  }
+
   async function step(s: 1 | -1) {
     const from = row;
     if (!from) return;
-    const to = group ? inGroup(s) : await on.fetch(from, s);
+    const to = await on.fetch(from, s);
     if (!to || row !== from) return; // closed or gone on, in the meantime
+    const x = on.x(from);
     row = to;
+    if (!calm.matches && Math.abs(on.x(to) - x) < tape.clientWidth * 2) glide = { from: x, t: performance.now() };
     show(true);
+    track();
   }
   $('older').onclick = () => step(1);
   $('newer').onclick = () => step(-1);
-  $('back').onclick = () => { row = undefined; show(true); box.focus({ preventScroll: true }); };
   $('shut').onclick = () => close();
+  $('rs').onclick = () => shut();
   $('closer').onclick = () => { const xs = group!; close(true); on.zoom(xs); };
   body.addEventListener('click', (e) => {
-    const n = (e.target as Element).closest<HTMLElement>('.one')?.dataset.n;
-    if (!n || !group) return;
-    row = group[Number(n)];
-    show(true);
-    box.focus({ preventScroll: true });
+    const item = (e.target as Element).closest('.one')?.closest<HTMLElement>('.item');
+    if (item) pick(item);
   });
+  body.addEventListener('scroll', () => { if (sub) track(); }, { passive: true });
   addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !isOpen() || document.querySelector('dialog[open],.lok-menu:popover-open')) return;
-    close();
+    if (e.key !== 'Escape' || !here || document.querySelector('dialog[open],.lok-menu:popover-open')) return;
+    if (sub) shut(); else close();
   });
-  // Opening a fold or the rest of the songs changes its height
-  new ResizeObserver(() => { if (here && !growing && Math.abs(box.offsetHeight - tall) > 1) seat(true); }).observe(box);
+  // Opening a fold, a line of a list or the rest of the songs changes the height
+  new ResizeObserver(() => {
+    if (!here || jobs.has(box) || Math.abs(box.offsetHeight - tall) <= 1) return;
+    if (group && sheet) return;
+    seat(true);
+  }).observe(box);
+  new ResizeObserver(() => { if (sub && !jobs.has(read)) { beside(); track(); } }).observe(read);
 
   return { open: (x: Row) => start(x), openAll: (xs: Row[]) => start(undefined, xs), close, track, isOpen };
 }
