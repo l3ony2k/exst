@@ -49,7 +49,8 @@ html{scrollbar-width:none}
 .inline .rec.open .go{display:none}
 .s-music .b{color:var(--lok-muted)}
 .s-blog .b{font-size:18px;line-height:28px}.s-blog .row .b>span:first-child{white-space:normal}.s-blog::before{top:16px;width:11px;height:11px;left:-18px;background:var(--lok-text)}
-.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1)}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .19s cubic-bezier(.2,.8,.2,1)}.inline .rec.open .body{transition-duration:.26s}
+.in-place{opacity:0;transition:opacity .12s}.rec.open .in-place{opacity:1;transition:opacity .2s .06s}
 .body>div{overflow:hidden;min-height:0}
 .inline .rec.open .body{grid-template-rows:1fr}
 /* an open row keeps its words, and shows its time and the way to close it */
@@ -61,7 +62,7 @@ html{scrollbar-width:none}
 /* deleted at the source: the dot stays, hollow */
 .rec.gone::before{border-style:dashed}.rec.gone .row .b{font-style:italic}
 /* wide windows: the thread stays still and records open beside it, on a leader line */
-.wide .wrap{position:relative;transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+.wide .wrap{position:relative;transition:translate .26s cubic-bezier(.2,.8,.2,1)}
 /* it waits while a tall stack of cards goes by */
 #stick{position:relative;display:flow-root}#stick.held{position:sticky}
 .wide .rec.open .row{background:var(--lok-row-on)}
@@ -70,15 +71,15 @@ html{scrollbar-width:none}
 #stick>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #stick>svg path{fill:none;stroke:var(--lok-line-outer);stroke-width:1}
 #stick>svg path.hot{stroke:var(--lok-text);stroke-width:2}
-.side{position:absolute;top:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 110px);padding:0;animation:in .16s ease-out}
+.side{position:absolute;top:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 110px);padding:0}
+/* on its way out of its row, or back: what is inside keeps its width and is only uncovered */
+.side.grow{overflow:hidden;min-width:0;max-height:none}.side.grow>*{width:var(--w);box-sizing:border-box;opacity:var(--o)}.side.grow .in{overflow:hidden}
 .side.hot{border-color:var(--lok-text)}
 .side .lok-window-title{flex:none;margin:0}.side .lok-window-title small{font-size:12px;font-weight:400;color:var(--lok-muted);margin-inline-start:1em}
 .side .in{padding:14px 16px 16px;overflow:auto}
 /* a card that goes on fades out where it is cut, so that the cut does not look like its end */
 .side .in.up{mask-image:linear-gradient(transparent,#000 40px)}.side .in.down{mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 .side .in.up.down{mask-image:linear-gradient(transparent,#000 40px calc(100% - 40px),transparent)}
-.side.out,#stick>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
-@keyframes in{from{opacity:0}}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
 /* six years at the edge of the window */
 .rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;z-index:5}
@@ -99,4 +100,4 @@ html{scrollbar-width:none}
  .row .s>span,.go{display:none}.row .s{min-width:0}.row{gap:12px}.pic img{width:26px;height:26px;margin-block:-2px}.gap,.end{padding-left:30px}
  .rail{width:26px}.rail span{display:none}.rail i{max-width:14px}
 }
-@media(prefers-reduced-motion:reduce){.body{transition:none}.side{animation:none}.wide .wrap{transition:none}}
+@media(prefers-reduced-motion:reduce){.body,.in-place{transition:none!important}.wide .wrap{transition:none}}

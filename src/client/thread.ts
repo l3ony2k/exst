@@ -6,6 +6,7 @@ import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, picked, rowOf, TODAY } from './data.ts';
+import { ease, IN, mix, OUT } from './motion.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
@@ -76,7 +77,7 @@ function drawRail() {
 }
 
 // Open rows: id -> card beside the thread (wide) or null (opened in place)
-interface Card extends Want { el: HTMLElement; path: SVGPathElement; /** where it is, and is going, from the top of the thread */ now: number | null; to: number; from: number; rx: number; w: number; x: number }
+interface Card extends Want { el: HTMLElement; path: SVGPathElement; /** where it is, and is going, from the top of the thread */ now: number | null; to: number; from: number; rx: number; rh: number; w: number; x: number; /** how much of it is there, and since when it grows or goes */ p: number; born: number; left: number; /** where the line meets it */ lx: number; ly: number }
 const wrap = document.querySelector<HTMLElement>('.wrap')!;
 const side = $('side');
 const hold = $('hold');
@@ -84,6 +85,7 @@ const stick = $('stick');
 const room = $('room');
 const svg = stick.lastElementChild!;
 const open = new Map<string, Card | null>();
+const gone = new Set<Card>(); // on their way back into their rows
 const WIDE = matchMedia('(min-width:1300px)');
 const recOf = (id: string) => line.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
 const rowBtn = (rec: Element) => rec.firstElementChild as HTMLElement;
@@ -105,7 +107,7 @@ addEventListener('keydown', (e) => {
 });
 function toggle(id: string) {
   if (open.has(id)) drop(id, true);
-  else { open.set(id, null); show(id); }
+  else { open.set(id, null); show(id, true); }
   settle(true, id);
   sync();
 }
@@ -124,17 +126,19 @@ function sync() {
   $('closeall').hidden = !open.size;
   $('closeall').dataset.confirm = `Close ${open.size}?`;
 }
+function away(c: Card) { c.el.remove(); c.path.remove(); gone.delete(c); }
 function drop(id: string, fade: boolean) {
   const c = open.get(id);
   if (c) {
     sized.unobserve(c.el);
-    const end = () => { c.el.remove(); c.path.remove(); };
-    if (fade) {
-      c.el.classList.add('out');
-      c.path.classList.add('out');
+    if (fade && !calm.matches && c.now !== null) {
       c.el.inert = true;
-      setTimeout(end, 140);
-    } else end();
+      c.el.classList.remove('hot');
+      c.path.classList.remove('hot');
+      c.left = performance.now();
+      c.born = c.p; // how much there was to go back from
+      gone.add(c);
+    } else away(c);
   }
   open.delete(id);
   const r = recOf(id);
@@ -146,7 +150,7 @@ function mark(rec: HTMLElement, on: boolean) {
   rowBtn(rec).setAttribute('aria-expanded', String(on));
   inside(rec).inert = !on || WIDE.matches;
 }
-function show(id: string) {
+function show(id: string, fresh = false) {
   const rec = recOf(id);
   const x = rowOf(id);
   if (!rec || !x) return;
@@ -166,7 +170,7 @@ function show(id: string) {
     rowBtn(rec).onpointerenter = () => { if (open.get(id)) hot(true); };
     rowBtn(rec).onpointerleave = () => { if (open.get(id)) hot(false); };
     const r = rowBtn(rec).getBoundingClientRect();
-    open.set(id, { el, path, now: null, to: 0, from: 0, rx: 0, y: 0, h: 0, w: 0, x: 0, sy: clamp(r.top + r.height / 2, BAR + 34, innerHeight - BAR - 34), n: ++opens });
+    open.set(id, { el, path, now: null, to: 0, from: 0, rx: 0, rh: 0, y: 0, h: 0, w: 0, x: 0, p: fresh && !calm.matches ? 0 : 1, born: performance.now(), left: 0, lx: 0, ly: 0, sy: clamp(r.top + r.height / 2, BAR + 34, innerHeight - BAR - 34), n: ++opens });
     sized.observe(el);
     const box = el.querySelector<HTMLElement>('.in')!;
     toHere(box);
@@ -207,9 +211,58 @@ function keepRef(el = dayHere(monthHere())) {
 function lines() {
   const s = scrollY;
   const behind = s - threadAt(holds, s).v; // how far the page is ahead of the thread
-  for (const c of open.values()) {
-    if (c && c.now !== null) c.path.setAttribute('d', `M${c.rx} ${Math.round(c.y) + 0.5}h10L${c.x} ${Math.round(c.now - behind) + 0.5}`);
+  for (const c of [...open.values(), ...gone]) {
+    if (c && c.now !== null) c.path.setAttribute('d', `M${c.rx} ${Math.round(c.y) + 0.5}h${10 * c.p}L${c.lx} ${(c.p < 1 ? c.ly : Math.round(c.now)) - behind + 0.5}`);
   }
+}
+let base = 0; // from the top of the cards' layer to that of the thread
+/** Draws a card where it is, and as much of it as there is: it comes out of the end of its row. */
+function put(c: Card, t: number, behind: number) {
+  const was = c.p;
+  if (c.left) c.p = c.born * (1 - ease((t - c.left) / OUT));
+  else if (c.p < 1) c.p = t - c.born >= IN ? 1 : ease((t - c.born) / IN);
+  const { p, el } = c;
+  const s = el.style;
+  const top = mix(c.y - c.rh / 2 + behind, c.now!, p);
+  c.lx = mix(c.rx, c.x, p);
+  c.ly = top + (c.rh / 2) * (1 - p);
+  s.left = `${c.lx}px`;
+  s.transform = `translateY(${base + top}px)`;
+  if (p < 1) {
+    el.classList.add('grow');
+    s.setProperty('--w', `${c.w - 2}px`);
+    s.setProperty('--o', String(clamp((p - 0.35) / 0.5, 0, 1)));
+    s.width = `${mix(2, c.w, p)}px`;
+    s.height = `${mix(c.rh, c.h, p)}px`;
+  } else if (was < 1 || el.classList.contains('grow')) {
+    el.classList.remove('grow');
+    s.width = `${c.w}px`;
+    s.height = '';
+    fade(el.querySelector<HTMLElement>('.in')!);
+  }
+}
+let moves = 0; // when the cards last began to make room for each other
+function run() {
+  cancelAnimationFrame(raf);
+  const step = (t: number) => {
+    const s = scrollY;
+    const behind = s - threadAt(holds, s).v;
+    const k = (t - moves) / IN;
+    let more = k < 1;
+    for (const c of open.values()) {
+      if (!c || c.now === null) continue;
+      c.now = k < 1 ? mix(c.from, c.to, ease(k)) : c.to;
+      put(c, t, behind);
+      more ||= c.p < 1;
+    }
+    for (const c of gone) {
+      put(c, t, behind);
+      if (t - c.left >= OUT) away(c); else more = true;
+    }
+    lines();
+    if (more) raf = requestAnimationFrame(step);
+  };
+  step(performance.now());
 }
 /** Marks the edges a card goes on beyond. */
 function fade(box: HTMLElement) {
@@ -222,10 +275,14 @@ function settle(move: boolean, opened?: string) {
   const old = threadAt(holds, s);
   const total = before(holds, holds.length);
   if (!WIDE.matches || !open.size) {
-    if (!holds.length) return;
-    holds = [];
-    lay();
-    scrollTo({ top: old.v, behavior: 'instant' });
+    if (holds.length) {
+      holds = [];
+      lay();
+      scrollTo({ top: old.v, behavior: 'instant' });
+      for (const c of gone) c.now! += scrollY - s;
+      base = threadTop() - (side.getBoundingClientRect().top + scrollY);
+    }
+    if (gone.size) run();
     return;
   }
   const o = stick.getBoundingClientRect();
@@ -240,12 +297,19 @@ function settle(move: boolean, opened?: string) {
     if (!c || !rec) continue;
     const r = rowBtn(rec).getBoundingClientRect();
     c.rx = r.right - o.left;
+    c.rh = r.height;
     c.x = c.rx + LEAD;
     c.y = r.top + r.height / 2 - o.top;
-    c.el.style.left = `${c.x}px`;
-    if (c.w !== w) c.el.style.width = `${(c.w = w)}px`;
-    c.h = c.el.offsetHeight;
-    fade(c.el.querySelector<HTMLElement>('.in')!);
+    if (c.w !== w) {
+      if (c.w) c.p = 1; // the window changes: no time to grow
+      c.el.classList.remove('grow');
+      c.el.style.height = '';
+      c.el.style.width = `${(c.w = w)}px`;
+    }
+    if (!c.el.classList.contains('grow')) {
+      c.h = c.el.offsetHeight;
+      fade(c.el.querySelector<HTMLElement>('.in')!);
+    }
     cards.push(c);
   }
   if (!cards.length) return;
@@ -276,27 +340,35 @@ function settle(move: boolean, opened?: string) {
   lay();
   keepRef();
   const jump = scrollY - s;
-  cancelAnimationFrame(raf);
-  const t0 = performance.now();
-  const base = top - (side.getBoundingClientRect().top + scrollY);
+  const t = performance.now();
+  // Under way already, they go on to the new places; else they are there at once
+  const glide = !calm.matches && (move || t - moves < IN);
+  base = top - (side.getBoundingClientRect().top + scrollY);
   cards.forEach((c, i) => {
     c.to = Math.round(plan.spots[i]!.y);
     c.from = c.now === null ? c.to : c.now + jump;
+    c.now = c.from;
   });
-  const step = (t: number) => {
-    const k = move && !calm.matches ? clamp((t - t0) / 220, 0, 1) : 1;
-    const e = 1 - (1 - k) ** 3;
-    for (const c of cards) {
-      c.now = c.from + (c.to - c.from) * e;
-      c.el.style.transform = `translateY(${base + c.now}px)`;
-    }
-    lines();
-    if (k < 1) raf = requestAnimationFrame(step);
-  };
-  step(t0);
+  for (const c of gone) c.now! += jump;
+  moves = glide ? t : -IN;
+  run();
 }
 // Pictures load and far months get their real height: keep the lines on their rows
-const sized = new ResizeObserver(() => settle(false));
+let tall = 0;
+const sized = new ResizeObserver((seen) => {
+  let news = false;
+  for (const { target } of seen) {
+    if (target === line) {
+      news ||= line.offsetHeight !== tall;
+      tall = line.offsetHeight;
+    } else {
+      // Growing changes nothing: the place is kept for the whole of it
+      const c = [...open.values()].find((x) => x?.el === target);
+      news ||= !!c && !c.el.classList.contains('grow') && c.el.offsetHeight !== c.h;
+    }
+  }
+  if (news) settle(false);
+});
 sized.observe(line);
 /** Shows what was open again, after its month was drawn anew. */
 function revive(box: ParentNode) {
@@ -309,6 +381,7 @@ function revive(box: ParentNode) {
 function reopen() {
   const ids = [...open.keys()].filter((id) => isPicked(rowOf(id)!));
   [...open.keys()].forEach((id) => drop(id, false));
+  gone.forEach(away);
   ids.forEach((id) => open.set(id, null));
   revive(line);
   sync();

@@ -1,4 +1,5 @@
-import { tip } from './kit.ts';
+import { shut, tip } from './kit.ts';
+import { calm, unfold } from './motion.ts';
 import { parts, toDay, toNum } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
@@ -7,8 +8,7 @@ import { clamp } from './beside.ts';
 import { list, picked, rowOf, START, TODAY } from './data.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-export { clamp };
-export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+export { calm, clamp };
 
 interface View {
   /** Draws everything again, for the chosen sources. */
@@ -161,7 +161,7 @@ const isBeside = (e: MouseEvent) => {
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 };
 addEventListener('pointerdown', (e) => { beside = isBeside(e); }, true);
-addEventListener('click', (e) => { if (beside && isBeside(e)) (e.target as HTMLDialogElement).close(); });
+addEventListener('click', (e) => { if (beside && isBeside(e)) shut(e.target as HTMLDialogElement); });
 
 // Folds and spoilers
 document.addEventListener('click', (e) => {
@@ -171,8 +171,10 @@ document.addEventListener('click', (e) => {
   if (songs) {
     const list = [...songs.previousElementSibling!.querySelectorAll<HTMLElement>('li')];
     const first = list.find((l) => l.hidden);
-    list.forEach((l) => { l.hidden = false; });
-    songs.remove();
+    unfold(() => songs.isConnected ? songs.previousElementSibling as HTMLElement : first!.parentElement!, () => {
+      list.forEach((l) => { l.hidden = false; });
+      songs.remove();
+    });
     first?.querySelector('a')!.focus({ preventScroll: true });
     return;
   }
@@ -182,7 +184,7 @@ document.addEventListener('click', (e) => {
   const row = rowOf(box.closest<HTMLElement>('[data-row]')!.dataset.row!)!;
   const holder = box.parentElement!;
   opened.add(id);
-  box.outerHTML = full(row);
+  unfold(() => holder.querySelector<HTMLElement>('.x-full')!, () => { box.outerHTML = full(row); });
   // Focus was on the button that is gone now
   const next = holder.querySelector<HTMLElement>('.x-full')!;
   next.tabIndex = -1;

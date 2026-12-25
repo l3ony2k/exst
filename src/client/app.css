@@ -133,3 +133,15 @@ a:hover>.x-out{translate:1px -1px}
 .x-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin:0;padding:8px 24px;font-size:12px;line-height:20px;color:var(--lok-muted);background:var(--lok-sunken);border-top:1px solid var(--lok-line-inner)}
 @media(max-width:480px){.x-big{height:132px;font-size:60px}.x-say{padding-inline:16px}.x-places{padding-inline:4px}.x-places a{grid-template-columns:16px minmax(0,1fr) auto 62px;gap:9px}.x-years i{width:8px}.x-years i::before{scale:.68}.x-places>p{padding-inline-end:83px}.x-places>p span:first-child{width:calc(var(--y,12)*8px - 4ch)}.x-foot{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){.x-big i::before,.x-big i::after{animation:none!important}}
+
+/* what opens grows out of what was pressed, and goes back into it (motion.ts) */
+.x-grow{margin:0!important;inset:auto;max-width:none!important;max-height:none!important;min-width:0;min-height:0;box-sizing:border-box;overflow:hidden!important;translate:none!important;opacity:1!important}.x-grow>*{width:var(--w);box-sizing:border-box;flex-shrink:0}
+.lok-dialog::backdrop{transition-duration:.19s}.x-leaving::backdrop{opacity:0!important}.x-leaving:not(.x-grow){opacity:0!important;transition:none!important}
+.x-srcs[popover]{clip-path:inset(100% -20px -20px -20px);transition:clip-path .19s cubic-bezier(.2,.8,.2,1),opacity .19s,display .19s allow-discrete,overlay .19s allow-discrete}
+.x-srcs:popover-open{clip-path:inset(-20px);translate:none;transition-duration:.26s}
+@starting-style{.x-srcs:popover-open{clip-path:inset(100% -20px -20px -20px);translate:none}}
+.x-hint{animation:x-in .14s ease-out}@keyframes x-in{from{opacity:0;translate:0 4px}}
+/* from one view to another only what is between the bars changes. The rule that asks for it is in the head of the page: it has to be there first */
+.x-head{view-transition-name:x-head}.lok-bar-foot{view-transition-name:x-foot}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.2s}
+@media(prefers-reduced-motion:reduce){.x-srcs[popover],.x-hint{transition:none;animation:none}}

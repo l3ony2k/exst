@@ -8,6 +8,9 @@ import { heroHtml, lineHtml } from './view/thread.ts';
 /** Sets the chosen theme before anything is painted. Its hash is in the content security policy. */
 export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.documentElement.dataset.theme=t}catch{}";
 
+/** Lets one view turn into another. In the head, because the browser looks for it before other styles may be there. */
+const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
+
 /** The browser asks for the newest months at once, until they hold this many lines. The thread comes with them drawn. */
 const ENOUGH = 40;
 
@@ -41,7 +44,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    head: `<script>${THEME}</script>${asked}`,
+    head: `<style>${TURN}</style><script>${THEME}</script>${asked}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,

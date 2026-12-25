@@ -3,6 +3,7 @@ import type { Row, SourceId } from '../types.ts';
 import { brief, full, goLink, KEYS, SRC, mark } from '../view/render.ts';
 import { esc } from '../view/text.ts';
 import { all, have, isPicked, load, monthOf as keyOf, picked, START, TODAY } from './data.ts';
+import { EASE, IN, unfold } from './motion.ts';
 import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const CELL = 20; // one day
@@ -75,12 +76,28 @@ function put(d: number, rows: Row[] | null, empty: string) {
   const held = KEYS.filter((s) => rows?.some((x) => x.source === s));
   const count = (s: SourceId) => all.get(s)!.get(d)!;
   const jump = held.map((s) => `<button type="button" data-to="${s}" aria-label="${SRC[s].name}, ${count(s)}">${mark(s)}${count(s)}</button>`).join('');
+  const from = pane.offsetHeight; // it may still be on its way from the day before
   pane.innerHTML = `<h2 class="dt"><span>${parts(d).wd} ${toDay(d)}</span><span class="jump">${jump}</span></h2>${rows?.length ? rows.map(item).join('') : `<p class="none">${empty}</p>`}`;
   if (rows) shorten(rows);
   const h = pane.querySelector<HTMLElement>('.hit');
   pane.scrollTop = 0;
   if (h) pane.scrollTop = under(h);
   if (rows) hit = '';
+  turn(d, from);
+}
+/** The card takes the height of the new day, and what is on it comes in from the side of time it is on. */
+let last = -1;
+let size: Animation | undefined;
+function turn(d: number, from: number) {
+  const way = last < 0 ? 0 : Math.sign(last - d);
+  size?.cancel();
+  if (last < 0 || calm.matches) { last = d; return; }
+  last = d;
+  const to = pane.offsetHeight;
+  if (Math.abs(to - from) > 1) size = pane.animate([{ height: `${from}px`, overflow: 'hidden' }, { height: `${to}px`, overflow: 'hidden' }], { duration: IN, easing: EASE });
+  for (const el of pane.children) {
+    if (!el.matches('.dt')) el.animate([{ opacity: 0, translate: `0 ${way * 14}px` }, { opacity: 1, translate: '0 0' }], { duration: IN, easing: EASE });
+  }
 }
 /** Where the card has to scroll to for a part to start right under its heading, which stays on top. */
 const under = (el: HTMLElement) =>
@@ -102,11 +119,11 @@ function shorten(rows: Row[]) {
       const tail = el.querySelector<HTMLElement>('.x-rest');
       if (tail) rest.push(tail);
       rest.forEach((e) => { e.hidden = true; });
-      more(el, 'Show more songs', () => { rest.forEach((e) => { e.hidden = false; }); tail?.remove(); });
+      more(el, 'Show more songs', () => { unfold(() => el.querySelector('.x-tracks')!, () => rest.forEach((e) => { e.hidden = false; })); tail?.remove(); });
     } else if (rows.length > 1 && x.source !== hit && el.querySelector('.x-full')!.scrollHeight > 340) {
       el.classList.add('cut');
       toHere(el.querySelector('.x-full')!);
-      more(el, 'Show all', () => el.classList.remove('cut'));
+      more(el, 'Show all', () => unfold(() => el.querySelector('.x-full')!, () => el.classList.remove('cut')));
     }
   });
 }

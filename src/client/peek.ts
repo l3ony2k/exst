@@ -15,6 +15,7 @@ import { parts, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
 import { brief, covers, full, goLink, icon, mark, more, SRC, when } from '../view/render.ts';
 import { esc, plural } from '../view/text.ts';
+import { EASE, ease, IN, mix, OUT } from './motion.ts';
 import { $, calm, clamp, toHere } from './shell.ts';
 
 export interface Deck {
@@ -46,8 +47,6 @@ const dayName = (day: string, wd = false) => {
   const p = parts(toNum(day));
   return `${p.mon} ${two(p.day)}${wd ? ` ${p.wd}` : ''}`;
 };
-
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on: Deck) {
   const box = $('peek');
@@ -218,7 +217,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   function held(to: Hold): Hold {
     const now = performance.now();
     const at = (h: NonNullable<typeof hold>): Hold => {
-      const k = calm.matches ? 1 : 1 - (1 - Math.min(1, (now - h.t) / 240)) ** 3;
+      const k = calm.matches ? 1 : ease((now - h.t) / 240);
       return { u: mix(h.from.u, h.to.u, k), v: mix(h.from.v, h.to.v, k), a: mix(h.from.a, h.to.a, k) };
     };
     if (!hold) hold = { from: to, to, t: now };
@@ -236,7 +235,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     let x = at;
     if (glide) {
       const k = (performance.now() - glide.t) / 280;
-      if (k < 1) x = mix(glide.from, at, 1 - (1 - k) ** 3);
+      if (k < 1) x = mix(glide.from, at, ease(k));
       else glide = undefined;
     }
     if (row) pin.style.left = `${x}px`;
@@ -339,7 +338,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     el.style.setProperty('--w', `${el.clientWidth}px`);
     el.classList.add('morph');
     const frame = (r: DOMRect) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    const how = { duration: back ? 190 : 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' as const };
+    const how = { duration: back ? OUT : IN, easing: EASE, fill: 'both' as const };
     const way = (a: Keyframe, b: Keyframe) => (back ? [b, a] : [a, b]);
     const thumb = card?.querySelector<HTMLImageElement>('.pics img');
     const large = card && (body.querySelector('.here') ?? body).querySelector<HTMLElement>('img:not(.x-emoji),video');

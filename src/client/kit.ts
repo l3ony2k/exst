@@ -1,5 +1,7 @@
 // The parts of lok-design-system's kit.js that this site uses, and only those: menus, dialogs, buttons
 // that ask twice, and tips. They behave as they do there; the rest of the kit never has to be sent.
+import { grow } from './motion.ts';
+
 const at = <T extends HTMLElement = HTMLElement>(e: Event, sel: string) => (e.target as Element).closest<T>(sel);
 
 /** Puts a box under what it belongs to, or over it, and inside the window. */
@@ -34,6 +36,22 @@ document.addEventListener('keydown', (e) => {
   if (armed) disarm(armed);
 });
 
+// A dialog grows out of its button, and goes back into it
+let from: HTMLElement | undefined;
+export async function shut(dialog: HTMLDialogElement) {
+  if (dialog.classList.contains('x-leaving')) return;
+  dialog.classList.add('x-leaving');
+  if (from) await grow(dialog, from.getBoundingClientRect(), true);
+  dialog.close();
+  // Its own way out would show it once more
+  requestAnimationFrame(() => dialog.classList.remove('x-leaving'));
+}
+document.addEventListener('cancel', (e) => {
+  if (!(e.target instanceof HTMLDialogElement)) return;
+  e.preventDefault();
+  void shut(e.target);
+}, true);
+
 // A button that asks twice: the first press arms it; leaving it or Escape disarms. The second fires "confirm".
 function disarm(b: HTMLElement) {
   if (!b.classList.contains('is-armed')) return;
@@ -54,10 +72,14 @@ document.addEventListener('click', (e) => {
   const opens = at(e, '[data-dialog]');
   if (opens) {
     const dialog = document.getElementById(opens.dataset.dialog!) as HTMLDialogElement;
+    if (dialog.open) return;
+    from = opens;
     dialog.showModal();
     dialog.querySelector('.lok-dialog-body')?.scrollTo(0, 0);
+    void grow(dialog, opens.getBoundingClientRect());
   }
-  at(e, '[data-close]')?.closest('dialog')!.close();
+  const closes = at(e, '[data-close]')?.closest('dialog');
+  if (closes) void shut(closes);
   const b = at(e, '[data-confirm]');
   if (!b) return;
   if (b.classList.contains('is-armed')) {
