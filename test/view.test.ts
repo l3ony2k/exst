@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page, THEME } from '../src/page.ts';
 import { foldSql, save } from '../src/store.ts';
 import type { Row } from '../src/types.ts';
-import { brief, cover, full, opened } from '../src/view/render.ts';
+import { brief, cover, full, more, opened } from '../src/view/render.ts';
 import { mdHtml, plainHtml, richHtml } from '../src/view/text.ts';
 import { testDb } from './d1.ts';
 
@@ -20,6 +20,13 @@ test('a folded row shows nothing of what it holds until it is opened', () => {
   expect(brief(x)).toContain('Folded: heavy');
   opened.add(x.id);
   expect(full(x)).toContain('SECRET');
+});
+
+test('a mark shows its score in the line, unless it is folded', () => {
+  const x = row({ title: 'Film', work: { act: 'done', kind: 'movie', rating: 8 } });
+  expect(more(x)).toContain('>8/10<');
+  expect(more({ ...x, fold: 'heavy' })).toBe('');
+  expect(more({ ...x, work: { ...x.work!, rating: undefined } })).toBe('');
 });
 
 test('a fold further down a thread still asks after the thread is open', () => {

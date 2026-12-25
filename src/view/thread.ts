@@ -1,8 +1,8 @@
 // The Thread view: a line with a row for every trace, in blocks of a month.
-import { parts, toDay, toNum } from '../days.ts';
+import { parts, timeOf, toDay, toNum } from '../days.ts';
 import type { Row } from '../types.ts';
 import type { Block } from './calendar.ts';
-import { ARROW, brief, more, SRC, when } from './render.ts';
+import { ARROW, brief, more, SRC, UP } from './render.ts';
 import { esc, hostOf, OUT, plural } from './text.ts';
 
 const QUIET = 3;
@@ -11,7 +11,7 @@ const gapPx = (quiet: number) => Math.min(28 + quiet * 4, 220);
 function rowHtml(x: Row): string {
   const name = SRC[x.source].name;
   const go = x.gone ? '' : `<a class="go" href="${esc(x.url!)}" ${OUT} aria-label="Open on ${esc(hostOf(x.url!))}">${ARROW}<span>${name}</span></a>`;
-  return `<article class="rec s-${x.source}${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="false"><span class="b"><span>${brief(x)}</span>${more(x)}</span><span class="o">${when(x)}</span><span class="s" aria-hidden="true">${name}</span></button>${go}<div class="body"><div inert></div></div></article>`;
+  return `<article class="rec s-${x.source}${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="false"><span class="b"><span>${brief(x)}</span>${more(x)}</span><span class="o">${timeOf(x.at)}${UP}</span><span class="s" aria-hidden="true">${name}</span></button>${go}<div class="body"><div inert></div></div></article>`;
 }
 
 /** What stands between a day and the newer one above it. */

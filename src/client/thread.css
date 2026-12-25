@@ -42,7 +42,8 @@ html{scrollbar-width:none}
 .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1)}
 .body>div{overflow:hidden;min-height:0}
 .inline .rec.open .body{grid-template-rows:1fr}
-.row .o{display:none;color:var(--lok-muted);font-size:12px}.inline .rec.open .b{display:none}.inline .rec.open .o{display:block}
+/* an open row keeps its words, and shows its time and the way to close it */
+.row .o{display:none;align-items:center;gap:8px;color:var(--lok-muted);font-size:12px}.inline .rec.open .o{display:flex}.inline .rec.open .s{display:none}.inline .rec.open .row:hover .o{color:var(--lok-text)}
 .body .lok-card{margin:2px 6px 18px 8px;padding:0}.in-place>div{padding:16px}
 .gap{position:relative;color:var(--lok-muted);font-size:12px;display:flex;align-items:center;padding-left:128px}
 .gap::before{width:0;background:none;border-left:1px dashed var(--lok-line-inner)}

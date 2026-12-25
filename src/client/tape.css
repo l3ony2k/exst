@@ -31,3 +31,4 @@ html,body{height:100%;overflow:hidden}
 #way .x-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #zoom{position:fixed;right:12px;bottom:101px;z-index:5}
 @media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}.c{width:180px}}
+.c small .x-more{margin-inline:5px 0;font-size:inherit}

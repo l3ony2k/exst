@@ -23,6 +23,8 @@
 .x-about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;margin:20px 0}
 .x-about dt{color:var(--lok-muted)}.x-about dd{margin:0;overflow-wrap:anywhere}
 .x-small{font-size:12px}
+/* Most of the words here are Chinese on a page marked English: lines fill up, none are evened out */
+:is(h1,h2,h3,p,li,dd,blockquote){text-wrap-style:auto}
 .x-full{line-height:1.7;font-family:var(--lok-sans);overflow-wrap:anywhere}
 .x-full p{margin:0 0 .8em}.x-full>:last-child{margin-bottom:0}
 .x-full h3{margin:0 0 .5em;font-size:16px;line-height:1.4}

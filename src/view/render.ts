@@ -16,6 +16,7 @@ export const KEYS = Object.keys(SRC) as SourceId[];
 
 export const icon = (d: string) => `<svg class="lok-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 export const ARROW = '<svg class="lok-icon x-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>';
+export const UP = icon('M4 10l4-4 4 4');
 export const CROSS = icon('M4 4l8 8M12 4l-8 8');
 
 /** Folded entries the reader has opened, until the page is closed. */
@@ -45,8 +46,10 @@ export function brief(x: Row): string {
   const later = x.later ? '<span class="x-later" aria-label="Later, in a thread:">↳</span> ' : '';
   return later + briefOne(x);
 }
-/** How many posts follow in the same line. */
-export const more = (x: Row) => (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
+/** What stays in view after a line that is cut short: the score, or how many posts follow. */
+export const more = (x: Row) => score(x) + (x.more ? `<span class="x-more" aria-label="and ${x.more} more">+${x.more}</span>` : '');
+const score = (x: Row) =>
+  x.work?.rating && !x.gone && !(x.fold && !opened.has(x.id)) ? `<span class="x-more" aria-label="${x.work.rating} out of 10">${x.work.rating}/10</span>` : '';
 function briefOne(x: Shown): string {
   if (x.gone) return '<span class="x-quiet">Deleted where it was posted</span>';
   if (x.fold && !opened.has(x.id)) return `<span class="x-quiet">Folded: ${emojis(esc(x.fold), x.emoji)}</span>`;
