@@ -47,7 +47,8 @@ html,body{height:100%;overflow:hidden}
 #db,#rb{flex:1 1 auto;min-height:0;padding:16px;overflow:auto;overscroll-behavior:contain}
 .list #db{padding:4px 0}
 /* a line of the list: read beside it, or opened under it */
-.one>.lok-icon{flex:none;width:12px;height:12px;color:var(--lok-muted);transition:rotate .2s}.item.open>.one>.lok-icon{rotate:180deg}.item.beside>.one{background:var(--lok-control-on)}
+/* open under its line: the way back takes the place of the small picture */
+.one>.lok-icon{display:none;flex:none;width:26px;height:12px;color:var(--lok-muted)}.item.open>.one>.lok-icon{display:block}.item.open>.one>img{display:none}.item.beside>.one{background:var(--lok-control-on)}
 .under{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1)}.under>div{overflow:hidden;min-height:0}.item.open>.under{grid-template-rows:1fr}
 .item.open>.one{position:sticky;top:-4px;z-index:1;background:var(--lok-surface)}.item.open>.one:hover{background:var(--lok-row-hover)}.item.open{border-bottom:1px solid var(--lok-line-inner)}.item.open:not(:first-child){border-top:1px solid var(--lok-line-inner)}
 .under .pad{padding:8px 16px 14px}.under .x-bar{height:32px}
@@ -75,4 +76,4 @@ html,body{height:100%;overflow:hidden}
 @media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
 @media(max-width:767px),(pointer:coarse){.one{height:44px}.foot #closer{height:32px}}
-@media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide,.under,.one>.lok-icon{transition:none}}
+@media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide,.under{transition:none}}

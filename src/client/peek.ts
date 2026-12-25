@@ -35,7 +35,7 @@ export interface Deck {
 const AWAY = 36; // between a source and its box
 const APART = 48; // between a list and what is read from it
 const EDGE = 12;
-const DOWN = icon('M4 6l4 4 4-4');
+const UP = icon('M4 10l4-4 4 4');
 const NONE: ReadonlySet<string> = new Set();
 const dayName = (day: string, wd = false) => {
   const p = parts(toNum(day));
@@ -317,7 +317,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
       delete body.dataset.row;
       body.innerHTML = xs!.map((x, i) => {
         const pic = covers(x)[0];
-        return `<div class="item" data-row="${esc(x.id)}"><button type="button" class="one" data-n="${i}" aria-expanded="false"><small>${a === b ? when(x).slice(11) : dayName(x.day)}</small>${mark(x.source)}<span>${brief(x)}</span>${more(x)}${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}${DOWN}</button><div class="under"><div></div></div></div>`;
+        return `<div class="item" data-row="${esc(x.id)}"><button type="button" class="one" data-n="${i}" aria-expanded="false"><small>${a === b ? when(x).slice(11) : dayName(x.day)}</small>${mark(x.source)}<span>${brief(x)}</span>${more(x)}${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}${UP}</button><div class="under"><div></div></div></div>`;
       }).join('');
       $('way').innerHTML = '';
       const [l, r] = [on.x(xs!.at(-1)!), on.x(xs![0]!)];
