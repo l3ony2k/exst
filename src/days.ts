@@ -17,3 +17,6 @@ export function parts(n: number) {
 
 /** More lines than this from one source on one day become one line, a pile. */
 export const PILE = 10;
+
+/** Days of the month as two digits, so that they line up. */
+export const two = (n: number) => String(n).padStart(2, '0');

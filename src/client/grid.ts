@@ -1,4 +1,4 @@
-import { parts, timeOf, toDay, toNum } from '../days.ts';
+import { parts, timeOf, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, goLink, KEYS, SRC } from '../view/render.ts';
 import { mark } from '../view/icons.ts';
@@ -49,7 +49,7 @@ function read() {
   const d = TODAY - back;
   setWhere(d);
   const p = parts(d);
-  now.firstElementChild!.textContent = `${p.mon} ${p.day}`;
+  now.firstElementChild!.textContent = `${p.mon} ${two(p.day)}`;
   const here = new Set(on(d));
   [...heads.children].forEach((e, i) => e.classList.toggle('on', here.has(KEYS[i]!)));
   clearTimeout(timer);
@@ -141,7 +141,7 @@ function aim(y: number | null) {
   if (el.hidden) return;
   const p = parts(TODAY - back);
   el.style.top = `calc(var(--head) + ${back * CELL}px)`;
-  el.firstElementChild!.textContent = `${p.mon} ${p.day}`;
+  el.firstElementChild!.textContent = `${p.mon} ${two(p.day)}`;
 }
 strip.onpointerdown = (e) => {
   moved = false;

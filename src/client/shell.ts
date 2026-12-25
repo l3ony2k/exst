@@ -115,8 +115,7 @@ function theme() {
   label();
 }
 
-/** How long ago a day was, in a few words. */
-export function agoOf(d: number): string {
+function agoOf(d: number): string {
   const ago = TODAY - d;
   const years = ago / 365.25;
   return ago > 364 ? `${years.toFixed(years < 9.95 ? 1 : 0)} years ago` : ago ? `${plural(ago, 'day')} ago` : 'today';

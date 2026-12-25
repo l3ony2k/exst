@@ -1,4 +1,4 @@
-import { DAY, OFFSET, parts, toDay } from '../days.ts';
+import { DAY, OFFSET, parts, toDay, two } from '../days.ts';
 import type { Row } from '../types.ts';
 import { briefLong, chain, covers, full, goLink, more, SRC, when } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
@@ -159,7 +159,7 @@ function paint() {
     if (l > hi) break;
     const p = parts(d);
     if (p.day === 1 && (px > 5 || !p.m)) names += `<div class="t${p.m ? '' : ' y'}" style="left:${l}px"><span>${p.m ? p.mon : p.y}</span></div>`;
-    else if (px > 40 && p.wd === 'Mon') names += `<div class="t week" style="left:${l}px"><span>${p.mon} ${p.day}</span></div>`;
+    else if (px > 40 && p.wd === 'Mon') names += `<div class="t week" style="left:${l}px"><span>${p.mon} ${two(p.day)}</span></div>`;
     const plays = music?.get(d);
     if (plays) {
       const t = 3 + Math.min(20, plays * 0.5);
@@ -178,7 +178,7 @@ function paint() {
     const id = esc(x.id);
     const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
     lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
-    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
+    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${two(p.day)}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
   }
   for (const [k, { xs, l }] of marks.entries()) {
     if (!seen(l)) continue;
