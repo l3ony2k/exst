@@ -4,16 +4,18 @@
 @import "./lok/more.css";
 
 /* ex.st: the dot of the address is the dot of the missing i. Point at it and the i comes back. */
-.x-mark{display:inline-flex;font-family:var(--lok-mono);font-weight:600;line-height:1}
-.x-mark i{position:relative;width:.6em;height:1em}
+.x-mark{display:inline-flex;align-items:baseline;font-family:var(--lok-mono);font-weight:600;line-height:1}
+/* an empty box stands on the baseline by its foot, and so do the dot and the i */
+.x-mark i{position:relative;width:.6em;height:.75em}
 .x-mark i::before,.x-mark i::after{content:"";position:absolute;left:50%;width:.14em;margin-left:-.07em;background:currentColor;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.x-mark i::before{height:.14em;bottom:.12em}
-.x-mark i::after{height:.53em;bottom:.12em;transform:scaleY(0);transform-origin:bottom}
+.x-mark i::before{height:.14em;bottom:0}
+.x-mark i::after{height:.53em;bottom:0;transform:scaleY(0);transform-origin:bottom}
 :is(a,button,h1):hover>.x-mark i::before,.x-mark:hover i::before{transform:translateY(-.66em)}
 :is(a,button,h1):hover>.x-mark i::after,.x-mark:hover i::after{transform:none}
 .x-brand{color:var(--lok-text);font-size:16px;padding:4px 0}
 .lok-btn[aria-current]{color:var(--lok-text);background:var(--lok-control-on)}
-.x-where{display:flex;align-items:center;gap:1em;min-width:0;margin-inline-start:4px;white-space:nowrap;font-size:12px;color:var(--lok-muted)}
+.x-lead{display:flex;align-items:baseline;gap:8px;min-width:0}
+.x-where{display:flex;align-items:baseline;gap:1em;min-width:0;margin-inline-start:4px;white-space:nowrap;font-size:12px;color:var(--lok-muted)}
 .x-where b{color:var(--lok-text);font-size:14px;font-weight:400;min-width:8ch}
 .x-view,#src,#today{display:inline-flex;align-items:center;gap:6px}
 #src.is-set{background:var(--lok-control-on)}
