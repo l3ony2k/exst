@@ -2,12 +2,15 @@
 
     python3 scripts/badges.py [folder]     (needs ImageMagick)
 
-Every picture is a grid of these six greys, and one green light.
+Every picture is a grid of these six greys, and one green light. Each is also made in light, by the
+colours of the light ones there. The first of a kind is the default and has the plain name:
+88x31.gif, 88x31-light.gif, then 88x31-cat.gif, 88x31-cat-light.gif and so on.
 """
 import subprocess, sys, tempfile
 from pathlib import Path
 
 INK = {' ': '111111', '.': '1a1a1a', '-': '333333', '+': '555555', 'o': '808080', '#': 'dddddd', 'g': '1eff00'}
+LIGHT = {' ': 'eeeeee', '.': 'e5e5e5', '-': 'cccccc', '+': 'aaaaaa', 'o': '7f7f7f', '#': '222222', 'g': '17ac10'}
 W, H = 88, 31
 
 GLYPHS = {  # bold name, grey dot, thin ending, as on the other two; the last row stands on the line
@@ -162,18 +165,25 @@ def mail_cat():
             b = Badge(up == 1); b.art(15, 11, blink(shut)); b.address(31, up); yield b, part
 
 
-def save(name, frames, folder):
+def save(name, frames, ink, folder):
     with tempfile.TemporaryDirectory() as tmp:
         args = ['magick', '-loop', '0']
         for n, (badge, t) in enumerate(frames):
             f = Path(tmp) / f'{n}.ppm'
-            f.write_bytes(b'P6 88 31 255\n' + bytes.fromhex(''.join(INK[c] for row in badge.px for c in row)))
+            f.write_bytes(b'P6 88 31 255\n' + bytes.fromhex(''.join(ink[c] for row in badge.px for c in row)))
             args += ['-delay', str(t), str(f)]
         subprocess.run([*args, '-layers', 'OptimizeFrame', str(folder / f'{name}.gif')], check=True)
 
 
+KINDS = {
+    '88x31': {'dots': dots, 'cat': cat, 'tape': tape, 'grid': grid},
+    'email-88x31': {'letter': mail, 'dots': mail_dots, 'cat': mail_cat},
+}
+
 if __name__ == '__main__':
     out = Path(sys.argv[1] if len(sys.argv) > 1 else 'public')
     out.mkdir(parents=True, exist_ok=True)
-    for make in (dots, cat, tape, grid, mail, mail_dots, mail_cat):
-        save(make.__name__, make(), out)
+    for kind, variants in KINDS.items():
+        for i, (name, make) in enumerate(variants.items()):
+            for ink, end in ((INK, ''), (LIGHT, '-light')):
+                save(kind + (f'-{name}' if i else '') + end, make(), ink, out)

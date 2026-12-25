@@ -152,3 +152,4 @@ a:hover>.x-out{translate:1px -1px}
 .x-pan,.x-pan *{cursor:grab!important;user-select:none!important;-webkit-user-select:none!important}.x-panning,.x-panning *{cursor:grabbing!important}
 .x-badges{display:flex;flex-wrap:wrap;gap:8px;padding:4px 24px 24px}.x-badges a{display:block;height:31px}.x-badges a:hover{outline:1px solid var(--lok-text);outline-offset:2px}.x-badges a:focus-visible{outline:2px solid var(--lok-focus);outline-offset:2px}.x-badges img{display:block;image-rendering:pixelated}
 @media(max-width:480px){.x-badges{padding-inline:16px}}
+.on-dark{display:none!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.on-dark){display:block!important}:root:not([data-theme=light]) .on-light{display:none!important}}:root[data-theme=dark] .on-dark{display:block!important}:root[data-theme=dark] .on-light{display:none!important}

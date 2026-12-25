@@ -15,8 +15,8 @@ const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navi
 const SITE = 'https://ex.st';
 const SAY = 'exist, with the i missing. What lok leaves around the web, one day at a time.';
 const FACE = `<meta name="description" content="${SAY}">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon.ico?v=cat" sizes="48x48">
+<link rel="icon" href="/icon-192.png?v=cat" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ex.st"><meta property="og:title" content="ex.st"><meta property="og:description" content="${SAY}">
 <meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
