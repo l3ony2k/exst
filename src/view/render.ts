@@ -110,11 +110,11 @@ function bodyHtml(x: Shown): string {
   if (x.music) {
     const { plays, tracks } = x.music;
     const rest = plays - tracks.reduce((n, t) => n + t.plays, 0);
-    const line = (t: (typeof tracks)[number]) => {
-      const inner = `<span>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</span><span class="lok-muted">${esc(t.artist)}</span>`;
-      return `<li><a href="${esc(t.url ?? x.url!)}" ${OUT}>${inner}</a></li>`;
-    };
-    return `<ol class="x-tracks">${tracks.map(line).join('')}</ol>${rest > 0 ? `<p class="lok-muted">and ${rest} more</p>` : ''}`;
+    // As on a sleeve: who, once, and beside it what. Who was played most comes first.
+    const by = [...Map.groupBy(tracks, (t) => t.artist)].map(([who, list]) => ({ who, list, n: list.reduce((n, t) => n + t.plays, 0) })).sort((a, b) => b.n - a.n);
+    const line = (who: string, t: (typeof tracks)[number], first: boolean) =>
+      `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span><a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
+    return `<ol class="x-tracks">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
   }
   const text = x.html ? richHtml(x.html, x.emoji) : !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
   if (x.work) {

@@ -119,3 +119,11 @@ test('the small pictures of a row: all of a thread, none that are folded', () =>
   expect(covers({ ...one, parts })).toEqual(['https://x/as', 'https://x/bs', 'https://x/cs']);
   expect(covers({ ...one, fold: 'heavy' })).toEqual([]);
 });
+
+test('songs are grouped by artist, who is named once, most played first', () => {
+  const t = (title: string, artist: string, plays: number) => ({ title, artist, plays });
+  const html = full(row({ source: 'music', music: { plays: 6, top: 'B', tracks: [t('a1', 'A', 2), t('b1', 'B', 1), t('b2', 'B', 2)] } }));
+  expect([...html.matchAll(/>([ab]\d)/g)].map((m) => m[1])).toEqual(['b1', 'b2', 'a1']);
+  expect(html.match(/class="who"/g)).toHaveLength(2);
+  expect(html).toContain('and 1 more');
+});
