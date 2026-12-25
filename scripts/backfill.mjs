@@ -65,7 +65,7 @@ const SOURCES = {
     const token = env.FEDI_ACCESS_TOKEN;
     const { body: me } = await get(`${base}/verify_credentials`, token);
     return crawl('fediverse', async (cursor) => {
-      const url = `${base}/${me.id}/statuses?limit=40${cursor ? `&max_id=${cursor}` : ''}`;
+      const url = `${base}/${me.id}/statuses?limit=40&exclude_reblogs=true${cursor ? `&max_id=${cursor}` : ''}`;
       const { body } = await get(url, token);
       // Followers-only posts and direct messages never reach the disk. Unlisted ones
       // are kept for review only: the import leaves them out unless they are approved.

@@ -43,18 +43,37 @@ export function fromReview(r: Review): Entry | null {
   };
 }
 
-// No `completeSince`: a mark that moves to another shelf is not a deleted one.
+/** Where a look through all shelves is: which page is next, and the works and reviews seen so far. */
+interface Round { since: number; shelf: number; page: number; seen: string[] }
+type Page<T> = { data: T[]; pages: number };
+const SHELVES = [...Object.keys(ACTS), 'review'];
+
+const stem = (id: string) => id.split(':', 2).join(':');
+async function open(shelf: string, page: number, token: string): Promise<{ entries: Entry[]; pages: number }> {
+  const review = shelf === 'review';
+  const got = await getJson<Page<Mark & Review>>(`https://neodb.social/api/me/${review ? 'review/' : `shelf/${shelf}`}?page=${page}`, token);
+  return { entries: got.data.map(review ? fromReview : fromMark).filter((e) => e !== null), pages: got.pages };
+}
+
+/**
+ * Every visit reads the first page of each shelf, for what is new, and one page more: in about a day that
+ * goes through all of them. A mark that moves to another shelf is not a deleted one, so only a work that is
+ * on no shelf at all is gone. Private ones count as gone.
+ */
 export const neodb: Source = {
   id: 'neodb',
   every: 30,
-  async pull({ NEODB_ACCESS_TOKEN: token }) {
-    const entries: (Entry | null)[] = [];
-    for (const shelf of Object.keys(ACTS)) {
-      const page = await getJson<{ data: Mark[] }>(`https://neodb.social/api/me/shelf/${shelf}?page=1`, token);
-      entries.push(...page.data.map(fromMark));
-    }
-    const reviews = await getJson<{ data: Review[] }>('https://neodb.social/api/me/review/?page=1', token);
-    entries.push(...reviews.data.map(fromReview));
-    return { entries: entries.filter((e) => e !== null) };
+  async pull({ NEODB_ACCESS_TOKEN: token }, state) {
+    const round = (state as Round | undefined) ?? { since: Date.now(), shelf: 0, page: 1, seen: [] };
+    const entries: Entry[] = [];
+    for (const shelf of SHELVES) entries.push(...(await open(shelf, 1, token)).entries);
+    const { entries: more, pages } = await open(SHELVES[round.shelf]!, round.page, token);
+    const known = new Set(entries.map((e) => e.id));
+    entries.push(...more.filter((e) => !known.has(e.id)));
+    const seen = [...new Set([...round.seen, ...entries.map((e) => stem(e.id))])];
+
+    const next = round.page < pages ? { ...round, page: round.page + 1, seen } : { ...round, shelf: round.shelf + 1, page: 1, seen };
+    if (next.shelf < SHELVES.length) return { entries, state: next };
+    return { entries, state: { since: Date.now(), shelf: 0, page: 1, seen: [] } satisfies Round, all: { since: round.since, ids: seen } };
   },
 };

@@ -13,7 +13,9 @@ export const wait = (every: number, fails: number) => Math.min(every * 2 ** fail
  * One at a time keeps each run inside the free plan's 10 ms of CPU.
  */
 export async function syncNext(db: D1Database, secrets: Secrets, now = Date.now(), sources: Source[] = SOURCES) {
-  const { results } = await db.prepare('SELECT id, due, fails FROM sources').all<{ id: string; due: number; fails: number }>();
+  const { results } = await db
+    .prepare('SELECT id, due, fails, state FROM sources LEFT JOIN rounds ON source = id')
+    .all<{ id: string; due: number; fails: number; state: string | null }>();
   const state = new Map(results.map((r) => [r.id, r]));
   const source = sources
     .filter((s) => (state.get(s.id)?.due ?? 0) <= now)
@@ -27,7 +29,8 @@ export async function syncNext(db: D1Database, secrets: Secrets, now = Date.now(
     .bind(source.id, now + wait(source.every, fails + 1))
     .run();
   try {
-    const changed = await save(db, source.id, await source.pull(secrets), now);
+    const left = state.get(source.id)?.state;
+    const changed = await save(db, source.id, await source.pull(secrets, left ? JSON.parse(left) : undefined), now);
     await db
       .prepare('UPDATE sources SET due = ?, ok_at = ?, fails = 0, note = NULL WHERE id = ?')
       .bind(now + wait(source.every, 0), now, source.id)

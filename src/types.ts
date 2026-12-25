@@ -55,6 +55,10 @@ export interface Pull {
   /** Ids that still exist there but are not public: not new here, and not deleted either. */
   present?: string[];
   listens?: Listen[];
+  /** What to hand to the next visit. */
+  state?: unknown;
+  /** The end of a look through all there is, begun at `since`: what is older and has no id that starts like one of these was deleted. */
+  all?: { since: number; ids: string[] };
 }
 
 export interface Secrets {
@@ -67,7 +71,8 @@ export interface Source {
   id: SourceId;
   /** Minutes between visits. */
   every: number;
-  pull(secrets: Secrets): Promise<Pull>;
+  /** `state` is what the last visit left, if it left something. */
+  pull(secrets: Secrets, state?: unknown): Promise<Pull>;
 }
 
 /** An entry as the site gets it. */

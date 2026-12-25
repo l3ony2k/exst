@@ -75,6 +75,22 @@ test('a reply let in by hand stands alone and stays, also when its first post is
   expect(JSON.stringify(await month(db, '2026-01'))).not.toContain('404');
 });
 
+test('a look through everything: what is on no shelf twice is emptied, what moved is not, and a fault empties nothing', async () => {
+  const marks = Array.from({ length: 30 }, (_, i) => entry(i, { id: `neodb:w${i}:done`, source: 'neodb' }));
+  await save(db, 'neodb', { entries: marks }, 1);
+  const look = (ids: string[]) => save(db, 'neodb', { entries: [], state: { page: 1 }, all: { since: at + 1e6, ids } }, 2);
+  const all = marks.map((_, i) => `neodb:w${i}`);
+  const gone = async () => (await month(db, '2026-01')).filter((e) => e.gone).map((e) => e.id);
+  await look(all.slice(1));
+  await look(all);
+  await look(all.slice(1));
+  expect(await gone()).toEqual([]);
+  await look(all.slice(1));
+  expect(await gone()).toEqual(['neodb:w0:done']);
+  for (let i = 0; i < 3; i++) await look([]);
+  expect(await gone()).toEqual(['neodb:w0:done']);
+});
+
 test('held entries never come in, nor do replies to them', async () => {
   await db.prepare("INSERT INTO held VALUES ('status:1')").run();
   await save(db, 'status', { entries: [entry(1), entry(2, { parent: 'status:1' }), entry(3)] }, 1);

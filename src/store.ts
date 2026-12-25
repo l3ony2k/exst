@@ -40,6 +40,8 @@ export function withThreads(
   return out;
 }
 
+const EMPTY = `UPDATE entries SET gone = 1, updated = ?1, body = json_object('id', id, 'source', source, 'at', at)
+  WHERE source = ?2 AND gone = 0 AND missing >= ${CHECKS_BEFORE_GONE}`;
 const UPSERT = `INSERT INTO entries (id, source, at, day, thread, body, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET at = excluded.at, day = excluded.day, thread = excluded.thread,
     body = excluded.body, updated = excluded.updated, missing = 0, gone = 0`;
@@ -64,6 +66,9 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
       : [db.prepare(UPSERT).bind(entry.id, entry.source, entry.at, dayOf(entry.at), thread, body, now)];
   });
   const changed = writes.length;
+  if (pull.state !== undefined) {
+    writes.push(db.prepare('INSERT OR REPLACE INTO rounds (source, state) VALUES (?, ?)').bind(source, JSON.stringify(pull.state)));
+  }
 
   if (pull.completeSince !== undefined) {
     const present = JSON.stringify([...visible.map((v) => v.entry.id), ...(pull.present ?? [])]);
@@ -72,12 +77,10 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
     writes.push(
       db.prepare('UPDATE entries SET missing = 0 WHERE missing > 0 AND gone = 0 AND id IN (SELECT value FROM json_each(?))').bind(present),
       db.prepare(`UPDATE entries SET missing = missing + 1 WHERE ${absent}`).bind(source, pull.completeSince, present),
-      db.prepare(
-        `UPDATE entries SET gone = 1, updated = ?1, body = json_object('id', id, 'source', source, 'at', at)
-         WHERE source = ?2 AND at > ?3 AND gone = 0 AND missing >= ${CHECKS_BEFORE_GONE}`,
-      ).bind(now, source, pull.completeSince),
+      db.prepare(`${EMPTY} AND at > ?3`).bind(now, source, pull.completeSince),
     );
   }
+  if (pull.all) writes.push(...(await lookedThrough(db, source, pull.all, now)));
   if (writes.length) {
     // A thread is shown whole in every month it touches, so all of those months are new now.
     const roots = JSON.stringify([...new Set(visible.map((v) => v.thread ?? v.entry.id))]);
@@ -91,6 +94,27 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
     await db.batch(writes);
   }
   return changed;
+}
+
+/** After a look through everything: counts what was not there, and empties what was not there the last time either. */
+async function lookedThrough(db: D1Database, source: SourceId, { since, ids }: NonNullable<Pull['all']>, now: number): Promise<D1PreparedStatement[]> {
+  const { results } = await db
+    .prepare('SELECT id, missing FROM entries WHERE source = ? AND at < ? AND gone = 0')
+    .bind(source, since)
+    .all<{ id: string; missing: number }>();
+  const there = new Set(ids);
+  const absent = results.filter((r) => !there.has(r.id.split(':', 2).join(':')));
+  // So much at once is a fault over there, not a choice
+  if (absent.length > Math.max(10, results.length / 10)) {
+    console.warn(`${source}: ${absent.length} of ${results.length} not found, left as they are`);
+    return [];
+  }
+  const list = JSON.stringify(absent.map((r) => r.id));
+  return [
+    db.prepare('UPDATE entries SET missing = 0 WHERE source = ?1 AND at < ?2 AND missing > 0 AND gone = 0 AND id NOT IN (SELECT value FROM json_each(?3))').bind(source, since, list),
+    db.prepare('UPDATE entries SET missing = missing + 1 WHERE id IN (SELECT value FROM json_each(?))').bind(list),
+    db.prepare(`${EMPTY} AND id IN (SELECT value FROM json_each(?3))`).bind(now, source, list),
+  ];
 }
 
 /** Pictures by id. Those not known yet are looked up, a few per visit; one that fails waits for the next visit. */

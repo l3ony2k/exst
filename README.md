@@ -24,6 +24,7 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 - One trace is one line: a thread takes one, and one more each time it goes on after a day's pause. The overview (SQL in `store.ts`) and `toRows` must count alike; a test compares them.
 - Media is never stored, only its address.
 - An entry that is missing at its source twice in a row is emptied and keeps only its date.
+- NeoDB is looked through page by page, one more at every visit, about once a day: a work on no shelf in two rounds is emptied too, as is a mark made private.
 - Ids in the `held` table never come in.
 - Entries can be folded: they keep their place, and open on request. A content warning at the source folds by itself, and a choice in the `folds` table wins over it. A fold on a first post covers its thread.
 
@@ -34,7 +35,7 @@ npm install
 cp .env.example .env            # read-only tokens
 npm run check                   # types and tests
 node scripts/backfill.mjs       # slow download into .import/, which is never committed
-node scripts/import.ts --local  # fill the local database
+node scripts/import.ts --local  # fill the local database; --remote fills the real one, once
 npm run dev
 node scripts/fold.ts <id or url> --note "Spoilers"
 ```

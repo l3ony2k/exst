@@ -1,6 +1,7 @@
 // Turns .import/ into .import/import.sql, with the same code the Worker uses.
 //   node scripts/import.ts            write the file and print the counts
 //   node scripts/import.ts --local    also load it into the local database
+//   node scripts/import.ts --remote   also load it into the real one, once: only while that has no entries
 // Optional decisions, made by hand: .import/hold.json and .import/allow.json, lists of
 // entry ids to keep out, and to let in: unlisted posts, and own replies whose first post
 // stays out, which then stand alone. .import/fold.json maps ids to the words on their fold.
@@ -131,9 +132,12 @@ console.log('replies left out, chain not own or not public', open.length - shown
 console.log('Bluesky copies left to the Fediverse', twins, '| held', hold.size, '| with media', shown.filter((s) => s.entry.media).length);
 console.log('first day', shown.map((s) => dayOf(s.entry.at)).sort()[0], '| statements', sql.length, '| listens', listens.length);
 
-if (process.argv.includes('--local')) {
+if (process.argv.includes('--local') || process.argv.includes('--remote')) {
+  const remote = process.argv.includes('--remote');
   migrate();
-  run('DELETE FROM entries; DELETE FROM listens; DELETE FROM covers; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
+  // What the sync has found since must not be lost, and a second load would use up the day's free writes
+  if (remote && run('SELECT COUNT(*) AS n FROM entries')[0]!.n !== 0) throw new Error('the real database has entries already');
+  if (!remote) run('DELETE FROM entries; DELETE FROM listens; DELETE FROM covers; DELETE FROM held; DELETE FROM folds; DELETE FROM summary; DELETE FROM rounds; DELETE FROM sources;');
   // Starting the CLI is the slow part, so send as many statements at once as a command line can hold.
   let some: { sql: string }[] = [];
   let size = 0;
@@ -149,5 +153,5 @@ if (process.argv.includes('--local')) {
     size += bytes;
   }
   send();
-  console.log('loaded into the local database');
+  console.log(`loaded into the ${remote ? 'real' : 'local'} database`);
 }
