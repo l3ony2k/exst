@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromBlock, type Block } from '../src/sources/arena.ts';
-import { parsePosts, parseStatuses } from '../src/sources/atom.ts';
+import { opening, parsePosts, pictureOf, parseStatuses } from '../src/sources/atom.ts';
 import { fromFeedItem, type FeedItem } from '../src/sources/bluesky.ts';
 import { fromStatus, type Status } from '../src/sources/fediverse.ts';
 import { dayOfMusic, fromListen, type RawListen } from '../src/sources/music.ts';
@@ -55,19 +55,27 @@ const neodb = [
 ].filter((e) => e !== null);
 
 // The feed has the latest ten posts, the saved pages have them all.
+const pictures: [string, string][] = [];
 const posts = new Map(parsePosts(read('blog.atom')).map((e) => [e.id, e]));
 for (const name of readdirSync(join(DIR, 'blog/'))) {
   const page = readFileSync(join(DIR, `blog/${name}`), 'utf8');
   const slug = name.replace('.html', '');
-  if (posts.has(`blog:${slug}`)) continue;
+  const image = pictureOf(page);
+  const url = `https://l3on.site/article/${slug}/`;
+  const card = image ? { url, image } : undefined;
+  pictures.push([url, image]);
+  const known = posts.get(`blog:${slug}`);
+  if (known) { known.card = card; continue; }
   const at = Date.parse(/<time datetime="([^"]+)"/.exec(page)?.[1] ?? '');
   const title = plain(/<main>[\s\S]*?<h1[^>]*>([\s\S]*?)<\/h1>/.exec(page)?.[1] ?? '');
   if (!at || !title) throw new Error(`cannot read blog page ${name}`);
   const text = decode(/<meta name="description" content="([^"]*)"/.exec(page)?.[1] ?? '');
-  posts.set(`blog:${slug}`, { id: `blog:${slug}`, source: 'blog', at, url: `https://l3on.site/article/${slug}/`, title, text: text || undefined });
+  const start = opening(/<main>[\s\S]*<\/main>/.exec(page)?.[0] ?? '');
+  posts.set(`blog:${slug}`, { id: `blog:${slug}`, source: 'blog', at, url, title, ...start, text: start.text ?? (text || undefined), card });
 }
 
-const listens = [...new Map(lines<RawListen>('listenbrainz.jsonl').map(fromListen).map((l) => [`${l.at}\n${l.track}`, l])).values()];
+const covers: Record<string, string> = existsSync(join(DIR, 'covers.json')) ? JSON.parse(read('covers.json')) : {};
+const listens = [...new Map(lines<RawListen>('listenbrainz.jsonl').map(fromListen).map((l) => ({ ...l, cover: covers[l.album ?? ''] })).map((l) => [`${l.at}\n${l.track}`, l])).values()];
 const byDay = new Map<string, Listen[]>();
 for (const l of listens) byDay.set(dayOf(l.at), [...(byDay.get(dayOf(l.at)) ?? []), l]);
 
@@ -112,7 +120,8 @@ const sql = [
   ...insert('folds', 'id, folded, note', folds.map(([id, note]) => [id, 1, note])),
   ...insert('entries', 'id, source, at, day, thread, body, updated',
     shown.map(({ entry: e, thread }) => [e.id, e.source, e.at, dayOf(e.at), thread, JSON.stringify(e), now])),
-  ...insert('listens', 'at, track, artist, url', listens.map((l) => [l.at, l.track, l.artist, l.url])),
+  ...insert('listens', 'at, track, artist, url, album', listens.map((l) => [l.at, l.track, l.artist, l.url, l.album ?? null])),
+  ...insert('covers', 'id, image', [...Object.entries(covers), ...pictures]),
 ];
 writeFileSync(join(DIR, 'import.sql'), sql.join('\n'));
 
@@ -127,7 +136,7 @@ if (process.argv.includes('--local')) {
   const run = (...args: string[]) => execFileSync(join(import.meta.dirname, '../node_modules/.bin/cf'), ['d1', ...args, '--local', '--quiet'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
   const db = '00000000-0000-4000-8000-000000000000';
   run('migrations', 'apply', db);
-  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
+  run('raw', db, '--sql', 'DELETE FROM entries; DELETE FROM listens; DELETE FROM covers; DELETE FROM held; DELETE FROM folds; DELETE FROM summary;');
   // Starting the CLI is the slow part, so send as many statements at once as a command line can hold.
   let batch: { sql: string }[] = [];
   let size = 0;

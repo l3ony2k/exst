@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { fromBlock, type Block } from '../src/sources/arena.ts';
-import { parsePosts, parseStatuses } from '../src/sources/atom.ts';
+import { opening, parsePosts, parseStatuses, pictureOf } from '../src/sources/atom.ts';
 import { fromFeedItem, fullText, type FeedItem } from '../src/sources/bluesky.ts';
 import { fromStatus, type Status } from '../src/sources/fediverse.ts';
 import { dayOfMusic } from '../src/sources/music.ts';
@@ -71,4 +71,11 @@ test('music is counted by day', () => {
   const l = (at: number, track: string, artist: string) => ({ at, track, artist, url: null });
   expect(dayOfMusic('2026-01-02', [l(1, 'a', 'X'), l(3, 'b', 'Y'), l(2, 'b', 'Y')]))
     .toMatchObject({ id: 'music:2026-01-02', at: 3, music: { plays: 3, top: 'Y', tracks: [{ title: 'b', plays: 2 }, { title: 'a', plays: 1 }] } });
+});
+
+test('a post shows how it starts, how long it is, and its picture', () => {
+  const html = '<p class="reading-time">2204 字 • 阅读时间约 6 分钟</p><p>One <b>two</b></p><p><time>1 Jan</time></p><p><span><img src=a><span>caption</span></span></p><p>![a](b)</p><p>Three</p>';
+  expect(opening(html)).toEqual({ text: 'One two\n\nThree', minutes: 6 });
+  expect(pictureOf('<meta property="og:image" content="https://i.imgur.com/XZdljkK.png">')).toBe('https://i.imgur.com/XZdljkKl.png');
+  expect(pictureOf('<title>x</title>')).toBe('');
 });

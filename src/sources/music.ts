@@ -3,7 +3,7 @@ import type { Entry, Listen, Source, Track } from '../types.ts';
 
 export interface RawListen {
   listened_at: number;
-  track_metadata: { track_name: string; artist_name: string; additional_info?: { origin_url?: string; spotify_id?: string } };
+  track_metadata: { track_name: string; artist_name: string; additional_info?: { origin_url?: string; spotify_id?: string; spotify_album_id?: string } };
 }
 
 export const fromListen = ({ listened_at, track_metadata: t }: RawListen): Listen => ({
@@ -11,7 +11,16 @@ export const fromListen = ({ listened_at, track_metadata: t }: RawListen): Liste
   track: t.track_name,
   artist: t.artist_name,
   url: t.additional_info?.spotify_id ?? t.additional_info?.origin_url ?? null,
+  album: /\/album\/(\w+)$/.exec(t.additional_info?.spotify_album_id ?? '')?.[1] ?? null,
 });
+
+/** The id of an album's picture, '' when it has none. The part before it only sets the size. */
+export async function coverOf(album: string): Promise<string> {
+  const { thumbnail_url: url } = await getJson<{ thumbnail_url?: string }>(
+    `https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/album/${album}`)}`,
+  );
+  return /\/ab67616d0000[0-9a-f]{4}([0-9a-f]{24})$/.exec(url ?? '')?.[1] ?? '';
+}
 
 /** Everything played on one day, most played first. */
 export function dayOfMusic(day: string, listens: Listen[]): Entry {
@@ -21,8 +30,8 @@ export function dayOfMusic(day: string, listens: Listen[]): Entry {
   for (const l of listens) {
     const key = `${l.track}\n${l.artist}`;
     const track = tracks.get(key);
-    if (track) track.plays += 1;
-    else tracks.set(key, { title: l.track, artist: l.artist, url: l.url ?? undefined, plays: 1 });
+    if (track) { track.plays += 1; track.cover ??= l.cover || undefined; }
+    else tracks.set(key, { title: l.track, artist: l.artist, url: l.url ?? undefined, plays: 1, cover: l.cover || undefined });
     artists.set(l.artist, (artists.get(l.artist) ?? 0) + 1);
     last = Math.max(last, l.at);
   }

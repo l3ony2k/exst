@@ -1,4 +1,6 @@
-import { dayOfMusic } from './sources/music.ts';
+import { get } from './http.ts';
+import { pictureOf } from './sources/atom.ts';
+import { coverOf, dayOfMusic } from './sources/music.ts';
 import { DAY, dayOf, OFFSET, PILE, toNum } from './days.ts';
 import { SRC } from './view/render.ts';
 import type { Entry, Listen, Overview, Pull, Row, Shown, SourceId } from './types.ts';
@@ -42,7 +44,7 @@ const UPSERT = `INSERT INTO entries (id, source, at, day, thread, body, updated)
 
 /** Saves one visit. Only writes what changed. Returns how many entries did. */
 export async function save(db: D1Database, source: SourceId, pull: Pull, now: number): Promise<number> {
-  const entries = [...pull.entries, ...(await saveListens(db, pull.listens ?? []))];
+  const entries = [...(await withPictures(db, pull.entries)), ...(await saveListens(db, pull.listens ?? []))];
   const ids = JSON.stringify([...new Set(entries.flatMap((e) => (e.parent ? [e.id, e.parent] : [e.id])))]);
   const [storedRows, heldRows] = await db.batch<{ id: string; thread: string | null; body: string; gone: number }>([
     db.prepare('SELECT id, thread, body, gone FROM entries WHERE id IN (SELECT value FROM json_each(?))').bind(ids),
@@ -89,22 +91,48 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
   return changed;
 }
 
+/** Pictures by id. Those not known yet are looked up, a few per visit; one that fails waits for the next visit. */
+async function covers(db: D1Database, ids: string[], find: (id: string) => Promise<string>): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { results } = await db
+    .prepare('SELECT DISTINCT value AS id, image FROM json_each(?) LEFT JOIN covers ON covers.id = value')
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; image: string | null }>();
+  const found = new Map(results.flatMap((r) => (r.image === null ? [] : [[r.id, r.image]])));
+  for (const { id } of results.filter((r) => r.image === null).slice(0, 5)) {
+    try {
+      found.set(id, await find(id));
+      await db.prepare('INSERT OR IGNORE INTO covers (id, image) VALUES (?, ?)').bind(id, found.get(id)!).run();
+    } catch {
+      break;
+    }
+  }
+  return found;
+}
+/** The feed of the blog has no pictures; the posts themselves name one. */
+async function withPictures(db: D1Database, entries: Entry[]): Promise<Entry[]> {
+  const posts = entries.filter((e) => e.source === 'blog');
+  const known = await covers(db, posts.map((e) => e.url), async (url) => pictureOf(await (await get(url)).text()));
+  return entries.map((e) => (e.source === 'blog' && known.get(e.url) ? { ...e, card: { url: e.url, image: known.get(e.url) } } : e));
+}
+
 /** Stores new plays and returns the days they belong to, counted again. */
 async function saveListens(db: D1Database, listens: Listen[]): Promise<Entry[]> {
   if (!listens.length) return [];
   const added = await db
     .prepare(
-      `INSERT OR IGNORE INTO listens (at, track, artist, url)
-       SELECT value ->> 'at', value ->> 'track', value ->> 'artist', value ->> 'url' FROM json_each(?) WHERE true
+      `INSERT OR IGNORE INTO listens (at, track, artist, url, album)
+       SELECT value ->> 'at', value ->> 'track', value ->> 'artist', value ->> 'url', value ->> 'album' FROM json_each(?) WHERE true
        RETURNING at`,
     )
     .bind(JSON.stringify(listens))
     .all<{ at: number }>();
   const days = [...new Set(added.results.map((r) => dayOf(r.at)))];
   if (!days.length) return [];
+  await covers(db, listens.flatMap((l) => l.album ?? []), coverOf);
   const rows = await db.batch<Listen>(
     days.map((day) =>
-      db.prepare('SELECT at, track, artist, url FROM listens WHERE at >= ? AND at < ?').bind(startOf(day), startOf(day) + DAY)),
+      db.prepare('SELECT at, track, artist, url, image AS cover FROM listens LEFT JOIN covers ON covers.id = album WHERE at >= ? AND at < ?').bind(startOf(day), startOf(day) + DAY)),
   );
   return days.map((day, i) => dayOfMusic(day, rows[i]!.results));
 }

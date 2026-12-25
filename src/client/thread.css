@@ -3,7 +3,10 @@ html{scrollbar-width:none}
 :root{--row:34px;--day:14px;--year:96px}
 .month:empty{height:var(--size)}
 /* past the title, the bar takes over: name, month, how far back */
-.x-brand,.x-where{transition:opacity .15s,visibility .15s}.at-top :is(.x-brand,.x-where){opacity:0;visibility:hidden}
+.x-where{transition:opacity .15s,visibility .15s}.at-top .x-where{opacity:0;visibility:hidden}
+/* one button: at the top, where the name is already on the page, it says what it does */
+.x-brand{display:inline-grid;align-items:baseline;justify-items:start}.x-brand>*{grid-area:1/1;transition:opacity .15s}.x-ask{font-size:14px;line-height:1}
+.at-top .x-brand .x-mark,body:not(.at-top) .x-ask{opacity:0}
 .year{margin:0;position:relative;display:flex;align-items:baseline;gap:16px;padding:44px 0 20px 128px;font-size:24px;line-height:32px;font-weight:600}
 .year span{font-size:12px;font-weight:400;color:var(--lok-muted)}
 .year::before{content:"";position:absolute;top:0;bottom:0;left:115px;width:1px;background:var(--lok-line-outer)}
@@ -54,17 +57,19 @@ html{scrollbar-width:none}
 .rec.gone::before{border-style:dashed}.rec.gone .row .b{font-style:italic}
 /* wide windows: the thread stays still and records open beside it, on a leader line */
 .wide .wrap{position:relative;transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+/* it waits while a tall stack of cards goes by */
+#stick{position:relative;display:flow-root}#stick.held{position:sticky}
 .wide .rec.open .row{background:var(--lok-row-on)}
 .wide .rec.hot .row{background:var(--lok-control-on)}
-#side{position:absolute;top:0;left:0;width:0;height:0}.inline #side{display:none}
-#side>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-#side>svg path{fill:none;stroke:var(--lok-line-outer);stroke-width:1}
-#side>svg path.hot{stroke:var(--lok-text);stroke-width:2}
+#side{position:absolute;top:0;left:0;width:0;height:0}.inline :is(#side,#stick>svg){display:none}
+#stick>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#stick>svg path{fill:none;stroke:var(--lok-line-outer);stroke-width:1}
+#stick>svg path.hot{stroke:var(--lok-text);stroke-width:2}
 .side{position:absolute;top:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 110px);padding:0;animation:in .16s ease-out}
 .side.hot{border-color:var(--lok-text)}
 .side .lok-window-title{flex:none;margin:0}.side .lok-window-title small{font-size:12px;font-weight:400;color:var(--lok-muted);margin-inline-start:1em}
 .side .in{padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain}
-.side.out,#side>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
+.side.out,#stick>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
 @keyframes in{from{opacity:0}}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
 /* six years at the edge of the window */

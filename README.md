@@ -36,3 +36,11 @@ node scripts/import.ts --local  # fill the local database
 npm run dev
 node scripts/fold.ts <id or url> --note "Spoilers"
 ```
+
+## Pictures that are looked up
+
+Feeds of songs and blog posts name no picture. The sync asks for the ones it has not seen, at most five per visit, and keeps the answer in `covers`: Spotify's public oEmbed for albums, the page's own `og:image` for posts. For the history, `node scripts/covers.ts` asks slowly and can be stopped and started; run `scripts/import.ts` afterwards.
+
+## Cards beside the thread
+
+`src/client/beside.ts` works out where they go. When cards of nearby rows are taller together than the window, the thread holds still (sticky, with room after it) while they pass. It is plain arithmetic, tested in `test/beside.test.ts`.

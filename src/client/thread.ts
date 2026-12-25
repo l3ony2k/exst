@@ -5,6 +5,7 @@ import { CROSS, full, goLink, SRC, when } from '../view/render.ts';
 import { mark as badge } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
+import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, picked, rowOf, TODAY } from './data.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
@@ -57,7 +58,7 @@ const ANCHORS = CSS.supports('overflow-anchor', 'auto');
 function keepPlace(box: HTMLElement, change: () => void) {
   const before = box.getBoundingClientRect();
   change();
-  if (!ANCHORS && before.bottom < 0) scrollBy(0, box.getBoundingClientRect().height - before.height);
+  if (!ANCHORS && !holds.length && before.bottom < 0) scrollBy(0, box.getBoundingClientRect().height - before.height);
 }
 
 function drawRail() {
@@ -76,10 +77,13 @@ function drawRail() {
 }
 
 // Open rows: id -> card beside the thread (wide) or null (opened in place)
-interface Card { el: HTMLElement; path: SVGPathElement; y: number | null; to: number; from: number; rx: number; ry: number; h: number; w: number; x: number }
+interface Card extends Want { el: HTMLElement; path: SVGPathElement; /** where it is, and is going, from the top of the thread */ now: number | null; to: number; from: number; rx: number; w: number; x: number }
 const wrap = document.querySelector<HTMLElement>('.wrap')!;
 const side = $('side');
-const svg = side.firstElementChild!;
+const hold = $('hold');
+const stick = $('stick');
+const room = $('room');
+const svg = stick.lastElementChild!;
 const open = new Map<string, Card | null>();
 const WIDE = matchMedia('(min-width:1300px)');
 const recOf = (id: string) => line.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
@@ -100,11 +104,12 @@ addEventListener('keydown', (e) => {
 function toggle(id: string) {
   if (open.has(id)) drop(id, true);
   else { open.set(id, null); show(id); }
-  settle(true);
+  settle(true, id);
   sync();
 }
 function closeAll() {
   [...open.keys()].forEach((id) => drop(id, true));
+  settle(true);
   sync();
 }
 // With cards open, thread and cards are centred together; without, the thread alone is
@@ -158,7 +163,8 @@ function show(id: string) {
     el.onpointerleave = () => hot(false);
     rowBtn(rec).onpointerenter = () => { if (open.get(id)) hot(true); };
     rowBtn(rec).onpointerleave = () => { if (open.get(id)) hot(false); };
-    open.set(id, { el, path, y: null, to: 0, from: 0, rx: 0, ry: 0, h: 0, w: 0, x: 0 });
+    const r = rowBtn(rec).getBoundingClientRect();
+    open.set(id, { el, path, now: null, to: 0, from: 0, rx: 0, y: 0, h: 0, w: 0, x: 0, sy: clamp(r.top + r.height / 2, BAR + 34, innerHeight - BAR - 34), n: ++opens });
     sized.observe(el);
     toHere(el.querySelector('.in')!);
   } else {
@@ -168,56 +174,114 @@ function show(id: string) {
   }
   mark(rec, true);
 }
-// Each card wants to sit a little above its row. Cards that would overlap form a group,
-// and the group moves as one to where its members are closest to their own rows.
+// Where the cards go is worked out in beside.ts. A hold is made by the browser itself: the thread is sticky, and
+// the empty room after it is how long it stays. So the page scrolls as ever, by any means, and nothing is in its way.
+const BAR = 35;
+let holds: Hold[] = [];
+let opens = 0;
 let raf = 0;
-function settle(move: boolean) {
-  if (!WIDE.matches || !open.size) return;
-  const o = side.getBoundingClientRect();
+const threadTop = () => hold.getBoundingClientRect().top + scrollY;
+/** Gives the room to the hold that is on or next. Moving on to another one changes nothing that can be seen. */
+function lay(s = scrollY) {
+  let i = 0;
+  while (i < holds.length - 1 && s > holds[i]!.t + before(holds, i + 1)) i++;
+  const h = holds[i];
+  const past = before(holds, i);
+  hold.style.paddingTop = `${past}px`;
+  room.style.height = `${h?.e ?? 0}px`;
+  hold.style.paddingBottom = `${h ? before(holds, holds.length) - past - h.e : 0}px`;
+  stick.style.top = h ? `${threadTop() - h.t}px` : '';
+  stick.classList.toggle('held', !!h);
+  // The browser would hold on to things that are meant to pass by
+  document.documentElement.style.overflowAnchor = h ? 'none' : '';
+}
+// What is at the top of the window, to stay there when the thread above it changes its height
+let ref: { d: string; y: number } | null = null;
+function keepRef() {
+  const el = [...(boxes[monthHere()]?.querySelectorAll<HTMLElement>('.day') ?? [])].findLast((e) => topOf(e) <= LINE);
+  ref = el ? { d: el.dataset.d!, y: topOf(el) - topOf(stick) } : null;
+}
+function lines() {
+  const s = scrollY;
+  const behind = s - threadAt(holds, s).v; // how far the page is ahead of the thread
+  for (const c of open.values()) {
+    if (c && c.now !== null) c.path.setAttribute('d', `M${c.rx} ${Math.round(c.y) + 0.5}h10L${c.x} ${Math.round(c.now - behind) + 0.5}`);
+  }
+}
+/** Puts the cards in their places. The thread stays where it is in the window; a row just opened gets its card beside it. */
+function settle(move: boolean, opened?: string) {
+  const s = scrollY;
+  const old = threadAt(holds, s);
+  const total = before(holds, holds.length);
+  if (!WIDE.matches || !open.size) {
+    if (!holds.length) return;
+    holds = [];
+    lay();
+    scrollTo({ top: old.v, behavior: 'instant' });
+    return;
+  }
+  const o = stick.getBoundingClientRect();
+  if (holds.length && ref) {
+    const el = line.querySelector(`.day[data-d="${ref.d}"]`);
+    if (el) old.v += topOf(el) - o.top - ref.y;
+  }
   const cards: Card[] = [];
+  const w = cardWidth();
   for (const [id, c] of open) {
     const rec = recOf(id);
     if (!c || !rec) continue;
     const r = rowBtn(rec).getBoundingClientRect();
     c.rx = r.right - o.left;
-    c.ry = r.top + r.height / 2 - o.top;
+    c.x = c.rx + LEAD;
+    c.y = r.top + r.height / 2 - o.top;
+    c.el.style.left = `${c.x}px`;
+    if (c.w !== w) c.el.style.width = `${(c.w = w)}px`;
     c.h = c.el.offsetHeight;
     cards.push(c);
   }
   if (!cards.length) return;
-  cards.sort((a, b) => a.ry - b.ry);
-  const left = cards[0]!.rx + LEAD;
-  const w = cardWidth();
-  const GAP = 16;
-  const groups: { cs: Card[]; sum: number; h: number; top: number }[] = [];
-  for (const c of cards) {
-    c.x = left;
-    c.el.style.left = `${left}px`;
-    if (c.w !== w) { c.el.style.width = `${(c.w = w)}px`; c.h = c.el.offsetHeight; }
-    const sum = c.ry - Math.min(110, c.h * 0.4);
-    let g = { cs: [c], sum, h: c.h + GAP, top: Math.max(20, sum) };
-    for (let p = groups.at(-1); p && p.top + p.h > g.top; p = groups.at(-1)) {
-      groups.pop();
-      g = { cs: p.cs.concat(g.cs), sum: p.sum + g.sum - p.h * g.cs.length, h: p.h + g.h, top: 0 };
-      g.top = Math.max(20, g.sum / g.cs.length);
+  cards.sort((a, b) => a.y - b.y);
+  const top = threadTop();
+  const max = document.documentElement.scrollHeight - innerHeight - total;
+  const plan = arrange(cards, { a: BAR + 16, b: innerHeight - BAR - 16, top, max });
+  // The same moment of the thread, in the new plan
+  const near = (h: Hold) => Math.abs(h.t - old.v) < 2;
+  let to = old.v + plan.holds.reduce((n, h) => n + (h.t < old.v && !near(h) ? h.e : 0), 0);
+  const fresh = opened ? cards.indexOf(open.get(opened)!) : -1;
+  if (fresh >= 0 && plan.spots[fresh]!.hold >= 0) {
+    const { hold: i, at } = plan.spots[fresh]!;
+    to = plan.holds[i]!.t + before(plan.holds, i) + at;
+  } else {
+    const i = plan.holds.findIndex(near);
+    if (i >= 0) {
+      // In a hold: what is in the middle of the window stays there
+      const middle = (c: Card) => Math.abs(top + c.now! + c.h / 2 - s - innerHeight / 2);
+      const eye = cards.filter((c) => c.now !== null).sort((a, b) => middle(a) - middle(b))[0];
+      const start = plan.holds[i]!.t + before(plan.holds, i);
+      to = clamp(eye ? s + plan.spots[cards.indexOf(eye)]!.y - eye.to : start, start, start + plan.holds[i]!.e);
     }
-    groups.push(g);
   }
-  for (const g of groups) {
-    let y = g.top;
-    for (const c of g.cs) { c.to = Math.round(y); y += c.h + GAP; }
-  }
+  holds = plan.holds;
+  lay(to);
+  if (Math.abs(to - s) > 0.5) scrollTo({ top: to, behavior: 'instant' });
+  lay();
+  keepRef();
+  const jump = scrollY - s;
   cancelAnimationFrame(raf);
   const t0 = performance.now();
-  for (const c of cards) c.from = c.y ?? c.to;
+  const base = top - (side.getBoundingClientRect().top + scrollY);
+  cards.forEach((c, i) => {
+    c.to = Math.round(plan.spots[i]!.y);
+    c.from = c.now === null ? c.to : c.now + jump;
+  });
   const step = (t: number) => {
-    const k = move && !calm.matches ? clamp((t - t0) / 180, 0, 1) : 1;
+    const k = move && !calm.matches ? clamp((t - t0) / 220, 0, 1) : 1;
     const e = 1 - (1 - k) ** 3;
     for (const c of cards) {
-      c.y = c.from + (c.to - c.from) * e;
-      c.el.style.transform = `translateY(${c.y}px)`;
-      c.path.setAttribute('d', `M${c.rx} ${Math.round(c.ry) + 0.5}h10L${c.x} ${Math.round(c.y) + 0.5}`);
+      c.now = c.from + (c.to - c.from) * e;
+      c.el.style.transform = `translateY(${base + c.now}px)`;
     }
+    lines();
     if (k < 1) raf = requestAnimationFrame(step);
   };
   step(t0);
@@ -277,7 +341,7 @@ let waiting = false;
 addEventListener('scroll', () => {
   if (waiting) return;
   waiting = true;
-  requestAnimationFrame(() => { waiting = false; place(); });
+  requestAnimationFrame(() => { waiting = false; if (holds.length) { lay(); lines(); keepRef(); } place(); });
 }, { passive: true });
 
 // Months on the way change height as they are drawn, so aim until the place holds still

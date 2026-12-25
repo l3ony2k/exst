@@ -4,7 +4,7 @@ import { brief, full, goLink, KEYS, SRC } from '../view/render.ts';
 import { mark } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
 import { all, have, isPicked, load, picked, START, TODAY } from './data.ts';
-import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
+import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const CELL = 20; // one day
 const strip = $('strip');
@@ -148,7 +148,27 @@ strip.onpointerdown = (e) => {
   if (e.pointerType === 'mouse' && !e.button) held = { y: e.clientY, from: scrollY };
 };
 strip.onpointermove = (e) => { if (e.pointerType === 'mouse' && !held) aim(e.clientY); };
-strip.onpointerleave = () => aim(null);
+strip.onpointerleave = () => { aim(null); peek = null; hint(null); };
+// What a square holds, before the day is opened
+let peek: Element | null = null;
+strip.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse' || held) return;
+  const on = (e.target as Element).closest<HTMLElement>('.k');
+  peek = on;
+  if (!on) return hint(null);
+  const d = Number(on.dataset.d);
+  const show = () => {
+    const rows = have(keyOf(d))?.filter((x) => x.source === on.dataset.s && toNum(x.day) === d);
+    hint(on, `${parts(d).wd} ${toDay(d)}`, rows, rows ? '' : 'One moment.');
+  };
+  if (have(keyOf(d))) return show();
+  // Only for a pointer that rests: passing over the years asks for nothing
+  setTimeout(() => {
+    if (peek !== on) return;
+    show();
+    load(keyOf(d)).then(() => { if (peek === on) show(); }, () => { if (peek === on) hint(null); });
+  }, 120);
+});
 addEventListener('pointermove', (e) => {
   if (!held) return;
   if (!moved && Math.abs(e.clientY - held.y) > 4) { moved = true; aim(null); document.body.classList.add('dragging'); }

@@ -127,3 +127,10 @@ test('songs are grouped by artist, who is named once, most played first', () => 
   expect(html.match(/class="who"/g)).toHaveLength(2);
   expect(html).toContain('and 1 more');
 });
+
+test('a cover is shown once while the album stays the same', () => {
+  const t = (title: string, cover?: string) => ({ title, artist: 'A', plays: 1, cover });
+  const html = full(row({ source: 'music', music: { plays: 4, top: 'A', tracks: [t('a', 'x'), t('b', 'x'), t('c', 'y'), t('d')] } }));
+  expect(html.match(/<img/g)).toHaveLength(2);
+  expect(html.match(/class="cov"/g)).toHaveLength(3);
+});

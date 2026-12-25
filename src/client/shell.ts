@@ -1,7 +1,8 @@
 import './lok/kit.js';
 import { parts, toDay, toNum } from '../days.ts';
-import type { SourceId } from '../types.ts';
-import { full, KEYS, opened, SRC } from '../view/render.ts';
+import type { Row, SourceId } from '../types.ts';
+import { mark } from '../view/icons.ts';
+import { brief, full, KEYS, more, opened, SRC } from '../view/render.ts';
 import { plural } from '../view/text.ts';
 import { list, picked, rowOf, START, TODAY } from './data.ts';
 
@@ -23,6 +24,22 @@ export function toHere(box: HTMLElement) {
   const here = box.querySelector('.here');
   box.scrollTop = here ? here.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0;
 }
+
+/** A few rows as one line each, over what the pointer is on. Null puts it away. */
+export function hint(on: Element | null, title = '', rows: Row[] = [], say = '') {
+  let box = document.querySelector<HTMLElement>('.x-hint');
+  if (!on) return box?.remove();
+  if (!box) document.body.insertAdjacentHTML('beforeend', '<div class="x-hint" aria-hidden="true"></div>');
+  box = document.querySelector<HTMLElement>('.x-hint')!;
+  const few = rows.length > 5 ? 4 : 5;
+  const rest = rows.length - few;
+  box.innerHTML = `<small>${title}</small>${rows.slice(0, few).map((x) => `<p>${mark(x.source)}<span>${brief(x)}</span>${more(x)}</p>`).join('')}${rest > 0 ? `<small>and ${rest} more</small>` : ''}${say ? `<p>${say}</p>` : ''}`;
+  const r = on.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: h } = box;
+  box.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`;
+  box.style.top = `${r.top - h - 8 > 40 ? r.top - h - 8 : r.bottom + 8}px`;
+}
+for (const type of ['scroll', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, () => hint(null), { capture: true, passive: true });
 
 let perMonth = new Map<string, number>();
 
@@ -51,7 +68,6 @@ export function shell(view: View) {
     view.go(d);
   });
   $('today').onclick = () => view.go(TODAY);
-  document.querySelector<HTMLElement>('.x-brand')!.onclick = (e) => { e.preventDefault(); view.go(TODAY); };
   // Changing the view keeps the day and the sources
   document.querySelectorAll<HTMLAnchorElement>('.x-view').forEach((a) => {
     const keep = () => { a.hash = `${view.day() === TODAY ? '' : toDay(view.day())}${picked.size ? '/' + [...picked] : ''}`; };
@@ -63,7 +79,7 @@ export function shell(view: View) {
   document.querySelector('[data-dialog="about"]')!.addEventListener('click', () => {
     document.querySelectorAll<HTMLElement>('[data-checked]').forEach((e) => {
       const min = Math.max(0, Math.round((Date.now() - Number(e.dataset.checked)) / 60_000));
-      e.textContent = `read ${min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 2880 ? `${plural(Math.round(min / 60), 'hour')} ago` : `${Math.round(min / 1440)} days ago`}`;
+      e.textContent = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 2880 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} d ago`;
     });
   });
   sync();

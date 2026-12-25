@@ -1,11 +1,11 @@
 import { DAY, OFFSET, parts, toDay } from '../days.ts';
 import type { Row } from '../types.ts';
-import { brief, chain, covers, full, goLink, more, SRC, when } from '../view/render.ts';
+import { briefLong, chain, covers, full, goLink, more, SRC, when } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
 import { mark } from '../view/icons.ts';
 import { esc } from '../view/text.ts';
 import { all, have, isPicked, list, load, loaded, picked, rowOf, START, TODAY } from './data.ts';
-import { $, clamp, setWhere, shell, toHere } from './shell.ts';
+import { $, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const tape = $('tape');
 const inn = $('in');
@@ -163,7 +163,7 @@ function paint() {
     const plays = music?.get(d);
     if (plays) {
       const t = 3 + Math.min(20, plays * 0.5);
-      h += `<i class="w" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`;
+      h += `<i class="w" data-m="${d}" style="left:${l + px * 0.2}px;top:${axis - t}px;height:${t * 2}px;width:${Math.max(1, px * 0.6)}px"></i>`;
       if (picked.size === 1 && px > 5) h += `<button class="p" data-id="music:${toDay(d)}" aria-label="Music, ${toDay(d)}" style="left:${l + px / 2}px;top:${axis}px"></button>`;
     }
   }
@@ -178,17 +178,33 @@ function paint() {
     const id = esc(x.id);
     const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
     lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
-    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
+    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${briefLong(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
   }
-  for (const { xs, l } of marks) {
+  for (const [k, { xs, l }] of marks.entries()) {
     if (!seen(l)) continue;
     const x = xs[0]!;
     h += xs.length > 1
-      ? `<button class="p many" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
-      : `<button class="p${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`;
+      ? `<button class="p many" data-k="${k}" data-id="${esc(x.id)}" aria-label="${xs.length} more, from ${x.day} back" style="left:${l}px;top:${axis}px">${xs.length}</button>`
+      : `<button class="p${x.gone ? ' gone' : ''}" data-k="${k}" data-id="${esc(x.id)}" aria-label="${SRC[x.source].name}, ${x.day}" style="left:${l}px;top:${axis}px"></button>`;
   }
   inn.innerHTML = `${names}<div id="deck"><svg aria-hidden="true">${lines}</svg>${h}</div>`;
 }
+// What a mark or a bar stands for, before it is opened
+inn.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse' || down) return;
+  const on = (e.target as Element).closest<HTMLElement>('.p,.w');
+  if (!on) return hint(null);
+  const { k, m } = on.dataset;
+  if (k) {
+    const { xs } = marks[Number(k)]!;
+    const [a, b] = [xs.at(-1)!.day, xs[0]!.day];
+    return hint(on, a === b ? a : `${a} to ${b}`, xs);
+  }
+  const day = m ? toDay(Number(m)) : on.dataset.id!.slice(6);
+  const x = rowOf(`music:${day}`);
+  hint(on, day, x ? [x] : []);
+});
+inn.addEventListener('pointerleave', () => hint(null));
 /** A card and its line light up together. */
 for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) {
   inn.addEventListener(type, (e) => {

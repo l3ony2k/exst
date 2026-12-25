@@ -46,6 +46,8 @@ export function brief(x: Row): string {
   const later = x.later ? '<span class="x-later" aria-label="Later, in a thread:">↳</span> ' : '';
   return later + briefOne(x);
 }
+/** A line for where there is room for three: a post also shows how it starts. */
+export const briefLong = (x: Row) => brief(x) + (x.source === 'blog' && x.text ? ` <span class="x-quiet">${briefHtml(x.text)}</span>` : '');
 /** What stays in view after a line that is cut short: the score, or how many posts follow. */
 export const more = (x: Row) => score(x) + (x.more ? `<span class="x-more" aria-label="and ${x.more} more">${chain(x)}+${x.more}</span>` : '');
 /** A thread as what it is: a dot for every post, on a line. */
@@ -112,9 +114,14 @@ function bodyHtml(x: Shown): string {
     const rest = plays - tracks.reduce((n, t) => n + t.plays, 0);
     // As on a sleeve: who, once, and beside it what. Who was played most comes first.
     const by = [...Map.groupBy(tracks, (t) => t.artist)].map(([who, list]) => ({ who, list, n: list.reduce((n, t) => n + t.plays, 0) })).sort((a, b) => b.n - a.n);
-    const line = (who: string, t: (typeof tracks)[number], first: boolean) =>
-      `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span><a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
-    return `<ol class="x-tracks">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
+    const pictures = tracks.some((t) => t.cover);
+    // A cover, too, is shown once while the album stays the same.
+    const cover = (t: (typeof tracks)[number], before?: string) =>
+      !pictures ? '' : t.cover && t.cover === before ? '<i></i>'
+        : `<i class="cov">${t.cover ? `<img src="https://i.scdn.co/image/ab67616d00004851${esc(t.cover)}" width="20" height="20" alt="" loading="lazy" decoding="async">` : ''}</i>`;
+    const line = (who: string, t: (typeof tracks)[number], first: boolean, before?: string) =>
+      `<li${first ? ' class="who"' : ''}><span${first ? '' : ' class="lok-sr"'}>${esc(who)}</span>${cover(t, before)}<a href="${esc(t.url ?? x.url!)}" ${OUT}>${esc(t.title)}${t.plays > 1 ? ` <small>×${t.plays}</small>` : ''}</a></li>`;
+    return `<ol class="x-tracks${pictures ? ' covered' : ''}">${by.map(({ who, list }) => list.map((t, i) => line(who, t, !i, list[i - 1]?.cover)).join('')).join('')}</ol>${rest > 0 ? `<p class="lok-muted x-rest">and ${rest} more</p>` : ''}`;
   }
   const text = x.html ? richHtml(x.html, x.emoji) : !x.text ? '' : x.format === 'md' ? mdHtml(x.text) : plainHtml(x.text, x.emoji);
   if (x.work) {
@@ -124,6 +131,11 @@ function bodyHtml(x: Shown): string {
     return `<div class="x-work">${pic}<div><b><a class="x-title" href="${esc(x.url!)}" ${OUT}>${esc(x.title!)}</a></b>${facts}${text}</div></div>`;
   }
   if (x.face) return `<p class="x-status"><span>${esc(x.face)}</span>${esc(x.text!)}</p>`;
+  if (x.source === 'blog') {
+    // The box has its size before the picture is here
+    const pic = x.card?.image ? `<a class="x-cover" href="${esc(x.url!)}" ${OUT} tabindex="-1" aria-hidden="true"><img src="${esc(x.card.image)}" alt="" loading="lazy" decoding="async"></a>` : '';
+    return `${pic}<h3><a class="x-title" href="${esc(x.url!)}" ${OUT}>${esc(x.title!)}</a></h3>${text ? `<div class="x-start">${text}</div>` : ''}${x.minutes ? `<p class="lok-meta">${x.minutes} min read</p>` : ''}`;
+  }
   let h = x.title ? `<h3><a class="x-title" href="${esc(titleUrl(x))}" ${OUT}>${esc(x.title)}</a></h3>` : '';
   h += text;
   if (x.media) h += mediaHtml(x.media, x.url!);

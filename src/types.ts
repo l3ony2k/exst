@@ -12,7 +12,7 @@ export interface Media {
 
 export interface Card { url: string; title?: string; text?: string; image?: string }
 
-export interface Track { title: string; artist: string; url?: string; plays: number }
+export interface Track { title: string; artist: string; url?: string; plays: number; /** Id of the album's picture at Spotify. */ cover?: string }
 
 export interface Counts { replies?: number; boosts?: number; likes?: number }
 
@@ -40,10 +40,12 @@ export interface Entry {
   parent?: string;
   work?: { act: 'want' | 'doing' | 'done' | 'dropped' | 'review'; kind: string; rating?: number; cover?: string };
   face?: string;
+  /** How long a post takes to read, in minutes. */
+  minutes?: number;
   music?: { plays: number; top: string; tracks: Track[] };
 }
 
-export interface Listen { at: number; track: string; artist: string; url: string | null }
+export interface Listen { at: number; track: string; artist: string; url: string | null; /** Spotify album id. */ album?: string | null; cover?: string | null }
 
 /** What one visit to a source brings back. */
 export interface Pull {
