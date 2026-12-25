@@ -35,6 +35,8 @@
 .x-work p{margin:.5em 0 0}
 .x-status{display:flex;align-items:center;gap:12px;font-size:16px}.x-status span{font-size:24px;line-height:1}
 .x-title{color:inherit;text-decoration:none}.x-title:hover{color:var(--lok-link)}
+/* What is held and dragged is never selected, from the first pixel; words opened in a card still are */
+#tape,#map,.strip,.heads,.now,.rail,.lok-bar{-webkit-user-select:none;user-select:none}
 /* Rings are for the keyboard: a mouse or a finger already knows where it is */
 html:not(.by-key) :focus-visible{outline:none!important}html:not(.by-key) .lok-menu-item:focus-visible:not(:hover){background:none}
 /* The way out: a status bar along the foot of a card, or a small link in a line of facts */

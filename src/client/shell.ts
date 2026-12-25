@@ -41,6 +41,12 @@ export function hint(on: Element | null, title = '', rows: Row[] = [], say = '')
 }
 for (const type of ['scroll', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, () => hint(null), { capture: true, passive: true });
 
+// Taking hold of a surface lets go of words selected before, and nothing on it is carried off as a file
+const HELD = '#tape,#map,.strip,.rail';
+const isHeld = (e: Event) => e.target instanceof Element && e.target.closest(HELD) !== null;
+addEventListener('pointerdown', (e) => { if (isHeld(e)) getSelection()?.removeAllRanges(); }, true);
+addEventListener('dragstart', (e) => { if (isHeld(e)) e.preventDefault(); });
+
 let perMonth = new Map<string, number>();
 
 export function shell(view: View) {

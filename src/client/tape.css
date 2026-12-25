@@ -1,6 +1,6 @@
 html,body{height:100%;overflow:hidden}
 #tape{position:fixed;inset:35px 0 91px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom;overscroll-behavior:contain}
-#tape.drag{cursor:grabbing;user-select:none}
+#tape.drag{cursor:grabbing}
 #in{position:relative;height:100%;overflow:hidden}
 /* everything on the line moves up and down with it; the names of the months stay */
 #deck{position:absolute;inset:0;transform:translateY(var(--lift,0px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}#tape:is(.drag,.live) #deck,#tape:is(.drag,.live)~#mid{transition:none}
@@ -32,7 +32,7 @@ html,body{height:100%;overflow:hidden}
 .p:hover::before{background:var(--lok-text)}
 .p.gone::before{border-style:dashed}
 .p.many{width:auto;min-width:18px;height:18px;margin:-9px 0 0 -9px;padding:0 4px;font:11px/16px var(--lok-mono);color:var(--lok-text);background:var(--lok-bg);border:1px solid var(--lok-text);box-sizing:border-box}.p.many::before{display:none}.p.many:hover{color:var(--lok-bg);background:var(--lok-text)}
-#map{position:fixed;left:0;right:0;bottom:35px;height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none;user-select:none}
+#map{position:fixed;left:0;right:0;bottom:35px;height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none}
 #map i{position:absolute;bottom:0;background:var(--lok-line-hover)}
 #map span{position:absolute;top:4px;padding-left:4px;font-size:11px;line-height:12px;color:var(--lok-muted);border-left:1px solid var(--lok-line-inner)}
 #map u{position:absolute;top:0;bottom:0;min-width:4px;border:1px solid var(--lok-text);background:color-mix(in srgb,var(--lok-text) 10%,transparent);box-sizing:border-box}

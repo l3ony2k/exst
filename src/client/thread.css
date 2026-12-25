@@ -81,7 +81,7 @@ html{scrollbar-width:none}
 @keyframes in{from{opacity:0}}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
 /* six years at the edge of the window */
-.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;user-select:none;z-index:5}
+.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;z-index:5}
 .rail i{position:absolute;right:0;height:max(1px,calc(100%/var(--n) - 1px));background:var(--lok-line-inner)}
 .rail span{position:absolute;right:26px;font-size:11px;line-height:1;color:var(--lok-muted)}
 .rail u{position:absolute;right:0;width:26px;height:2px;margin-top:-1px;background:var(--lok-text)}
