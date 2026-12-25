@@ -1,4 +1,4 @@
-// The parts of lok-design-system's kit.js that this site uses, and only those: menus, dialogs, buttons
+// The parts of lok-design-system's kit.js that this site uses, and only those: menus, dialogs, tabs, buttons
 // that ask twice, and tips. They behave as they do there; the rest of the kit never has to be sent.
 import { grow } from './motion.ts';
 
@@ -31,6 +31,15 @@ document.addEventListener('keydown', (e) => {
     const items = [...menu.querySelectorAll<HTMLElement>('.lok-menu-item:not(:disabled)')];
     e.preventDefault();
     items[(items.indexOf(e.target as HTMLElement) + step + items.length) % items.length]!.focus();
+  }
+  const side = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  const strip = side && at(e, '.lok-tabs');
+  if (strip) {
+    const tabs = [...strip.querySelectorAll<HTMLElement>('.lok-tab')];
+    const next = tabs[(tabs.indexOf(e.target as HTMLElement) + side + tabs.length) % tabs.length]!;
+    e.preventDefault();
+    next.focus();
+    next.click();
   }
   const armed = e.key === 'Escape' && at(e, '[data-confirm]');
   if (armed) disarm(armed);
@@ -68,6 +77,15 @@ document.addEventListener('click', (e) => {
   if (item) {
     item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
     item.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const tab = at(e, '.lok-tab');
+  if (tab) {
+    for (const t of tab.parentElement!.children as HTMLCollectionOf<HTMLElement>) {
+      t.setAttribute('aria-selected', String(t === tab));
+      t.tabIndex = t === tab ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = t !== tab;
+    }
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   const opens = at(e, '[data-dialog]');
   if (opens) {

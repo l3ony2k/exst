@@ -87,6 +87,7 @@ export function shell(view: View) {
   pan(view.grab ?? (() => { const y = scrollY; return (_, dy) => scrollTo({ top: y - dy, behavior: 'instant' }); }));
   missing();
   theme();
+  take();
   // When each source was last read
   document.querySelector('[data-dialog="about"]')!.addEventListener('click', () => {
     document.querySelectorAll<HTMLElement>('[data-checked]').forEach((e) => {
@@ -99,6 +100,37 @@ export function shell(view: View) {
   const d = /^\d{4}-\d\d-\d\d$/.test(day) ? toNum(day) : NaN;
   if (d < TODAY) view.go(Math.max(START, d));
   if (location.hash) history.replaceState(null, '', location.pathname);
+}
+
+/** The badges under About: a press copies one, as HTML to paste or as the address of the picture. */
+function take() {
+  $('about').addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-take]');
+    if (!b) return;
+    const src = `https://ex.st/${b.dataset.take}`;
+    const link = $('about').querySelector<HTMLInputElement>('[name=take]:checked')!.value === 'link';
+    const text = link ? src : `<a href="${b.dataset.to}"><img src="${src}" width="88" height="31" alt="${b.dataset.name}"></a>`;
+    b.textContent = (await copy(text, b)) ? 'Copied' : 'Failed';
+    clearTimeout(Number(b.dataset.timer));
+    b.dataset.timer = String(setTimeout(() => { b.textContent = 'Copy'; }, 1600));
+  });
+}
+
+/** The clipboard is only there over https: elsewhere the old way, from a field beside the button. */
+async function copy(text: string, beside: HTMLElement) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    field.style.cssText = 'position:fixed;opacity:0';
+    beside.after(field);
+    field.select();
+    const done = document.execCommand('copy');
+    field.remove();
+    beside.focus({ preventScroll: true });
+    return done;
+  }
 }
 
 /** Says when part of the time did not load, and tries again when asked or when the network is back. */

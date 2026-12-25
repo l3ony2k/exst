@@ -10,7 +10,7 @@
     "types": "tsc --noEmit && tsc --noEmit -p tsconfig.client.json",
     "check": "npm run types && vitest run",
     "build": "npm run types && cf build",
-    "deploy": "npm run check && cf deploy"
+    "deploy": "node scripts/ready.ts && npm run check && cf deploy"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
