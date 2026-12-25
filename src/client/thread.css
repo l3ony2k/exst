@@ -68,7 +68,7 @@ html{scrollbar-width:none}
 .side{position:absolute;top:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 110px);padding:0;animation:in .16s ease-out}
 .side.hot{border-color:var(--lok-text)}
 .side .lok-window-title{flex:none;margin:0}.side .lok-window-title small{font-size:12px;font-weight:400;color:var(--lok-muted);margin-inline-start:1em}
-.side .in{padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain}
+.side .in{padding:14px 16px 16px;overflow:auto}
 .side.out,#stick>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
 @keyframes in{from{opacity:0}}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
