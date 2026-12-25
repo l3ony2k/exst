@@ -71,11 +71,16 @@ function briefOne(x: Row): string {
   return esc(x.card?.title ?? hostOf(x.url!));
 }
 
-/** The pictures that can stand for a row: one, or a few from a pile. */
-export const covers = (x: Row): string[] => (x.pile ? x.pile.map(cover) : [cover(x)]).filter((c) => c !== undefined).slice(0, 4);
-/** The picture that can stand for a row. */
-export const cover = (x: Row) =>
-  x.gone || (x.fold && !opened.has(x.id)) ? undefined : (x.work?.cover ?? x.media?.find((m) => m.type === 'image')?.thumb ?? x.card?.image);
+const closed = (x: Shown) => !!x.gone || (!!x.fold && !opened.has(x.id));
+/** What there is to see in a row, small: the pictures of a post and of the ones that follow it, or a cover. */
+export function covers(x: Row): string[] {
+  if (closed(x)) return [];
+  if (x.pile) return x.pile.flatMap((r) => covers(r).slice(0, 1));
+  if (x.work) return x.work.cover ? [x.work.cover] : [];
+  const posts = x.later || !x.parts ? [x] : x.parts.filter((p, i) => !i || !closed(p));
+  const seen = posts.flatMap((p) => (p.media ?? []).flatMap((m) => m.thumb ?? (m.type === 'image' ? m.url : [])));
+  return seen.length ? seen : x.card?.image ? [x.card.image] : [];
+}
 
 /** The most room a picture takes, in px. */
 const TALL = 420;

@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page, THEME } from '../src/page.ts';
 import { foldSql, save, toRows } from '../src/store.ts';
 import type { Row } from '../src/types.ts';
-import { brief, cover, full, more, opened } from '../src/view/render.ts';
+import { brief, covers, full, more, opened } from '../src/view/render.ts';
 import { blocks } from '../src/view/calendar.ts';
 import { mdHtml, plainHtml, richHtml } from '../src/view/text.ts';
 import { testDb } from './d1.ts';
@@ -17,7 +17,7 @@ afterEach(() => opened.clear());
 test('a folded row shows nothing of what it holds until it is opened', () => {
   const secret = { text: 'SECRET', media: [{ type: 'image' as const, url: 'https://x/SECRET', thumb: 'https://x/SECRET' }] };
   const x = row({ ...secret, fold: 'heavy', parts: [row({ ...secret, fold: 'heavy' }), row({ id: 'fediverse:2', text: 'SECRET' })] });
-  expect(brief(x) + full(x) + cover(x)).not.toContain('SECRET');
+  expect(brief(x) + full(x) + covers(x)).not.toContain('SECRET');
   expect(brief(x)).toContain('Folded: heavy');
   opened.add(x.id);
   expect(full(x)).toContain('SECRET');
@@ -109,4 +109,13 @@ test('what others did is told under the post, not in the line, and not while it 
   expect(brief(x) + more(x)).not.toContain('boost');
   expect(full(row({ source: 'bluesky', text: 'a', counts: { boosts: 1, likes: 2 } }))).toContain('<span>1 repost</span><span>2 likes</span>');
   expect(full({ ...x, fold: 'heavy' })).not.toContain('boosts');
+});
+
+test('the small pictures of a row: all of a thread, none that are folded', () => {
+  const img = (n: string) => ({ type: 'image' as const, url: `https://x/${n}`, thumb: `https://x/${n}s` });
+  const one = row({ media: [img('a'), img('b')] });
+  expect(covers(one)).toEqual(['https://x/as', 'https://x/bs']);
+  const parts = [one, row({ id: 'fediverse:2', media: [img('c')] }), row({ id: 'fediverse:3', media: [img('SECRET')], fold: 'film' })];
+  expect(covers({ ...one, parts })).toEqual(['https://x/as', 'https://x/bs', 'https://x/cs']);
+  expect(covers({ ...one, fold: 'heavy' })).toEqual([]);
 });

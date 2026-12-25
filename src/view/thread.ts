@@ -2,17 +2,23 @@
 import { parts, timeOf, toDay, toNum } from '../days.ts';
 import type { Row } from '../types.ts';
 import type { Block } from './calendar.ts';
-import { ARROW, brief, more, SRC, UP } from './render.ts';
+import { ARROW, brief, covers, more, SRC, UP } from './render.ts';
 import { mark } from './icons.ts';
 import { esc, hostOf, OUT, plural } from './text.ts';
 
 const QUIET = 3;
 const gapPx = (quiet: number) => Math.min(28 + quiet * 4, 220);
 
+/** One small picture, always in the same column, and how many there are. */
+function pic(x: Row): string {
+  const all = covers(x);
+  return all.length ? `<span class="pic" aria-hidden="true">${all.length > 1 && !x.pile ? all.length : ''}<img src="${esc(all[0]!)}" width="22" height="22" alt="" loading="lazy" decoding="async"></span>` : '';
+}
+
 function rowHtml(x: Row): string {
   const name = SRC[x.source].name;
   const go = x.gone ? '' : `<a class="go" href="${esc(x.url!)}" ${OUT} aria-label="Open on ${esc(hostOf(x.url!))}">${ARROW}<span>${name}</span>${mark(x.source)}</a>`;
-  return `<article class="rec s-${x.source}${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="false"><span class="b"><span>${brief(x)}</span>${more(x)}</span><span class="o">${timeOf(x.at)}${UP}</span><span class="s" aria-hidden="true"><span>${name}</span>${mark(x.source)}</span></button>${go}<div class="body"><div inert></div></div></article>`;
+  return `<article class="rec s-${x.source}${x.gone ? ' gone' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="false"><span class="b"><span>${brief(x)}</span>${more(x)}</span>${pic(x)}<span class="o">${timeOf(x.at)}${UP}</span><span class="s" aria-hidden="true"><span>${name}</span>${mark(x.source)}</span></button>${go}<div class="body"><div inert></div></div></article>`;
 }
 
 /** What stands between a day and the newer one above it. */

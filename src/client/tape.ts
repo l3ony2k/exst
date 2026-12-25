@@ -174,10 +174,11 @@ function paint() {
     const top = topOf(c);
     const p = parts(Math.floor((x.at + OFFSET) / DAY));
     const pics = covers(x);
+    const over = x.pile ? 0 : pics.length - 4;
     const id = esc(x.id);
     const [sx, cx] = [Math.round(l) + 0.5, Math.round(c.c) + 0.5];
     lines += `<path data-line="${id}" d="M${sx} ${axis}V${below ? axis + 8 : axis - 8}L${cx} ${below ? top : top + CARD}"/>`;
-    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${pics.length}">${pics.map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}</span>` : ''}</button>`;
+    h += `<button class="c s-${x.source}${x.pile ? ' pile' : ''}" data-id="${id}" aria-label="${SRC[x.source].name}, ${x.day}${x.more ? `, ${x.more + 1} posts` : ''}" style="left:${Math.round(c.c)}px;top:${top}px">${chain(x)}<span class="tx"><small>${mark(x.source)}${pics.length ? '' : `${SRC[x.source].name} `}${p.mon} ${p.day}${more(x)}</small><span class="b">${brief(x)}</span></span>${pics.length ? `<span class="pics n${Math.min(pics.length, 4)}">${pics.slice(0, 4).map((s) => `<img src="${esc(s)}" alt="" draggable="false" decoding="async">`).join('')}${over > 0 ? `<b>+${over}</b>` : ''}</span>` : ''}</button>`;
   }
   for (const { xs, l } of marks) {
     if (!seen(l)) continue;
@@ -214,14 +215,15 @@ function frame() {
 }
 
 tape.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
-// Two fingers move freely in every direction. The wheel of a mouse has only one, and that is along the tape.
+// The wheel of a mouse goes along the tape. Two fingers on a pad go in every direction. The two look
+// alike, so it takes a slanted move, which no wheel can make, to know a pad; after that, also the soft start of one.
 let pad = false;
+let known = false;
 let rest = 0;
 tape.addEventListener('wheel', (e) => {
   if (e.ctrlKey) return; // a pinch
-  if (!tape.classList.contains('live')) pad = false;
-  const old = (e as unknown as { wheelDeltaY?: number }).wheelDeltaY;
-  pad ||= e.deltaMode === 0 && ((e.deltaX !== 0 && !e.shiftKey) || (!!old && old === -3 * e.deltaY));
+  if (!tape.classList.contains('live')) pad = known && e.deltaMode === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) <= 3;
+  if (e.deltaX && e.deltaY && !e.shiftKey) pad = known = true;
   const unit = e.deltaMode === 1 ? 30 : 1;
   tape.scrollLeft += (pad || !e.deltaY ? e.deltaX : e.deltaY) * unit;
   if (pad && e.deltaY) hold(lift - e.deltaY);

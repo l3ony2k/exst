@@ -23,7 +23,8 @@ html,body{height:100%;overflow:hidden}
 .c small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:3px;font-size:11px;line-height:14px;color:var(--lok-muted)}
 .c .b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:13px/19px var(--lok-sans)}
 .pics{display:grid;width:64px;height:86px;gap:1px;background:var(--lok-line-inner);border-left:1px solid var(--lok-line-inner)}.pics img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;background:var(--lok-placeholder)}
-.pics:is(.n3,.n4){grid-template:1fr 1fr/1fr 1fr}
+.pics{position:relative}.pics.n2{grid-template-rows:1fr 1fr}.pics:is(.n3,.n4){grid-template:1fr 1fr/1fr 1fr}.pics.n3 img:first-child{grid-column:1/-1}
+.pics b{position:absolute;right:0;bottom:0;padding:0 4px;font:600 11px/16px var(--lok-mono);color:var(--lok-text);background:var(--lok-bg)}
 .c.pile{box-shadow:3px 3px 0 -1px var(--lok-surface),3px 3px 0 0 var(--lok-line-outer),6px 6px 0 -1px var(--lok-surface),6px 6px 0 0 var(--lok-line-outer)}
 .c.s-blog{border-width:2px}.c.s-blog b{font-size:14px}
 .p{position:absolute;width:15px;height:15px;margin:-7px;padding:0;border:0;background:none;display:grid;place-items:center;z-index:1}
