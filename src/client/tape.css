@@ -14,7 +14,7 @@ html,body{height:100%;overflow:hidden}
 .t{position:absolute;top:0;height:100%;border-left:1px solid var(--lok-line-inner);padding:6px 0 0 6px;font-size:12px;line-height:16px;color:var(--lok-muted);white-space:nowrap;box-sizing:border-box;pointer-events:none}
 .t>span{position:relative;z-index:4}
 #in::before{content:"";position:absolute;inset:0 0 auto;height:26px;box-sizing:border-box;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner);z-index:3}.t.week{border-color:transparent}.t.y{color:var(--lok-text);font-weight:600}
-.c{position:absolute;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;width:210px;height:88px;padding:0;overflow:hidden;text-align:start;font:inherit;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card);z-index:1}
+.c{contain:strict;position:absolute;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;width:210px;height:88px;padding:0;overflow:hidden;text-align:start;font:inherit;color:var(--lok-text);background:var(--lok-surface);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-card);z-index:1}
 .c:hover{background:var(--lok-row-hover);border-color:var(--lok-text);z-index:2}
 .c:focus-visible{outline:2px solid var(--lok-focus)}
 .c>.tx{padding:8px 10px;overflow:hidden}

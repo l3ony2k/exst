@@ -118,7 +118,9 @@ function shorten(rows: Row[]) {
     const b = el.lastElementChild as HTMLButtonElement;
     b.onclick = () => { open(); b.remove(); };
   };
-  pane.querySelectorAll<HTMLElement>('.it').forEach((el, i) => {
+  const items = [...pane.querySelectorAll<HTMLElement>('.it')];
+  // Songs first, then all is measured at once, then changed: in turns, every one would lay out the page again
+  items.forEach((el, i) => {
     const x = rows[i]!;
     if (x.music) {
       const few = rows.length > 1 && hit !== 'music' ? 5 : 12;
@@ -128,12 +130,15 @@ function shorten(rows: Row[]) {
       if (tail) rest.push(tail);
       rest.forEach((e) => { e.hidden = true; });
       more(el, 'Show more songs', () => { unfold(() => el.querySelector('.x-tracks')!, () => rest.forEach((e) => { e.hidden = false; })); tail?.remove(); });
-    } else if (rows.length > 1 && x.source !== hit && el.querySelector('.x-full')!.scrollHeight > 340) {
-      el.classList.add('cut');
-      toHere(el.querySelector('.x-full')!);
-      more(el, 'Show all', () => unfold(() => el.querySelector('.x-full')!, () => el.classList.remove('cut')));
     }
   });
+  if (rows.length < 2) return;
+  const long = items.filter((el, i) => !rows[i]!.music && rows[i]!.source !== hit && el.querySelector('.x-full')!.scrollHeight > 340);
+  for (const el of long) {
+    el.classList.add('cut');
+    more(el, 'Show all', () => unfold(() => el.querySelector('.x-full')!, () => el.classList.remove('cut')));
+  }
+  for (const el of long) if (el.querySelector('.here')) toHere(el.querySelector('.x-full')!);
 }
 pane.addEventListener('click', (e) => {
   const to = (e.target as Element).closest<HTMLElement>('[data-to]')?.dataset.to;

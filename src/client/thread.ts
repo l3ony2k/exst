@@ -6,7 +6,7 @@ import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
-import { ease, IN, mix, OUT } from './motion.ts';
+import { ease, IN, media, mix, OUT } from './motion.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
@@ -25,8 +25,9 @@ function draw() {
   line.insertAdjacentHTML('beforeend', `<p class="end">${oldest === undefined ? 'Nothing here yet.' : `${toDay(oldest)}, the first ${picked.size ? 'of these' : 'trace'}. Before this there is nothing to show.`}</p>`);
   served = false;
   boxes = [...line.querySelectorAll<HTMLElement>('.month')];
-  near.disconnect();
-  boxes.forEach((b) => near.observe(b));
+  for (const o of [near, far]) { o.disconnect(); boxes.forEach((b) => o.observe(b)); }
+  passing.clear();
+  around.clear();
   drawRail();
   place();
   reopen();
@@ -34,8 +35,34 @@ function draw() {
 
 // Months are drawn when they come near: first the days, then, when they arrive, the rows
 const near = new IntersectionObserver((seen) => {
-  for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); void fill(s.target as HTMLElement); }
+  for (const s of seen) {
+    const box = s.target as HTMLElement;
+    if (!s.isIntersecting) passing.delete(box);
+    else if (rail.classList.contains('drag')) passing.add(box);
+    else { near.unobserve(box); void fill(box); }
+  }
 }, { rootMargin: '1800px 0px' });
+/** Months that fly by while the rail is dragged: drawn only where the hand rests. */
+const passing = new Set<HTMLElement>();
+let resting = 0;
+function rest(ms: number) {
+  clearTimeout(resting);
+  resting = setTimeout(() => { for (const box of passing) { near.unobserve(box); void fill(box); } passing.clear(); }, ms);
+}
+// Far from here they are put away again, so that a long way through the years stays as light as its beginning
+const around = new Set<Element>();
+const far = new IntersectionObserver((seen) => {
+  for (const s of seen) {
+    const box = s.target as HTMLElement;
+    if (s.isIntersecting) { around.add(box); continue; }
+    around.delete(box);
+    if (!('full' in box.dataset) || !have(box.dataset.m!) || box.querySelector('.open,:focus')) continue;
+    box.style.setProperty('--size', `${s.boundingClientRect.height}px`);
+    box.textContent = '';
+    delete box.dataset.full;
+    near.observe(box);
+  }
+}, { rootMargin: '9000px 0px' });
 /** Months that did not come. They are drawn when they do. */
 const late = new Set<HTMLElement>();
 onLoad(() => late.forEach((box) => { if (have(box.dataset.m!)) { late.delete(box); if (box.isConnected) near.observe(box); } }));
@@ -51,7 +78,9 @@ async function fill(box: HTMLElement) {
   put(null);
   try {
     const rows = await load(b.key);
-    if (box.isConnected) done(rows);
+    if (!box.isConnected) return;
+    if (around.has(box)) done(rows);
+    else { box.textContent = ''; near.observe(box); }
   } catch {
     late.add(box);
   }
@@ -59,9 +88,10 @@ async function fill(box: HTMLElement) {
 // Safari does not hold the page still when something above it changes its height
 const ANCHORS = CSS.supports('overflow-anchor', 'auto');
 function keepPlace(box: HTMLElement, change: () => void) {
+  if (ANCHORS || holds.length) return change();
   const before = box.getBoundingClientRect();
   change();
-  if (!ANCHORS && !holds.length && before.bottom < 0) scrollBy(0, box.getBoundingClientRect().height - before.height);
+  if (before.bottom < 0) scrollBy(0, box.getBoundingClientRect().height - before.height);
 }
 
 function drawRail() {
@@ -89,7 +119,7 @@ const room = $('room');
 const svg = stick.lastElementChild!;
 const open = new Map<string, Card | null>();
 const gone = new Set<Card>(); // on their way back into their rows
-const WIDE = matchMedia('(min-width:1300px)');
+const WIDE = media('(min-width:1300px)', () => { mode(); reopen(); });
 const recOf = (id: string) => line.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
 const rowBtn = (rec: Element) => rec.firstElementChild as HTMLElement;
 const inside = (rec: Element) => rec.querySelector<HTMLElement>('.body>div')!;
@@ -158,6 +188,7 @@ function show(id: string, fresh = false) {
   const x = rowOf(id);
   if (!rec || !x) return;
   if (WIDE.matches) {
+    const r = rowBtn(rec).getBoundingClientRect(); // before anything is added
     const name = SRC[x.source].name;
     side.insertAdjacentHTML('beforeend', `<article class="lok-card side" data-row="${esc(id)}" aria-label="${name}, ${when(x)}"><h3 class="lok-window-title"><span class="lok-cut">${badge(x.source)}${name}<small>${when(x)}</small></span><button class="lok-btn lok-btn-icon" type="button" aria-label="Close">${CROSS}</button></h3><div class="in">${full(x)}</div>${goLink(x, 'x-bar')}</article>`);
     const el = side.lastElementChild as HTMLElement;
@@ -172,11 +203,10 @@ function show(id: string, fresh = false) {
     el.onpointerleave = () => hot(false);
     rowBtn(rec).onpointerenter = () => { if (open.get(id)) hot(true); };
     rowBtn(rec).onpointerleave = () => { if (open.get(id)) hot(false); };
-    const r = rowBtn(rec).getBoundingClientRect();
     open.set(id, { el, path, now: null, to: 0, from: 0, rx: 0, rh: 0, y: 0, h: 0, w: 0, x: 0, p: fresh && !calm.matches ? 0 : 1, born: performance.now(), left: 0, lx: 0, ly: 0, sy: clamp(r.top + r.height / 2, BAR + 34, innerHeight - BAR - 34), n: ++opens });
     sized.observe(el);
     const box = el.querySelector<HTMLElement>('.in')!;
-    toHere(box);
+    if (box.querySelector('.here')) toHere(box);
     box.addEventListener('scroll', () => fade(box), { passive: true });
   } else {
     const box = inside(rec);
@@ -204,7 +234,7 @@ function lay(s = scrollY) {
   stick.style.top = h ? `${threadTop() - h.t}px` : '';
   stick.classList.toggle('held', !!h);
   // The browser would hold on to things that are meant to pass by
-  document.documentElement.style.overflowAnchor = h ? 'none' : '';
+  wrap.style.overflowAnchor = h ? 'none' : '';
 }
 // What is at the top of the window, to stay there when the thread above it changes its height
 let ref: { d: string; y: number } | null = null;
@@ -393,7 +423,6 @@ function mode() {
   document.body.classList.toggle('wide', WIDE.matches);
   document.body.classList.toggle('inline', !WIDE.matches);
 }
-WIDE.addEventListener('change', () => { mode(); reopen(); });
 addEventListener('resize', () => { settle(false); sync(); });
 mode();
 
@@ -471,9 +500,9 @@ function tip(e: PointerEvent) {
   em.textContent = `${months[i].y} ${months[i].mon}`;
   em.style.top = `${clamp(e.clientY - r.top, 12, r.height - 12)}px`;
 }
-rail.onpointerdown = (e) => { rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); tip(e); goMonth(at(e).i); };
-rail.onpointerup = rail.onpointercancel = () => rail.classList.remove('drag');
-rail.onpointermove = (e) => { tip(e); if (rail.hasPointerCapture(e.pointerId)) goMonth(at(e).i); };
+rail.onpointerdown = (e) => { rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); tip(e); goMonth(at(e).i); rest(120); };
+rail.onpointerup = rail.onpointercancel = () => { rail.classList.remove('drag'); rest(0); };
+rail.onpointermove = (e) => { tip(e); if (rail.hasPointerCapture(e.pointerId)) { goMonth(at(e).i); rest(120); } };
 
 $('closeall').addEventListener('confirm', closeAll);
 shell({ draw, day: () => day(), go });

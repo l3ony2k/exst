@@ -3,7 +3,7 @@ import type { Row } from '../types.ts';
 import { briefLong, chain, covers, more, opened, SRC, mark } from '../view/render.ts';
 import { barTop, type Block, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
-import { all as all_, have, isPicked, list, load, loaded, onLoad, picked, rowOf, START, TODAY } from './data.ts';
+import { all as all_, have, isPicked, list, load, loaded, lost, onLoad, picked, rowOf, START, TODAY } from './data.ts';
 import { peek } from './peek.ts';
 import { $, clamp, hint, setWhere, shell } from './shell.ts';
 
@@ -37,8 +37,11 @@ const X = (x: Row) => ((x.at + OFFSET) / DAY - START) * px + PAD;
  * Gives every row that is here its place, by one rule at every scale. First straight over its moment,
  * in a lane in view; then aside, on a slanted line; then in the lanes further out, which come into view
  * by moving the line. What still has no room is a mark on the line, and marks that touch are one, with a number.
+ * `stay`: cards in view keep their places, and what has come since fits in around them.
  */
-function layout() {
+function layout(stay = false) {
+  const [a, b] = [tape.scrollLeft - 400, tape.scrollLeft + wide + 400];
+  const kept = stay ? cards.filter((p) => p.c + width > a && p.c < b) : [];
   room = tape.clientHeight;
   wide = tape.clientWidth;
   axis = Math.round(room / 2) + 8;
@@ -50,9 +53,16 @@ function layout() {
   const step = width + 12;
   // Taken places, by lane, in boxes one card wide: only the ones close by have to be looked at
   const lanes = [0, 1].map(() => Array.from({ length: far }, () => new Map<number, number[]>()));
-  cards = [];
+  const take = (s: number, k: number, c: number) => {
+    const i = Math.floor(c / step);
+    const at = lanes[s]![k]!.get(i);
+    if (at) at.push(c); else lanes[s]![k]!.set(i, [c]);
+  };
+  cards = kept;
+  for (const p of kept) take(Number(p.below), p.k, p.c);
+  const has = new Set(kept.map((p) => p.x.id));
   const left: Row[] = [];
-  const rows = loaded().filter((x) => x.source !== 'music' && isPicked(x)).sort((a, b) => RANK[a.source] - RANK[b.source] || b.at - a.at);
+  const rows = loaded().filter((x) => x.source !== 'music' && isPicked(x) && !has.has(x.id)).sort((a, b) => RANK[a.source] - RANK[b.source] || b.at - a.at);
   for (const x of rows) {
     const l = X(x);
     const own = x.source === 'neodb' || x.source === 'arena' ? 1 : 0;
@@ -75,9 +85,7 @@ function layout() {
       }
     }
     if (best) {
-      const lane = lanes[best.s]![best.k]!;
-      const i = Math.floor(best.c / step);
-      lane.set(i, [...(lane.get(i) ?? []), best.c]);
+      take(best.s, best.k, best.c);
       cards.push({ x, l, c: best.c, below: best.s === 1, k: best.k });
     } else left.push(x);
   }
@@ -164,16 +172,27 @@ function want() {
     for (const b of list()) if (b.days[0]!.d >= low && b.days.at(-1)!.d <= high && !have(b.key)) load(b.key).catch(() => {});
   }, 90);
 }
-// Months that arrive one after the other are laid out together
+// Months that arrive one after the other are laid out together: those in view wait a moment for each other
 let arrived: Promise<void> | undefined;
 let last = 0;
+const missing = () => {
+  const [a, b] = [START + (tape.scrollLeft - PAD) / px, START + (tape.scrollLeft + wide - PAD) / px];
+  return list().some((m) => m.days[0]!.d >= a && m.days.at(-1)!.d <= b && !have(m.key) && !lost.has(m.key));
+};
 onLoad(() => {
-  arrived ??= new Promise((done) => setTimeout(() => requestAnimationFrame(() => {
-    arrived = undefined;
-    last = performance.now();
-    layout();
-    done();
-  }), Math.max(0, 200 - (performance.now() - last))));
+  arrived ??= new Promise((done) => {
+    const since = performance.now();
+    const put = () => {
+      if (missing() && performance.now() - since < 350) return void setTimeout(put, 50);
+      requestAnimationFrame(() => {
+        arrived = undefined;
+        last = performance.now();
+        layout(true);
+        done();
+      });
+    };
+    setTimeout(put, Math.max(0, 200 - (performance.now() - last)));
+  });
 });
 
 // What is drawn, by name. Moving on only takes away what has left and adds what has come: the rest,
@@ -268,7 +287,7 @@ function paint(all = false) {
 }
 // What a mark or a bar stands for, before it is opened
 inn.addEventListener('pointerover', (e) => {
-  if (e.pointerType !== 'mouse' || down) return;
+  if (e.pointerType !== 'mouse' || down || box.isOpen()) return;
   const on = (e.target as Element).closest<HTMLElement>('.p,.w');
   if (!on) return hint(null);
   const { k, m } = on.dataset;
@@ -285,6 +304,7 @@ inn.addEventListener('pointerleave', () => hint(null));
 /** A card and its line light up together. */
 for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) {
   inn.addEventListener(type, (e) => {
+    if (box.isOpen() && type.endsWith('r')) return;
     const id = (e.target as Element).closest<HTMLElement>('.c')?.dataset.id;
     // Focus that a mouse has left behind lights nothing
     const lights = type === 'pointerover' || (type === 'focusin' && document.documentElement.classList.contains('by-key'));

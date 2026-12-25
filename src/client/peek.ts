@@ -62,6 +62,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   let group: Row[] | undefined; // or the rows of a number, newest first
   let sub: Row | undefined; // the one of them that is read beside the list
   let here = false; // open, or on its way there
+  let locking = 0;
   let leaving = false; // on its way back
   let left = 0;
   let slot = 0; // where in the window its moment is, or will be
@@ -423,7 +424,10 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     draw();
     box.hidden = false;
     here = true;
-    deck.inert = true; // what has stepped back can be neither pointed at nor pressed, by keys either
+    // What has stepped back can be neither pointed at nor pressed, by keys either. This touches every card, so it
+    // waits for the box to be there; until then a press closes the box, wherever it lands
+    clearTimeout(locking);
+    locking = setTimeout(() => { deck.inert = here; }, IN + 60);
     seat(stay);
     if (row) toHere(body); else body.scrollTop = 0;
     follow();
@@ -447,7 +451,8 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     shut(true);
     const inside = box.contains(document.activeElement);
     const id = (group?.[0] ?? row)?.id;
-    here = deck.inert = false;
+    here = false;
+    clearTimeout(locking);
     clearTimeout(sliding);
     sliding = 0;
     foot = null;
@@ -457,6 +462,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     if (sheet) move(was);
     const done = () => {
       leaving = false;
+      deck.inert = false;
       line.setAttribute('d', '');
       box.hidden = true;
       body.textContent = ''; // a video in it stops

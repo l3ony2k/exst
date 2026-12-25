@@ -108,6 +108,9 @@ export function shell(view: View) {
   }
   if (d < TODAY) view.go(Math.max(START, d));
   if (location.hash) history.replaceState(null, '', location.pathname);
+  // The letters of the cards, before the first one opens: coming in later they would set all the text again
+  const letters = () => ['400', '600'].forEach((w) => document.fonts.load(`${w} 14px "IBM Plex Sans"`).catch(() => {}));
+  if ('requestIdleCallback' in window) requestIdleCallback(letters, { timeout: 4000 }); else setTimeout(letters, 1500);
   // The first picture is there at once; only what changes after it moves
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('x-live')));
 }

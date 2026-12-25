@@ -5,8 +5,11 @@ import { type Block, blocks, unpack } from './view/calendar.ts';
 import { frame, headsHtml, MARK, type View, VIEWS } from './view/frame.ts';
 import { heroHtml, lineHtml } from './view/thread.ts';
 
-/** Sets the chosen theme before anything is painted. Its hash is in the content security policy. */
-export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.documentElement.dataset.theme=t}catch{}";
+/**
+ * Sets the chosen theme before anything is painted, and lets the page be seen without its script when that takes long.
+ * Its hash is in the content security policy.
+ */
+export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.documentElement.dataset.theme=t}catch{}setTimeout(()=>document.querySelector('script[blocking]')?.removeAttribute('blocking'),300)";
 
 /** Lets one view turn into another. In the head, because the browser looks for it before other styles may be there. */
 const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
@@ -63,6 +66,6 @@ export async function page(db: D1Database, view: View, template: string, now = D
     heads: view === 'grid' ? headsHtml() : '',
     data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, first: k.first }).replaceAll('<', '\\u003c')}</script>`,
   };
-  // Nothing is shown before the script has put everything in its place: it is small, and comes along with the styles
+  // Nothing is shown before the script has put everything in its place, unless that takes long: see THEME
   return template.replaceAll('<script type="module"', '<script type="module" blocking="render"').replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
 }

@@ -1,5 +1,12 @@
 // How things move here, everywhere: they grow out of what was pressed and go back into it, a little quicker.
-export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+/** Asked once and then kept up to date: asking a media query makes the browser lay out the whole page first. */
+export function media(query: string, changed?: () => void) {
+  const q = matchMedia(query);
+  const now = { matches: q.matches };
+  q.addEventListener('change', () => { now.matches = q.matches; changed?.(); });
+  return now;
+}
+export const calm = media('(prefers-reduced-motion:reduce)');
 export const IN = 260;
 export const OUT = 190;
 export const EASE = 'cubic-bezier(.2,.8,.2,1)';
