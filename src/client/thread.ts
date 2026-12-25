@@ -166,7 +166,9 @@ function show(id: string) {
     const r = rowBtn(rec).getBoundingClientRect();
     open.set(id, { el, path, now: null, to: 0, from: 0, rx: 0, y: 0, h: 0, w: 0, x: 0, sy: clamp(r.top + r.height / 2, BAR + 34, innerHeight - BAR - 34), n: ++opens });
     sized.observe(el);
-    toHere(el.querySelector('.in')!);
+    const box = el.querySelector<HTMLElement>('.in')!;
+    toHere(box);
+    box.addEventListener('scroll', () => fade(box), { passive: true });
   } else {
     const box = inside(rec);
     box.innerHTML = `<div class="lok-card in-place" data-row="${esc(id)}"><div>${full(x)}</div>${goLink(x, 'x-bar')}</div>`;
@@ -208,6 +210,11 @@ function lines() {
     if (c && c.now !== null) c.path.setAttribute('d', `M${c.rx} ${Math.round(c.y) + 0.5}h10L${c.x} ${Math.round(c.now - behind) + 0.5}`);
   }
 }
+/** Marks the edges a card goes on beyond. */
+function fade(box: HTMLElement) {
+  box.classList.toggle('up', box.scrollTop > 2);
+  box.classList.toggle('down', box.scrollHeight - box.clientHeight - box.scrollTop > 2);
+}
 /** Puts the cards in their places. The thread stays where it is in the window; a row just opened gets its card beside it. */
 function settle(move: boolean, opened?: string) {
   const s = scrollY;
@@ -237,6 +244,7 @@ function settle(move: boolean, opened?: string) {
     c.el.style.left = `${c.x}px`;
     if (c.w !== w) c.el.style.width = `${(c.w = w)}px`;
     c.h = c.el.offsetHeight;
+    fade(c.el.querySelector<HTMLElement>('.in')!);
     cards.push(c);
   }
   if (!cards.length) return;

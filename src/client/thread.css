@@ -69,6 +69,9 @@ html{scrollbar-width:none}
 .side.hot{border-color:var(--lok-text)}
 .side .lok-window-title{flex:none;margin:0}.side .lok-window-title small{font-size:12px;font-weight:400;color:var(--lok-muted);margin-inline-start:1em}
 .side .in{padding:14px 16px 16px;overflow:auto}
+/* a card that goes on fades out where it is cut, so that the cut does not look like its end */
+.side .in.up{mask-image:linear-gradient(transparent,#000 40px)}.side .in.down{mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.side .in.up.down{mask-image:linear-gradient(transparent,#000 40px calc(100% - 40px),transparent)}
 .side.out,#stick>svg path.out{opacity:0;transition:opacity .14s;pointer-events:none}
 @keyframes in{from{opacity:0}}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
