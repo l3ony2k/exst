@@ -197,7 +197,11 @@ document.addEventListener('error', (e) => {
   const t = e.target as HTMLElement;
   if (t instanceof HTMLImageElement) {
     if (t.matches('.x-emoji')) t.replaceWith(t.alt);
-    else t.classList.add('is-gone');
+    else {
+      t.classList.add('is-gone');
+      // A small one has no room to say so: it is left blank, not broken
+      if (!t.matches('.x-img') && !t.src.startsWith('data:')) t.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    }
   } else if (t instanceof HTMLVideoElement && t.error) {
     const a = document.createElement('a');
     Object.assign(a, { className: 'x-video', href: t.dataset.post, target: '_blank', rel: 'noopener', textContent: 'Watch where it was posted' });

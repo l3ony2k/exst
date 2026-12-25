@@ -1,15 +1,15 @@
-import { DAY, OFFSET, parts, toDay, two } from '../days.ts';
+import { DAY, OFFSET, parts, toDay, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
-import { briefLong, chain, covers, full, goLink, more, SRC, when, mark } from '../view/render.ts';
+import { briefLong, chain, covers, more, SRC, mark } from '../view/render.ts';
 import { barTop, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all as all_, have, isPicked, list, load, loaded, onLoad, picked, rowOf, START, TODAY } from './data.ts';
-import { $, clamp, hint, setWhere, shell, toHere } from './shell.ts';
+import { peek } from './peek.ts';
+import { $, clamp, hint, setWhere, shell } from './shell.ts';
 
 const tape = $('tape');
 const inn = $('in');
 const map = $('map');
-const dlg = $<HTMLDialogElement>('dlg');
 const CARD = 88, GAP = 14, ROOM = 27, PAD = 40;
 const TOP = 32; // the names of the months
 const FOOT = 44; // the scales
@@ -26,7 +26,6 @@ let lift = 0; // how far the line is moved from the middle, to see cards further
 let axis = 0;
 let W = 0;
 let from = -1;
-let cur = '';
 
 const dayX = (d: number) => (d - START) * px + PAD;
 const X = (x: Row) => ((x.at + OFFSET) / DAY - START) * px + PAD;
@@ -95,14 +94,15 @@ function range(): [number, number] {
   }
   return [low, high];
 }
-function hold(to = lift) {
+function hold(to = lift, free = false) {
   // It stays where it was put: only a hand moves it, further out or back
   const [low, high] = range();
-  lift = clamp(to, Math.min(low, lift), Math.max(high, lift));
+  lift = free ? to : clamp(to, Math.min(low, lift), Math.max(high, lift));
   const mid = $('mid');
   mid.hidden = Math.abs(lift) < 2;
   mid.style.top = `${Math.round(tape.offsetTop + axis + lift)}px`;
   inn.style.setProperty('--lift', `${Math.round(lift)}px`);
+  box.track();
   // Cards that are out of sight, up and down
   const a = tape.scrollLeft;
   const b = a + tape.clientWidth;
@@ -137,7 +137,7 @@ function want() {
 }
 // Months that arrive together are laid out together
 let arrived = 0;
-onLoad(() => { cancelAnimationFrame(arrived); arrived = requestAnimationFrame(layout); });
+onLoad(() => { cancelAnimationFrame(arrived); arrived = requestAnimationFrame(() => { arrived = 0; layout(); }); });
 
 // What is drawn, by name. Moving on only takes away what has left and adds what has come: the rest,
 // pictures and all, stays as it is.
@@ -145,6 +145,12 @@ inn.innerHTML = '<div id="ticks"></div><div id="deck"><svg aria-hidden="true"></
 const [ticks, deck] = [...inn.children] as [HTMLElement, HTMLElement];
 const [lines, axisLine] = [...deck.children] as [SVGElement, HTMLElement];
 const live = new Map<string, Element>();
+
+let lit: ReadonlySet<string> = new Set();
+function light() {
+  for (const el of deck.querySelectorAll('.from')) el.classList.remove('from');
+  for (const id of lit) for (const kind of 'cl') live.get(kind + id)?.classList.add('from');
+}
 
 /** `all`: places have changed, so nothing that is drawn can stay. */
 function paint(all = false) {
@@ -211,10 +217,11 @@ function paint(all = false) {
     box.insertAdjacentHTML('beforeend', add[i]!);
     for (let el = last ? last.nextElementSibling : box.firstElementChild; el; el = el.nextElementSibling) live.set((el as HTMLElement).dataset.key!, el);
   });
+  if (lit.size) light();
 }
 // What a mark or a bar stands for, before it is opened
 inn.addEventListener('pointerover', (e) => {
-  if (e.pointerType !== 'mouse' || down) return;
+  if (e.pointerType !== 'mouse' || down || box.isOpen()) return;
   const on = (e.target as Element).closest<HTMLElement>('.p,.w');
   if (!on) return hint(null);
   const { k, m } = on.dataset;
@@ -298,54 +305,73 @@ tape.addEventListener('keydown', (e) => {
   hold(lift + s * LANE);
 });
 
-inn.addEventListener('click', async (e) => {
-  const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
-  if (!id || moved) return;
-  if (!rowOf(id)) await load(id.slice(6, 13)); // a day of music whose month is still on its way
-  show(id);
-});
-function show(id: string) {
-  const x = rowOf(id);
-  if (!x) return;
-  cur = id;
-  $('dt').innerHTML = `${mark(x.source)}${SRC[x.source].name}, ${when(x)}`;
-  $('db').dataset.row = id;
-  $('db').innerHTML = full(x);
-  $('way').innerHTML = goLink(x, 'x-bar');
-  $<HTMLButtonElement>('older').disabled = !next(1);
-  $<HTMLButtonElement>('newer').disabled = !next(-1);
-  if (!dlg.open) dlg.showModal();
-  toHere($('db'));
-}
-
 // Music is on almost every day, so stepping passes it unless it was asked for
 const steps = (x: Row) => (picked.size ? isPicked(x) : x.source !== 'music');
 /** The next row in a direction: its id, or the month that has to be asked for first. */
-function next(s: 1 | -1): { id?: string; month?: string } | null {
-  const here = rowOf(cur)!;
+function next(here: Row, s: 1 | -1): { x?: Row; month?: string } | null {
   const months = list();
   let i = months.findIndex((b) => b.key === here.day.slice(0, 7));
   for (let first = true; i >= 0 && i < months.length; i += s, first = false) {
     const rows = have(months[i]!.key);
     if (!rows) return { month: months[i]!.key };
-    const fit = rows.filter(steps);
-    const k = first ? rows.filter((x) => steps(x) || x.id === cur) : fit;
-    const to = first ? k[k.findIndex((x) => x.id === cur) + s] : s > 0 ? fit[0] : fit.at(-1);
-    if (to) return { id: to.id };
+    const k = rows.filter((x) => steps(x) || (first && x.id === here.id));
+    const x = first ? k[k.findIndex((o) => o.id === here.id) + s] : s > 0 ? k[0] : k.at(-1);
+    if (x) return { x };
   }
   return null;
 }
-async function step(s: 1 | -1) {
-  let to = next(s);
-  try {
-    while (to?.month) { await load(to.month); to = next(s); }
-  } catch { return; }
-  if (!to?.id) return;
-  show(to.id);
-  tape.scrollLeft = X(rowOf(to.id)!) - tape.clientWidth / 2;
+const box = peek(tape, deck, axisLine, {
+  x: (x) => (x.source === 'music' ? dayX(toNum(x.day)) + px / 2 : X(x)),
+  card(id) {
+    const p = cards.find((c) => c.x.id === id);
+    return p && { l: p.c, r: p.c + width, t: topOf(p) + lift, b: topOf(p) + lift + CARD };
+  },
+  lift: () => lift,
+  move: hold,
+  next: (x, s) => !!next(x, s),
+  async fetch(x, s) {
+    let to = next(x, s);
+    try {
+      while (to?.month) { await load(to.month); to = next(x, s); }
+    } catch { return; }
+    // Rows that have just come are given their places first
+    if (to?.x && arrived) await new Promise(requestAnimationFrame);
+    return to?.x;
+  },
+  canZoom: () => scales.indexOf(px) > 0,
+  zoom(xs) {
+    const middle = (X(xs[0]!) + X(xs.at(-1)!)) / 2;
+    scale(scales[scales.indexOf(px) - 1]!, (middle - PAD) / px);
+    // What was in the number is shown a moment, among the rest
+    lit = new Set(xs.map((x) => x.id));
+    tape.classList.add('peeking');
+    light();
+    setTimeout(() => { if (!box.isOpen()) { tape.classList.remove('peeking'); lit = new Set(); light(); } }, 1800);
+  },
+  light(ids) { lit = ids; light(); },
+});
+
+inn.addEventListener('click', async (e) => {
+  if (moved) return;
+  const on = (e.target as Element).closest<HTMLElement>('[data-k],[data-id],[data-m]');
+  const xs = on?.dataset.k ? marks[Number(on.dataset.k)]!.xs : [];
+  if (xs.length > 1) return box.openAll(xs);
+  const id = on?.dataset.id ?? musicAt(e, on?.dataset.m);
+  if (!id) return box.close();
+  if (!rowOf(id)) { try { await load(id.slice(6, 13)); } catch { return; } } // a day of music whose month is still on its way
+  const x = rowOf(id);
+  if (x) box.open(x);
+});
+/** The day of music under a press on the line: its bar, or the nearest one where bars are thin. */
+function musicAt(e: MouseEvent, bar?: string): string | undefined {
+  if (bar) return `music:${toDay(Number(bar))}`;
+  if (picked.size && !picked.has('music')) return;
+  if (Math.abs(e.clientY - axisLine.getBoundingClientRect().top) > 12) return;
+  const l = e.clientX + tape.scrollLeft - PAD;
+  const d = START + Math.floor(l / px);
+  const near = Math.floor(5 / px);
+  for (let i = 0; i <= near; i++) for (const o of [d - i, d + i]) if (all_.get('music')?.get(o)) return `music:${toDay(o)}`;
 }
-$('older').onclick = () => step(1);
-$('newer').onclick = () => step(-1);
 
 const seek = (e: PointerEvent) => {
   const r = map.getBoundingClientRect();
@@ -353,20 +379,26 @@ const seek = (e: PointerEvent) => {
 };
 map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); seek(e); };
 map.onpointermove = (e) => { if (e.buttons) seek(e); };
-$('zoom').addEventListener('change', (e) => {
-  const middle = (tape.scrollLeft + tape.clientWidth / 2 - PAD) / px;
-  px = Number((e.target as HTMLInputElement).value);
+const inputs = [...$('zoom').querySelectorAll<HTMLInputElement>('input')];
+const scales = inputs.map((i) => Number(i.value)).sort((a, b) => b - a);
+/** Another scale, around a moment, in days from the start. */
+function scale(to: number, middle = (tape.scrollLeft + tape.clientWidth / 2 - PAD) / px) {
+  box.close();
+  px = to;
+  for (const i of inputs) i.checked = Number(i.value) === to;
   lift = 0;
   layout();
   tape.scrollLeft = middle * px + PAD - tape.clientWidth / 2;
   from = -1;
   paint();
-});
+}
+$('zoom').addEventListener('change', (e) => scale(Number((e.target as HTMLInputElement).value)));
 const atEnd = () => tape.scrollLeft >= W - tape.clientWidth - 8;
 const day = () => (atEnd() ? TODAY : clamp(START + Math.floor((tape.scrollLeft + tape.clientWidth / 2 - PAD) / px), START, TODAY));
 let opening = true;
 shell({
   draw() {
+    box.close();
     lift = 0;
     layout();
     drawMap();
@@ -379,4 +411,4 @@ shell({
     paint();
   },
 });
-addEventListener('resize', () => { lift = 0; layout(); });
+addEventListener('resize', () => { box.close(); lift = 0; layout(); });
