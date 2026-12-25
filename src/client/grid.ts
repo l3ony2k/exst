@@ -10,7 +10,7 @@ const CELL = 20; // one day
 const strip = $('strip');
 const pane = $('pane');
 const now = $('now');
-const heads = $('heads');
+const heads = document.querySelector('.heads')!;
 const LAST = TODAY - START;
 let at = -1; // days back from today
 let hit: SourceId | '' = '';
@@ -49,11 +49,11 @@ function read() {
   const d = TODAY - back;
   setWhere(d);
   const p = parts(d);
-  now.firstElementChild!.textContent = `${p.mon} ${two(p.day)}`;
+  now.textContent = `${p.mon} ${two(p.day)}`;
   const here = new Set(on(d));
   [...heads.children].forEach((e, i) => e.classList.toggle('on', here.has(KEYS[i]!)));
   clearTimeout(timer);
-  timer = setTimeout(show, 50);
+  if (last < 0) void show(); else timer = setTimeout(show, 50);
 }
 /** The month of a day that could not be shown. It is shown once it comes. */
 let missed = '';
@@ -89,6 +89,7 @@ function put(d: number, rows: Row[] | null, empty: string) {
   pane.scrollTop = 0;
   if (h) pane.scrollTop = under(h);
   if (rows) hit = '';
+  document.body.classList.add('ready');
   turn(d, from);
 }
 /** The card takes the height of the new day, and what is on it comes in from the side of time it is on. */
@@ -196,6 +197,23 @@ addEventListener('pointermove', (e) => {
   if (moved) scrollTo(0, held.from + held.y - e.clientY);
 });
 const letGo = () => { held = null; document.body.classList.remove('dragging'); };
+// Wherever the scrolling ends, the nearest day comes to rest on its row: never between two
+let touched = false;
+let rest = 0;
+let moving = 0; // when it last did: a page that glides on after a finger is left to it
+addEventListener('scroll', () => { moving = performance.now(); }, { passive: true });
+function settle() {
+  if (performance.now() - moving < 60) return soon(60);
+  if (held || touched || document.documentElement.classList.contains('x-panning')) return;
+  const y = at * CELL;
+  if (Math.abs(scrollY - y) >= 1) scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' });
+}
+const soon = (ms: number) => { clearTimeout(rest); rest = setTimeout(settle, ms); };
+if ('onscrollend' in window) addEventListener('scrollend', () => soon(0));
+else addEventListener('scroll', () => soon(140), { passive: true });
+addEventListener('touchstart', () => { touched = true; }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) addEventListener(type, (e) => { touched = (e as TouchEvent).touches.length > 0; soon(180); });
+addEventListener('pointerup', () => soon(60));
 addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
 addEventListener('blur', letGo);
@@ -208,14 +226,4 @@ addEventListener('keydown', (e) => {
   scrollTo(0, clamp(back, 0, LAST) * CELL);
 });
 addEventListener('scroll', () => { aim(null); requestAnimationFrame(read); }, { passive: true });
-function fit() {
-  const left = `${strip.getBoundingClientRect().left}px`;
-  heads.style.left = left;
-  now.style.left = left;
-  heads.innerHTML = KEYS.map((k) => `<span>${mark(k)}${innerWidth <= 1000 ? '' : innerWidth < 1280 || k === 'fediverse' || k === 'bluesky' ? SRC[k].short : SRC[k].name}</span>`).join('');
-  at = -1;
-  read();
-}
-addEventListener('resize', fit);
 shell({ draw, day: () => TODAY - Math.max(0, at), go(d) { scrollTo(0, (TODAY - d) * CELL); read(); } });
-fit();

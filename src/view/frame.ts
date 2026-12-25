@@ -15,6 +15,13 @@ export type View = keyof typeof VIEWS;
 
 export const MARK = '<span class="x-mark" role="img" aria-label="ex.st"><span>ex</span><i></i><span>st</span></span>';
 
+/** Over the columns of the grid. How much of a name there is room for is up to the stylesheet. */
+export const headsHtml = () => KEYS.map((k) => {
+  const { name, short } = SRC[k];
+  const wide = k === 'fediverse' || k === 'bluesky' ? short : name;
+  return `<span>${mark(k)}${wide === short ? `<i>${short}</i>` : `<i class="wide">${wide}</i><i class="slim">${short}</i>`}</span>`;
+}).join('');
+
 /** `all` is the overview unpacked, `total` the number of traces: the page has both already. */
 export function frame(here: View, o: Overview, all: Map<SourceId, Map<number, number>>, total: number): { top: string; bottom: string } {
   const sums = new Map(KEYS.map((k) => [k, [...all.get(k)!.values()].reduce((n, v) => n + counts(k, v), 0)]));

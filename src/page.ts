@@ -2,7 +2,7 @@ import { dayOf, toNum } from './days.ts';
 import { overview, rowsOf } from './store.ts';
 import type { Overview, Row, SourceId } from './types.ts';
 import { type Block, blocks, unpack } from './view/calendar.ts';
-import { frame, MARK, type View, VIEWS } from './view/frame.ts';
+import { frame, headsHtml, MARK, type View, VIEWS } from './view/frame.ts';
 import { heroHtml, lineHtml } from './view/thread.ts';
 
 /** Sets the chosen theme before anything is painted. Its hash is in the content security policy. */
@@ -60,6 +60,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
     line: thread?.line ?? '',
+    heads: view === 'grid' ? headsHtml() : '',
     data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, first: k.first }).replaceAll('<', '\\u003c')}</script>`,
   };
   return template.replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);

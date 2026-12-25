@@ -1,10 +1,10 @@
 /* --head: the middle of the room between the bars, where the day in view is */
-:root{--lane:60px;--lab:80px;--head:round(50vh + 14px,1px)}
+:root{--lane:60px;--lab:80px;--gap:40px;--head:round(50vh + 14px,1px);--strip:calc(var(--lab) + var(--lane)*7);--left:max(24px,calc((100% - var(--strip) - var(--gap) - 30rem)/2))}
 @media(min-width:1280px){:root{--lane:80px}}
 html{scrollbar-gutter:stable}
 body{background-image:none}
-.stage{display:grid;grid-template-columns:calc(var(--lab) + var(--lane)*7) minmax(0,30rem);gap:40px;justify-content:center;padding:0 24px}
-.strip{position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
+.stage{display:grid;grid-template-columns:var(--strip) minmax(0,30rem);gap:var(--gap);justify-content:center;padding:0 24px}
+.strip{grid-area:1/1;position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
 /* one ground of dots behind everything; days and sources sit on it */
 .lok-page{overflow-x:clip}.strip::before{content:"";position:absolute;inset:0 -2000px;z-index:-1;pointer-events:none;background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) 0 calc(var(--head) - 10px)/20px 20px}.stage{position:relative;z-index:0}
 .mo{position:relative;content-visibility:auto}
@@ -14,15 +14,21 @@ body{background-image:none}
 .k::before{content:"";width:var(--z);height:var(--z);background:var(--lok-text);opacity:var(--o,1)}
 .k:hover::before{outline:1px solid var(--lok-text);outline-offset:2px}
 .k:focus-visible{outline:2px solid var(--lok-focus)}
-.heads{position:fixed;top:35px;z-index:6;display:flex;width:calc(var(--lab) + var(--lane)*7);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
+.heads{position:fixed;left:var(--left);top:35px;z-index:6;display:flex;width:var(--strip);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
 .heads::before{content:"";position:absolute;inset:0 -2000px -1px;z-index:-1;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
 .heads span{transition:color .15s;display:flex;align-items:center;gap:5px;box-sizing:border-box;padding-inline-start:4px;width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
-.heads span.on{color:var(--lok-text);font-weight:600}
-.now{position:fixed;top:var(--head);height:0;z-index:4;pointer-events:none;border-top:1px solid var(--lok-text);width:calc(var(--lab) + var(--lane)*7 + 40px)}
-.now b{position:absolute;left:0;top:-10px;width:calc(var(--lab) - 4px);font-size:12px;line-height:20px;background:var(--lok-bg)}
+.heads i{font-style:normal}.heads .slim{display:none}@media(max-width:1279px){.heads .wide{display:none}.heads .slim{display:inline}}.heads span.on{color:var(--lok-text);font-weight:600}
+/* the day in view: its row and its card are one shape. The squares lie on it; the name of the day covers that of the month */
+.band{position:fixed;left:calc(var(--left) - 15px);top:calc(var(--head) - 12px);z-index:-1;box-sizing:border-box;width:calc(var(--strip) + var(--gap) + 16px);height:24px;pointer-events:none;background:var(--lok-surface);border:1px solid var(--lok-line-outer);border-right:0}
+.now{position:fixed;left:var(--left);top:calc(var(--head) - 10px);z-index:4;width:var(--lab);height:20px;pointer-events:none;font-size:12px;line-height:20px;background:var(--lok-surface)}
+/* takes the edge of the card away where the row runs into it */
+.pane::before{content:"";position:absolute;z-index:2;left:0;top:calc(var(--head) - 35px - 11px);width:1px;height:22px;background:var(--lok-surface)}
+/* nothing of it is seen before the day is there: then all of it at once */
+.band,.now,.pane{transition:opacity .2s}body:not(.ready) :is(.band,.now,.pane){opacity:0}
 /* the day under the pointer; a press goes there */
-.aim{position:absolute;left:0;right:-40px;height:0;z-index:3;border-top:1px dashed var(--lok-line-hover);pointer-events:none}
-.aim b{position:absolute;left:0;top:-11px;width:calc(var(--lab) - 4px);font-size:12px;font-weight:400;line-height:20px;background:var(--lok-bg);color:var(--lok-text)}
+.aim{position:absolute;left:0;right:0;height:0;pointer-events:none}
+.aim::before{content:"";position:absolute;z-index:-1;inset:-12px 0 -12px -15px;background:var(--lok-bg);border:1px dashed var(--lok-line-hover)}
+.aim b{position:absolute;z-index:3;left:0;top:-10px;width:var(--lab);font-size:12px;font-weight:400;line-height:20px;background:var(--lok-bg);color:var(--lok-text)}
 .dragging,.dragging *{cursor:grabbing!important}
 .pane{position:sticky;top:35px;height:calc(100vh - 70px);align-self:start;display:flex;flex-direction:column;justify-content:center;padding:44px 0 16px;box-sizing:border-box}
 .pane .lok-card{scroll-padding-top:45px;max-height:100%;overflow:auto;padding:0;box-sizing:border-box}
@@ -37,11 +43,11 @@ body{background-image:none}
 .it.cut>.x-full{max-height:240px;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}.it .all{margin-top:8px}
 .none{margin:0;padding:32px 16px;color:var(--lok-muted)}
 @media(max-width:1000px){
- :root{--lane:40px;--lab:60px;--head:round(25vh + 14px,1px)}
- .stage{display:block;padding:0 0 0 max(10px,calc(50vw - 170px))}.strip{width:calc(var(--lab) + var(--lane)*7)}
+ :root{--lane:40px;--lab:60px;--head:round(25vh + 14px,1px);--left:max(10px,calc(50% - 170px))}
+ .stage{display:block;padding:0 0 0 var(--left)}.strip{width:var(--strip)}
  .pane{position:fixed;inset:auto 0 43px;top:auto;height:50vh;padding:0;justify-content:end;z-index:7}
  .pane .lok-card{height:100%;border-width:1px 0 0;box-shadow:none}
- .heads{top:43px}.now{width:100%}
+ .heads{top:43px}.heads i:is(i,.slim){display:none}.band{left:0;width:100%;border-inline:0}.aim::before{left:calc(var(--left)*-1);right:-100vw;border-inline:0}.pane::before{display:none}
 }
 /* a day on its way */
 .it>.ghost{height:66px;background:linear-gradient(var(--lok-placeholder) 0 0) 0 6px/86% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 28px/94% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 50px/40% 10px no-repeat}
