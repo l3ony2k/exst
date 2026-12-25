@@ -16,7 +16,7 @@ body{background-image:none}
 .k:focus-visible{outline:2px solid var(--lok-focus)}
 .heads{position:fixed;top:35px;z-index:6;display:flex;width:calc(var(--lab) + var(--lane)*7);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
 .heads::before{content:"";position:absolute;inset:0 -2000px -1px;z-index:-1;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
-.heads span{display:flex;align-items:center;gap:3px;box-sizing:border-box;padding-inline-start:4px;width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
+.heads span{display:flex;align-items:center;gap:5px;box-sizing:border-box;padding-inline-start:4px;width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
 .heads span.on{color:var(--lok-text);font-weight:600}
 .now{position:fixed;top:var(--head);height:0;z-index:4;pointer-events:none;border-top:1px solid var(--lok-text);width:calc(var(--lab) + var(--lane)*7 + 40px)}
 .now b{position:absolute;left:0;top:-10px;width:calc(var(--lab) - 4px);font-size:12px;line-height:20px;background:var(--lok-bg)}

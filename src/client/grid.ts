@@ -171,7 +171,7 @@ function fit() {
   const left = `${strip.getBoundingClientRect().left}px`;
   heads.style.left = left;
   now.style.left = left;
-  heads.innerHTML = KEYS.map((k) => `<span>${mark(k)}${innerWidth <= 1000 ? '' : innerWidth < 1280 ? SRC[k].short : SRC[k].name}</span>`).join('');
+  heads.innerHTML = KEYS.map((k) => `<span>${mark(k)}${innerWidth <= 1000 ? '' : innerWidth < 1280 || k === 'fediverse' || k === 'bluesky' ? SRC[k].short : SRC[k].name}</span>`).join('');
   at = -1;
   read();
 }
