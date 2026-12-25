@@ -1,9 +1,12 @@
 /**
  * What opens on the tape, by one rule: it grows out of the place that was pressed, and stays tied to it.
  *
- * A card becomes the box, and the box becomes the card again: the two are never seen together. From a mark on
- * the axis it grows beside the mark. A line ties it to its moment, which it never covers; the rest steps back.
- * The line is there from the first moment to the last: that of the card turns into that of the box.
+ * A card becomes the box, and the box becomes the card again: the two are never seen together. It opens away
+ * from the axis, out of the corner that is tied to it; the rest steps back.
+ * One line ties it to its moment, from the first moment to the last: straight up or down from the axis, then one
+ * bend to a corner. A box that fits on one side of the axis is held by the near corner at that side. One that is
+ * too long for that stands across the axis, beside its moment, with a lane between the two: there the line goes
+ * up, to the corner by the title, and is never on the axis or under the box.
  * A number on the axis opens as a list, which stays. One of the list opens beside it, at the end of a line of
  * its own, or, where there is no room, under its own line in the list.
  * On a narrow screen the box goes to the lower half, and its moment comes to the middle of the upper one.
@@ -32,7 +35,9 @@ export interface Deck {
   light(ids: ReadonlySet<string>): void;
 }
 
-const AWAY = 36; // between a source and its box
+const LANE = 48; // between a moment and a box across the axis
+const GAP = 48; // between the axis and a box on one side of it
+const STEM = 24; // how far the line goes straight, before it bends
 const APART = 48; // between a list and what is read from it
 const EDGE = 12;
 const UP = icon('M4 10l4-4 4 4');
@@ -62,6 +67,9 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   let left = 0;
   let slot = 0; // where in the window its moment is, or will be
   let below = false; // which side of the axis
+  let across = false; // or on both
+  let side: 1 | -1 = 1; // then, on which side of its moment
+  let turned = 0; // when it last changed that
   let foot: number | null = null; // while stepping, the buttons stay under the hand
   let was = 0; // the lift before the lower half was taken
   let sheet = false;
@@ -103,32 +111,30 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   }
   tape.addEventListener('scrollend', () => { if (sliding) settle(); });
 
-  /** Up and down: on the side of its card if it fits there, so that the axis stays free; else across it. */
+  /** Up and down: on the side of its card if it fits there, else across the axis. */
   let tall = 0;
-  function upright(): boolean {
+  function upright() {
     const high = tape.offsetTop + 34;
     const low = tape.offsetTop + tape.clientHeight - 10;
     const y = lineRest();
     box.style.maxHeight = `${low - high}px`;
     const h = (tall = box.offsetHeight);
     const c = cardOf();
-    const over = h <= y - 20 - high;
-    const under = h <= low - y - 34;
+    const over = h <= y - GAP - high;
+    const under = h <= low - y - GAP;
     if (foot === null) below = c ? tape.offsetTop + (c.t + c.b) / 2 > y : !over && under;
-    const want = foot !== null ? foot - h : c ? tape.offsetTop + (c.t + c.b - h) / 2 : below ? y + 46 : y - 36 - h;
-    let top: number;
-    if (below ? under : over) top = below ? clamp(want, y + 34, low - h) : clamp(want, high, y - 20 - h);
-    else top = clamp(foot !== null ? want : y - h / 2, high, low - h);
+    across = !(below ? under : over);
+    // The corner of the card stays where it is, and the box opens away from the axis
+    const want = foot !== null ? foot - h : c ? tape.offsetTop + (below ? c.t : c.b - h) : below ? y + GAP : y - GAP - h;
+    const top = across ? clamp(foot !== null ? want : y - h / 2, high, Math.max(high, Math.min(low - h, y - 2 * GAP))) : below ? clamp(want, y + GAP, low - h) : clamp(want, high, y - GAP - h);
     box.style.top = `${Math.round(top)}px`;
-    return top < y + 30 && top + h > y - 16;
   }
-  /** A box across the axis stands beside its moment, on the side of its card if there is room. */
-  function aside(x: number, half: number, to = 1): number {
-    const wide = tape.clientWidth;
+  /** A box across the axis stands beside its moment: on the side it is on, unless only the other has room. */
+  function aside(x: number, half: number): number {
     const w = box.offsetWidth;
-    const fits = (s: number) => (s > 0 ? wide - x : x) - half - AWAY - EDGE >= w;
-    const s = fits(to) ? to : fits(-to) ? -to : x < wide / 2 ? 1 : -1;
-    return clamp(s > 0 ? x + half + AWAY : x - half - AWAY - w, EDGE, wide - EDGE - w);
+    const fits = (s: number) => (s > 0 ? tape.clientWidth - x : x) - half - LANE - EDGE >= w;
+    if (!fits(side) && fits(-side)) side = side > 0 ? -1 : 1;
+    return side > 0 ? x + half + LANE : x - half - LANE - w;
   }
 
   /** `stay`: the box keeps its place and the tape moves under it. */
@@ -146,26 +152,37 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     box.classList.toggle('sheet', sheet);
     tape.classList.toggle('sheeted', sheet);
     if (sheet) {
+      across = false;
+      below = true;
       box.style.left = box.style.top = box.style.maxHeight = '';
       tall = box.offsetHeight;
       const room = tape.clientHeight - tall; // the box ends where the tape does
       move(on.lift() + tape.offsetTop + (34 + room) / 2 - lineRest());
       return slide(ends(x - wide / 2));
     }
-    const across = upright();
+    upright();
     const w = box.offsetWidth;
-    const c = cardOf();
-    const covered = (at: number) => across && at + half > left - 20 && at - half < left + w + 20;
+    const most = wide - EDGE - w;
     if (!stay) {
-      const mid = c && (c.l + c.r) / 2 - x; // from its moment
       slot = clamp(slot, half + 24, wide - half - 24);
-      left = c && !across ? clamp(slot + mid! - w / 2, EDGE, wide - EDGE - w) : aside(slot, half, mid && mid < 0 ? -1 : 1);
+      side = 1;
+      const c = cardOf();
+      const near = slot + STEM > most ? slot - STEM - w : slot + STEM;
+      left = across ? aside(slot, half) : clamp(c ? slot + c.l - x : near, EDGE, most);
     }
-    if (covered(slot)) slot = left - AWAY - half >= 24 ? left - AWAY - half : left + w + AWAY + half;
+    if (across) {
+      // The lane is kept free, by moving the tape if need be
+      left = clamp(left, EDGE, most);
+      const at = (s: 1 | -1) => (s > 0 ? left - LANE - half : left + w + LANE + half);
+      const ok = (s: 1 | -1) => at(s) >= half + EDGE && at(s) <= wide - half - EDGE;
+      if (stay) side = slot < left + w / 2 ? 1 : -1;
+      if (!ok(side) && ok(side > 0 ? -1 : 1)) side = side > 0 ? -1 : 1;
+      slot = at(side);
+    }
     const to = ends(x - slot);
     // At an end of the tape there may be no room to move: then the box does
     slot = x - to;
-    if (covered(slot)) left = aside(slot, half);
+    if (across) left = aside(slot, half);
     box.style.left = `${Math.round(left)}px`;
     slide(to);
   }
@@ -183,6 +200,23 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     return job.back ? 1 - p : p;
   }
 
+  /** Which corner the line leads to, and how: these change over a moment, never at once. */
+  interface Hold { u: number; v: number; a: number }
+  let hold: { from: Hold; to: Hold; t: number } | undefined;
+  function held(to: Hold): Hold {
+    const now = performance.now();
+    const at = (h: NonNullable<typeof hold>): Hold => {
+      const k = calm.matches ? 1 : 1 - (1 - Math.min(1, (now - h.t) / 240)) ** 3;
+      return { u: mix(h.from.u, h.to.u, k), v: mix(h.from.v, h.to.v, k), a: mix(h.from.a, h.to.a, k) };
+    };
+    if (!hold) hold = { from: to, to, t: now };
+    else if (hold.to.u !== to.u || hold.to.v !== to.v || hold.to.a !== to.a) {
+      hold = { from: at(hold), to, t: now };
+      follow();
+    }
+    return at(hold);
+  }
+
   /** The lines, drawn again on every move. `by`: how far up or down a hand has moved the axis. */
   function track(by = 0) {
     if (!here && !leaving) return;
@@ -195,30 +229,50 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     }
     if (row) pin.style.left = `${x}px`;
     x -= tape.scrollLeft;
-    if (here && !sliding && !glide && (x < -2 || x > tape.clientWidth + 2)) return close(true);
+    const still = here && !sliding && !glide;
+    if (still && (x < -2 || x > tape.clientWidth + 2)) return close(true);
     if (by && !own && !sheet && here) {
       // The box goes along, as far as there is room
       settleBox(box);
-      box.classList.toggle('glide', !tape.matches('.drag,.live'));
       if (foot !== null) foot += by;
-      const w = box.offsetWidth;
-      if (upright() && x + half > left - 20 && x - half < left + w + 20) box.style.left = `${Math.round((left = aside(x, half)))}px`;
+      const was = across;
+      upright();
+      if (across !== was) turned = performance.now();
       if (sub) beside();
       follow();
     }
+    if (still && !sheet && !jobs.has(box)) {
+      if (across) {
+        // Across the axis it goes along sideways too, or it would come to lie on its moment
+        const was = side;
+        left = aside(x, half);
+        if (side !== was) { turned = performance.now(); follow(); }
+        box.style.left = `${Math.round(left)}px`;
+        if (sub) beside();
+      }
+      box.classList.toggle('glide', performance.now() - turned < 300 || (by !== 0 && !tape.matches('.drag,.live')));
+    }
     const now = box.getBoundingClientRect();
-    const end = jobs.get(box)?.big ?? now;
     const y = lineY() + 0.5;
-    // Where it meets the box, in parts of its width and height: straight up or down if it can, else the near corner
-    let v = end.bottom < y ? 1 : end.top > y ? 0 : (y - end.top) / end.height;
-    let u = (v === 0 || v === 1) && x > end.left && x < end.right ? (x - end.left) / end.width : x < (end.left + end.right) / 2 ? 0 : 1;
+    const end = jobs.get(box)?.big ?? now;
+    // On a narrow screen the box is as wide as the window: straight down to it
+    const far = sheet ? x / end.width : across ? (side > 0 ? 0 : 1) : x > end.left + end.width / 2 ? 1 : 0;
+    const to = { u: far, v: across || below ? 0 : 1, a: across ? 1 : 0 };
+    if (sheet) hold = undefined;
+    let { u, v, a } = held(to);
+    pin.classList.toggle('up', below && !across); // the date is where the line is not
     // While it grows, the line of the card turns into this one: that has a small foot, and leads to the left corner
     const p = grown(box);
     const c = p < 1 ? cardOf() : undefined;
-    const up = c && (c.t + c.b) / 2 > parseFloat(axis.style.top) + on.lift() ? 1 : -1;
+    const way = c && (c.t + c.b) / 2 > parseFloat(axis.style.top) + on.lift() ? 1 : -1;
     u = mix(c ? 0 : 0.5, u, p);
-    v = mix(c ? (up > 0 ? 0 : 1) : 0.5, v, p);
-    line.setAttribute('d', `M${x} ${y}V${y + (c ? up * 8 * (1 - p) : 0)}L${now.left + u * now.width} ${now.top + v * now.height}`);
+    v = mix(c ? (way > 0 ? 0 : 1) : 0.5, v, p);
+    const cx = now.left + u * now.width;
+    const cy = now.top + v * now.height;
+    const near = Math.sign(cy - y) * Math.min(STEM, Math.abs(cy - y) / 2);
+    const lane = -Math.max(12, y - cy - Math.abs(cx - x)); // up along the box, and over to it at half a right angle
+    const bend = mix(c ? way * 8 : 0, mix(near, lane, a), p);
+    line.setAttribute('d', `M${x} ${y}V${y + bend}L${cx} ${cy}`);
     line.style.stroke = `color-mix(in srgb,var(--lok-text) ${Math.round(100 * p)}%,var(--lok-line-outer))`;
     track2(now);
   }
@@ -354,6 +408,8 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   function start(x?: Row, xs?: Row[]) {
     settleBox(box);
     [row, group] = [x, xs];
+    hold = undefined;
+    turned = 0;
     const from = origin();
     show(false);
     morph(box, from, false, follow, cardEl());
@@ -365,7 +421,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     if (!here) return;
     settleBox(box);
     shut(true);
-    const held = box.contains(document.activeElement);
+    const inside = box.contains(document.activeElement);
     const id = (group?.[0] ?? row)?.id;
     here = deck.inert = false;
     clearTimeout(sliding);
@@ -384,7 +440,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
       sheet = false;
       tape.classList.remove('opened');
       on.light(NONE);
-      if (held && id) deck.querySelector<HTMLElement>(`button[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      if (inside && id) deck.querySelector<HTMLElement>(`button[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     };
     const to = now ? undefined : origin();
     if (to) to.y += sheet ? lineRest() - lineY() : 0; // the axis is still on its way back

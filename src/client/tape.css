@@ -62,6 +62,7 @@ html,body{height:100%;overflow:hidden}
 #pin,#span{position:absolute;pointer-events:none;z-index:4}
 #pin::before{content:"";position:absolute;left:-5px;top:-5px;width:11px;height:11px;background:var(--lok-text);box-shadow:0 0 0 2px var(--lok-bg)}
 #pin span{position:absolute;top:9px;translate:-50%;padding:0 4px;font-size:11px;line-height:16px;white-space:nowrap;color:var(--lok-text);background:var(--lok-bg)}
+#pin.up span{top:-26px}
 #span{height:5px;margin-top:-2px;background:var(--lok-text)}
 .w{cursor:pointer}
 /* narrow: from below, as wide as the window */
