@@ -51,7 +51,7 @@ html,body{height:100%;overflow:hidden}
 .one:hover{background:var(--lok-row-hover)}.one:focus-visible{outline:2px solid var(--lok-focus);outline-offset:-2px}
 .one small{flex:none;min-width:6ch;font-size:12px;color:var(--lok-muted)}.one>span:not([class]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .one img:not(.x-emoji){flex:none;width:26px;height:26px;object-fit:cover;background:var(--lok-placeholder)}.one :is(.x-ico,.x-more){flex:none}.one .x-more{margin:0}
-.c,#deck>svg path{transition:opacity .16s}.peeking .c:not(.from,:hover,:focus-visible){opacity:.3}.peeking #deck>svg path:not(.from,.hot){opacity:.4}
+.c,#deck>svg path{transition:opacity .16s}.peeking .c:not(.from){opacity:.3}.peeking #deck>svg path:not(.from){opacity:.4}
 .c.from{border-color:var(--lok-text);z-index:2}#deck>svg path.from{stroke:var(--lok-text)}
 #pin,#span{position:absolute;pointer-events:none;z-index:3}
 #pin::before{content:"";position:absolute;left:-5px;top:-5px;width:11px;height:11px;background:var(--lok-text);box-shadow:0 0 0 2px var(--lok-bg)}

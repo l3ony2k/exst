@@ -222,7 +222,7 @@ function paint(all = false) {
 }
 // What a mark or a bar stands for, before it is opened
 inn.addEventListener('pointerover', (e) => {
-  if (e.pointerType !== 'mouse' || down || box.isOpen()) return;
+  if (e.pointerType !== 'mouse' || down) return;
   const on = (e.target as Element).closest<HTMLElement>('.p,.w');
   if (!on) return hint(null);
   const { k, m } = on.dataset;
@@ -356,11 +356,13 @@ const box = peek(tape, deck, axisLine, {
 
 inn.addEventListener('click', async (e) => {
   if (moved) return;
+  // Beside what is open, a press does one thing: it closes it
+  if (box.isOpen()) return box.close();
   const on = (e.target as Element).closest<HTMLElement>('[data-k],[data-id],[data-m]');
   const xs = on?.dataset.k ? marks[Number(on.dataset.k)]!.xs : [];
   if (xs.length > 1) return box.openAll(xs);
   const id = on?.dataset.id ?? musicAt(e, on?.dataset.m);
-  if (!id) return box.close();
+  if (!id) return;
   if (!rowOf(id)) { try { await load(id.slice(6, 13)); } catch { return; } } // a day of music whose month is still on its way
   const x = rowOf(id);
   if (x) box.open(x);
@@ -380,7 +382,10 @@ const seek = (e: PointerEvent) => {
   const r = map.getBoundingClientRect();
   tape.scrollLeft = ((e.clientX - r.left) / r.width) * W - tape.clientWidth / 2;
 };
-map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); seek(e); };
+map.onpointerdown = (e) => {
+  if (box.isOpen()) return box.close();
+  map.setPointerCapture(e.pointerId); seek(e);
+};
 // Only a press that began here moves it, not one that comes by
 map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) seek(e); };
 const inputs = [...$('zoom').querySelectorAll<HTMLInputElement>('input')];

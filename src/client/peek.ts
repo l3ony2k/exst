@@ -300,15 +300,14 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     draw();
     box.hidden = false;
     here = true;
+    deck.inert = true; // what has stepped back can be neither pointed at nor pressed, by keys either
     seat(stay);
     if (row) toHere(body); else body.scrollTop = 0;
     follow();
   }
 
   function start(x?: Row, xs?: Row[]) {
-    if (here && (xs ? group?.[0] === xs[0] : !group && row === x)) return close();
     growing?.end();
-    if (here) close(true);
     [row, group] = [x, xs];
     const from = origin();
     show(false);
@@ -321,7 +320,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     growing?.end();
     const held = box.contains(document.activeElement);
     const id = (group?.[0] ?? row)?.id;
-    here = false;
+    here = deck.inert = false;
     clearTimeout(sliding);
     sliding = 0;
     foot = null;
