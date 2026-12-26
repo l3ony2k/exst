@@ -60,7 +60,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    head: `${FACE}<meta property="og:title" content="${view === 'thread' ? 'ex.st' : `ex.st ${view}`}"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
+    head: `${FACE}<meta property="og:title" content="ex.st (${view})"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
