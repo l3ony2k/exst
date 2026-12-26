@@ -27,6 +27,13 @@ const FACE = `<meta name="description" content="${SAY}">
 <meta property="og:image" content="${SITE}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
 <meta name="twitter:card" content="summary_large_image">`;
 
+/**
+ * Visits, counted by lok's own Umami: pages only, and only on ex.st. The day in the address is left out. It is async,
+ * not defer: the scripts of the page would wait behind it. The content security policy lets it in by these addresses.
+ */
+export const STATS = 'https://stats.130170.xyz';
+const COUNT = `<script async src="${STATS}/script.js" data-website-id="bf6258d6-25f4-438e-97f2-82bc125a5745" data-domains="ex.st" data-exclude-hash="true"></script>`;
+
 /** The browser asks for the newest months at once, until they hold this many lines. The thread comes with them drawn. */
 const ENOUGH = 40;
 
@@ -60,7 +67,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    head: `${FACE}<meta property="og:title" content="ex.st (${view})"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
+    head: `${FACE}<meta property="og:title" content="ex.st (${view})"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}${COUNT}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
