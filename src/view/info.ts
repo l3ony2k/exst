@@ -64,9 +64,9 @@ function status(o: Overview, all: Map<SourceId, Map<number, number>>, total: num
   };
   const days = new Set(KEYS.flatMap((k) => [...all.get(k)!.keys()])).size;
   const fact = (name: string, n: string) => `<div class="lok-stat"><small>${name}</small><strong>${n}</strong></div>`;
-  return `<div class="x-facts">${fact('Traces', total.toLocaleString('en'))}${fact('Active days', days.toLocaleString('en'))}${fact('Since', o.start)}</div>
-<div class="x-places" style="--y:${to - from + 1}"><p aria-hidden="true"><span></span><span>Source</span><span class="x-span"><span>${from}</span><span>${to}</span></span><span>Traces</span><span>Checked</span></p><ul>${KEYS.map((k) =>
-  `<li><a href="${SRC[k].url}" ${OUT}>${mark(k)}<span class="x-name">${SRC[k].name}<small>${SRC[k].place}</small></span><span class="x-years" aria-hidden="true">${years(k)}</span><span class="x-sum">${each(k).toLocaleString('en')}</span><small${o.checked[k] ? ` data-checked="${o.checked[k]}"` : ''}></small></a></li>`).join('')}</ul></div>`;
+  return `<div class="x-places" style="--y:${to - from + 1}"><p aria-hidden="true"><span></span><span>Source</span><span class="x-span"><span>${from}</span><span>${to}</span></span><span>Traces</span><span>Checked</span></p><ul>${KEYS.map((k) =>
+  `<li><a href="${SRC[k].url}" ${OUT}>${mark(k)}<span class="x-name">${SRC[k].name}<small>${SRC[k].place}</small></span><span class="x-years" aria-hidden="true">${years(k)}</span><span class="x-sum">${each(k).toLocaleString('en')}</span><small${o.checked[k] ? ` data-checked="${o.checked[k]}"` : ''}></small></a></li>`).join('')}</ul></div>
+<div class="x-facts">${fact('Traces', total.toLocaleString('en'))}${fact('Active days', days.toLocaleString('en'))}${fact('Since', o.start)}</div>`;
 }
 
 /** The first year and the last. */
@@ -77,7 +77,7 @@ function span(o: Overview, all: Map<SourceId, Map<number, number>>): [number, nu
 
 export function info(brand: string, o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number): string {
   const inside: Record<Tab, string> = {
-    about: `<div class="x-big">${brand}</div><div class="x-say">${ABOUT.map((p) => `<p>${p}</p>`).join('')}</div>${badges}`,
+    about: `<div class="x-say">${ABOUT.map((p) => `<p>${p}</p>`).join('')}</div>${badges}<div class="x-big">${brand}</div>`,
     projects,
     buttons,
     status: status(o, all, total, each),

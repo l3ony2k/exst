@@ -118,15 +118,15 @@ a:hover>.x-out{translate:1px -1px}
 /* info: tabs over panels. As tall for one as for another, so that nothing jumps */
 .x-info{width:min(600px,calc(100vw - 24px));height:min(620px,calc(100dvh - 32px));max-height:none;padding:0}
 .x-info .lok-tabs{flex:none}.x-info .lok-tab{font:inherit;line-height:1;flex-shrink:0}
-.x-room{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;outline:0}.x-room[hidden]{display:none}.x-room:focus-visible{box-shadow:inset 0 0 0 2px var(--lok-focus)}
+.x-room{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;outline:0}.x-room[hidden]{display:none}.x-room>*{flex:none}.x-room>:is(.x-big,.x-facts){margin-top:auto;border-top:1px solid var(--lok-line-inner)}.x-room:focus-visible{box-shadow:inset 0 0 0 2px var(--lok-focus)}
 .x-room h3{margin:0;font-size:inherit;font-weight:600}
 .x-draft{margin:0;padding:6px 24px;font-size:12px;line-height:20px;color:var(--lok-bg);background:var(--lok-text)}
-.x-big{display:grid;place-items:center;height:168px;font-size:76px;border-bottom:1px solid var(--lok-line-inner);background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) center/20px 20px var(--lok-bg)}
+.x-big{display:grid;place-items:center;height:168px;font-size:76px;background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) center/20px 20px var(--lok-bg)}
 .x-info[open] .x-big i::before{animation:x-dot 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}.x-info[open] .x-big i::after{animation:x-stem 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}
 @keyframes x-dot{12%,82%{transform:translateY(-.66em)}}@keyframes x-stem{12%,82%{transform:none}}
 .x-say{padding:20px 24px 4px;line-height:1.7}.x-say p{margin:0 0 12px}
-/* status: the whole in three figures, then a line for every source */
-.x-facts{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--lok-line-inner)}.x-facts .lok-stat{padding-inline:24px;border:0}.x-facts .lok-stat+.lok-stat{border-inline-start:1px solid var(--lok-line-inner)}.x-facts strong{white-space:nowrap}
+/* status: a line for every source, then the whole in three figures */
+.x-facts{display:grid;grid-template-columns:repeat(3,1fr)}.x-facts .lok-stat{padding-inline:24px;border:0}.x-facts .lok-stat+.lok-stat{border-inline-start:1px solid var(--lok-line-inner)}.x-facts strong{white-space:nowrap}
 .x-places{padding:10px 12px 12px}.x-places ul{list-style:none;margin:0;padding:0}
 .x-places>p,.x-places a{display:grid;grid-template-columns:16px minmax(0,1fr) auto 48px 76px;gap:14px;align-items:center;padding:7px 12px}
 .x-places>p{margin:0;padding-block:2px 6px;font-size:12px;line-height:16px;color:var(--lok-muted)}.x-places>p>:nth-child(n+4),.x-places a>:nth-child(n+4){text-align:end}.x-span{display:flex;justify-content:space-between;width:calc(var(--y,12)*12px)}
