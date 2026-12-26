@@ -124,7 +124,7 @@ a:hover>.x-out{translate:1px -1px}
 .x-big{display:grid;place-items:center;height:168px;font-size:76px;background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) center/20px 20px var(--lok-bg)}
 .x-info[open] .x-big i::before{animation:x-dot 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}.x-info[open] .x-big i::after{animation:x-stem 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}
 @keyframes x-dot{12%,82%{transform:translateY(-.66em)}}@keyframes x-stem{12%,82%{transform:none}}
-.x-say{padding:20px 24px 4px;line-height:1.7}.x-say p{margin:0 0 12px}
+.x-say{padding:20px 24px 4px;line-height:1.7}.x-say p{margin:0 0 12px;color:var(--lok-text-2)}
 /* status: a line for every source, then the whole in three figures */
 .x-facts{display:grid;grid-template-columns:repeat(3,1fr)}.x-facts .lok-stat{padding-inline:24px;border:0}.x-facts .lok-stat+.lok-stat{border-inline-start:1px solid var(--lok-line-inner)}.x-facts strong{white-space:nowrap}
 .x-places{padding:10px 12px 12px}.x-places ul{list-style:none;margin:0;padding:0}

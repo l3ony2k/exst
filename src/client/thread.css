@@ -14,7 +14,7 @@ html{scrollbar-width:none}
 .wrap{max-width:46rem;margin:0 auto;padding:64px 28px 120px 0}
 .hero{padding:0 0 56px 128px}
 .hero h1{margin:0 0 20px;font-size:56px;line-height:1}
-.hero p{margin:0;max-width:34em;line-height:1.7}
+.hero p{margin:0;max-width:34em;line-height:1.7;color:var(--lok-muted)}
 .month{content-visibility:auto;contain-intrinsic-size:auto var(--size)}
 .day{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:24px}
 /* the thread */

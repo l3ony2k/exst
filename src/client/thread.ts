@@ -221,6 +221,8 @@ const BAR = 35;
 let holds: Hold[] = [];
 let opens = 0;
 let raf = 0;
+/** Whether the title is still there: it waits with the thread. */
+const atTop = () => threadAt(holds, scrollY).v < 150;
 const threadTop = () => hold.getBoundingClientRect().top + scrollY;
 /** Gives the room to the hold that is on or next. Moving on to another one changes nothing that can be seen. */
 function lay(s = scrollY) {
@@ -441,7 +443,7 @@ function monthHere() {
 /** The day at the top of the window, among those of a month that are drawn. */
 const dayHere = (i: number) => [...(boxes[i]?.querySelectorAll<HTMLElement>('.day') ?? [])].findLast((e) => topOf(e) <= LINE);
 function day(i = monthHere(), el = dayHere(i)): number {
-  if (scrollY < 150 || i < 0) return TODAY;
+  if (atTop() || i < 0) return TODAY;
   return el ? Number(el.dataset.d) : months[i]!.days[0]!.d;
 }
 /** Says where the page is. Finds the day at the top once, for all that ask on this frame. */
@@ -449,7 +451,7 @@ function place() {
   const i = Math.max(0, monthHere());
   const el = dayHere(i);
   if (holds.length) keepRef(el);
-  setWhere(day(i, el), scrollY < 150);
+  setWhere(day(i, el), atTop());
   const u = rail.querySelector('u');
   if (!u || !boxes[i]) return;
   const r = boxes[i].getBoundingClientRect();
