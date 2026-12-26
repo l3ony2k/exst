@@ -52,7 +52,7 @@
 .s-music .b{color:var(--lok-muted)}
 .s-blog .b{font-size:18px;line-height:28px}.s-blog .row .b>span:first-child{white-space:normal}.s-blog::before{top:16px;width:11px;height:11px;left:-18px;background:var(--lok-text)}
 .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .19s cubic-bezier(.2,.8,.2,1)}.inline .rec.open .body{transition-duration:.26s}
-.in-place{opacity:0;transition:opacity .12s}.rec.open .in-place{opacity:1;transition:opacity .2s .06s}
+.rec.cut .body{transition:none}.in-place{opacity:0;transition:opacity .12s}.rec.open .in-place{opacity:1;transition:opacity .2s .06s}
 .body>div{overflow:hidden;min-height:0}
 .inline .rec.open .body{grid-template-rows:1fr}
 /* an open row keeps its words, and shows its time and the way to close it */

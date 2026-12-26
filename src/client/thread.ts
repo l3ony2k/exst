@@ -6,7 +6,7 @@ import { esc } from '../view/text.ts';
 import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
-import { ease, IN, media, mix, OUT } from './motion.ts';
+import { EASE, ease, IN, media, mix, OUT } from './motion.ts';
 import { drift, glide, halt, leap, leaping, over, twin } from './leap.ts';
 import { dragging, type How, makeRail, type Stop } from './rail.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
@@ -155,13 +155,36 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && WIDE.matches && open.size && (e.target as Element).id !== 'closeall' && !document.querySelector('dialog[open],:popover-open')) toggle([...open.keys()].at(-1)!);
 });
 function toggle(id: string) {
-  if (open.has(id)) drop(id, true);
+  if (open.has(id)) shut([id], recOf(id));
   else { open.set(id, null); show(id, true); }
   settle(true, id);
   sync();
 }
+/** In place, what closes makes the thread shorter. `stay` keeps its row where it is in the window: what is above it is
+    closed at once, unseen, and of a long one that was being read only the part in the window is seen to go. */
+function shut(ids: string[], stay?: Element | null) {
+  const all = () => ids.forEach((id) => drop(id, true));
+  if (WIDE.matches || !stay) return all();
+  const row = rowBtn(stay).getBoundingClientRect();
+  const body = stay.querySelector<HTMLElement>('.body')!;
+  const was = body.getBoundingClientRect();
+  const read = stay.classList.contains('open') ? row.bottom - was.top : 0; // how much of it is behind its row
+  const cut = ids.map(recOf).filter((r) => r && (r === stay ? read > 1 : r.compareDocumentPosition(stay) & Node.DOCUMENT_POSITION_FOLLOWING)) as HTMLElement[];
+  wrap.style.overflowAnchor = 'none';
+  cut.forEach((r) => r.classList.add('cut'));
+  all();
+  scrollBy({ top: stay.getBoundingClientRect().top - row.top, behavior: 'instant' });
+  cut.forEach((r) => r.classList.remove('cut'));
+  if (read > 1 && !calm.matches) {
+    const how = { duration: OUT, easing: EASE };
+    const rows = `${was.height}px`;
+    body.animate([{ height: `${was.height - read}px`, gridTemplateRows: rows, overflow: 'clip' }, { height: '0px', gridTemplateRows: rows, overflow: 'clip' }], how);
+    body.firstElementChild!.animate([{ translate: `0 ${-read}px` }, { translate: `0 ${-read}px` }], how);
+  }
+  setTimeout(() => { if (!holds.length) wrap.style.overflowAnchor = ''; }, IN);
+}
 function closeAll() {
-  [...open.keys()].forEach((id) => drop(id, true));
+  shut([...open.keys()], [...line.querySelectorAll('.rec')].find((r) => r.getBoundingClientRect().bottom > BAR + 8));
   settle(true);
   sync();
 }
