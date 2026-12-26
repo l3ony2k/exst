@@ -4,6 +4,8 @@
 .stage{display:grid;grid-template-columns:var(--strip) minmax(0,30rem);gap:var(--gap);padding:0 68px 0 var(--left);position:relative;z-index:0}
 .strip{grid-area:1/1;position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
 .lok-page{overflow-x:clip}
+/* Every day has its place already: Safari would move the page when squares are drawn */
+html{overflow-anchor:none}
 .mo{position:relative;content-visibility:auto}
 .mo>span{position:absolute;left:0;top:0;width:var(--lab);line-height:20px;font-size:12px;color:var(--lok-muted);background:var(--lok-bg)}
 .mo>span.y{color:var(--lok-text);font-weight:600}

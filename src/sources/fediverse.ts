@@ -55,16 +55,29 @@ export function fromStatus(s: Status, allow = ['public']): Entry | null {
 const API = 'https://rex.cat/api/v1/accounts';
 const ACCOUNT = '01QQK4FHH1T4CDKX7SYB35KPSF';
 
+const OPEN = new Set(['public', 'unlisted']);
+
+/** Every visit also reads one older page, to notice what was deleted there: about half a day for all of them. This is where that is. */
+interface Step { id: string; at: number }
+
 export const fediverse: Source = {
   id: 'fediverse',
   every: 15,
-  async pull({ FEDI_ACCESS_TOKEN }) {
-    const list = await getJson<Status[]>(`${API}/${ACCOUNT}/statuses?limit=40&exclude_reblogs=true`, FEDI_ACCESS_TOKEN);
+  async pull({ FEDI_ACCESS_TOKEN }, state) {
+    const open = (before = '') => getJson<Status[]>(`${API}/${ACCOUNT}/statuses?limit=40&exclude_reblogs=true${before && `&max_id=${before}`}`, FEDI_ACCESS_TOKEN);
+    const list = await open();
+    const top = list.at(-1);
+    const step = (state as Step | null | undefined) ?? (top && { id: top.id, at: Date.parse(top.created_at) });
+    const older = step ? await open(step.id) : [];
+    const end = older.at(-1);
+    const next: Step | null = end ? { id: end.id, at: Date.parse(end.created_at) } : null;
     return {
       entries: list.map((s) => fromStatus(s)).filter((e) => e !== null),
       // An unlisted post may have been let in by hand.
       present: list.filter((s) => s.visibility === 'unlisted').map((s) => `fediverse:${s.id}`),
-      completeSince: list.length ? Date.parse(list.at(-1)!.created_at) : undefined,
+      completeSince: top && Date.parse(top.created_at),
+      past: step && next ? { from: next.at, to: step.at, ids: older.filter((s) => OPEN.has(s.visibility)).map((s) => `fediverse:${s.id}`) } : undefined,
+      state: next,
     };
   },
 };

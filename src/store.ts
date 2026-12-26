@@ -71,15 +71,10 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
   }
 
   if (pull.completeSince !== undefined) {
-    const present = JSON.stringify([...visible.map((v) => v.entry.id), ...(pull.present ?? [])]);
-    // The oldest moment itself is left out: another entry may share it.
-    const absent = 'source = ?1 AND at > ?2 AND gone = 0 AND id NOT IN (SELECT value FROM json_each(?3))';
-    writes.push(
-      db.prepare('UPDATE entries SET missing = 0 WHERE missing > 0 AND gone = 0 AND id IN (SELECT value FROM json_each(?))').bind(present),
-      db.prepare(`UPDATE entries SET missing = missing + 1 WHERE ${absent}`).bind(source, pull.completeSince, present),
-      db.prepare(`${EMPTY} AND at > ?3`).bind(now, source, pull.completeSince),
-    );
+    const ids = [...visible.map((v) => v.entry.id), ...(pull.present ?? [])];
+    writes.push(...(await between(db, source, { from: pull.completeSince, to: Number.MAX_SAFE_INTEGER, ids }, now)));
   }
+  if (pull.past) writes.push(...(await between(db, source, pull.past, now)));
   if (pull.all) writes.push(...(await lookedThrough(db, source, pull.all, now)));
   if (writes.length) {
     // A thread is shown whole in every month it touches, so all of those months are new now.
@@ -94,6 +89,27 @@ export async function save(db: D1Database, source: SourceId, pull: Pull, now: nu
     await db.batch(writes);
   }
   return changed;
+}
+
+/**
+ * Counts what should be between two moments and was not found, and empties what was not found the last time either.
+ * The moments themselves are left out: another entry may share them.
+ */
+async function between(db: D1Database, source: SourceId, { from, to, ids }: NonNullable<Pull['past']>, now: number): Promise<D1PreparedStatement[]> {
+  const there = JSON.stringify(ids);
+  const range = 'source = ?1 AND at > ?2 AND at < ?3 AND gone = 0';
+  const absent = `${range} AND id NOT IN (SELECT value FROM json_each(?4))`;
+  const lost = (await db.prepare(`SELECT COUNT(*) AS n FROM entries WHERE ${absent}`).bind(source, from, to, there).first<{ n: number }>())!.n;
+  // More gone than left, and many: a fault over there, not a choice
+  if (lost > Math.max(10, ids.length)) {
+    console.warn(`${source}: ${lost} not found, left as they are`);
+    return [];
+  }
+  return [
+    db.prepare('UPDATE entries SET missing = 0 WHERE missing > 0 AND gone = 0 AND id IN (SELECT value FROM json_each(?))').bind(there),
+    db.prepare(`UPDATE entries SET missing = missing + 1 WHERE ${absent}`).bind(source, from, to, there),
+    db.prepare(`${EMPTY} AND at > ?3 AND at < ?4`).bind(now, source, from, to),
+  ];
 }
 
 /** After a look through everything: counts what was not there, and empties what was not there the last time either. */
@@ -117,9 +133,10 @@ async function lookedThrough(db: D1Database, source: SourceId, { since, ids }: N
   ];
 }
 
-/** Pictures by id. Those not known yet are looked up, a few per visit; one that fails waits for the next visit. */
-async function covers(db: D1Database, ids: string[], find: (id: string) => Promise<string>): Promise<Map<string, string>> {
-  if (!ids.length) return new Map();
+/** Pictures by id, and which of them are new. Those not known yet are looked up, a few per visit; one that fails waits for the next visit. */
+async function covers(db: D1Database, ids: string[], find: (id: string) => Promise<string>): Promise<{ found: Map<string, string>; fresh: Set<string> }> {
+  const fresh = new Set<string>();
+  if (!ids.length) return { found: new Map(), fresh };
   const { results } = await db
     .prepare('SELECT DISTINCT value AS id, image FROM json_each(?) LEFT JOIN covers ON covers.id = value')
     .bind(JSON.stringify(ids))
@@ -129,20 +146,19 @@ async function covers(db: D1Database, ids: string[], find: (id: string) => Promi
     try {
       found.set(id, await find(id));
       await db.prepare('INSERT OR IGNORE INTO covers (id, image) VALUES (?, ?)').bind(id, found.get(id)!).run();
-    } catch {
-      break;
-    }
+      fresh.add(id);
+    } catch { /* one that is gone must not hold up the others */ }
   }
-  return found;
+  return { found, fresh };
 }
 /** The feed of the blog has no pictures; the posts themselves name one. */
 async function withPictures(db: D1Database, entries: Entry[]): Promise<Entry[]> {
   const posts = entries.filter((e) => e.source === 'blog');
-  const known = await covers(db, posts.map((e) => e.url), async (url) => pictureOf(await (await get(url)).text()));
+  const { found: known } = await covers(db, posts.map((e) => e.url), async (url) => pictureOf(await (await get(url)).text()));
   return entries.map((e) => (e.source === 'blog' && known.get(e.url) ? { ...e, card: { url: e.url, image: known.get(e.url) } } : e));
 }
 
-/** Stores new plays and returns the days they belong to, counted again. */
+/** Stores new plays and returns the days they belong to, counted again. So are days whose covers were found only now. */
 async function saveListens(db: D1Database, listens: Listen[]): Promise<Entry[]> {
   if (!listens.length) return [];
   const added = await db
@@ -153,9 +169,9 @@ async function saveListens(db: D1Database, listens: Listen[]): Promise<Entry[]> 
     )
     .bind(JSON.stringify(listens))
     .all<{ at: number }>();
-  const days = [...new Set(added.results.map((r) => dayOf(r.at)))];
+  const { fresh } = await covers(db, listens.flatMap((l) => l.album ?? []), coverOf);
+  const days = [...new Set([...added.results, ...listens.filter((l) => l.album && fresh.has(l.album))].map((r) => dayOf(r.at)))];
   if (!days.length) return [];
-  await covers(db, listens.flatMap((l) => l.album ?? []), coverOf);
   const rows = await db.batch<Listen>(
     days.map((day) =>
       db.prepare('SELECT at, track, artist, url, image AS cover FROM listens LEFT JOIN covers ON covers.id = album WHERE at >= ? AND at < ?').bind(startOf(day), startOf(day) + DAY)),

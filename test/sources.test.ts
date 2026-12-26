@@ -1,11 +1,12 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { fromBlock, type Block } from '../src/sources/arena.ts';
 import { opening, parsePosts, parseStatuses, pictureOf } from '../src/sources/atom.ts';
 import { fromFeedItem, fullText, type FeedItem } from '../src/sources/bluesky.ts';
 import { fromStatus, type Status } from '../src/sources/fediverse.ts';
-import { dayOfMusic } from '../src/sources/music.ts';
+import { dayOfMusic, music } from '../src/sources/music.ts';
 import { fromMark } from '../src/sources/neodb.ts';
 import { plain } from '../src/text.ts';
+import type { Secrets } from '../src/types.ts';
 
 const status = (over: Partial<Status> = {}): Status => ({
   id: '1', created_at: '2026-01-02T03:04:05Z', url: 'https://f.example/1', visibility: 'public', content: '<p>hi</p>',
@@ -78,4 +79,31 @@ test('a post shows how it starts, how long it is, and its picture', () => {
   expect(opening(html)).toEqual({ text: 'One two\n\nThree', minutes: 6 });
   expect(pictureOf('<meta property="og:image" content="https://i.imgur.com/XZdljkK.png">')).toBe('https://i.imgur.com/XZdljkKl.png');
   expect(pictureOf('<title>x</title>')).toBe('');
+});
+
+test('music catches up after a long break, a few pages per visit, and then rests', async () => {
+  // 600 plays, one a minute; the first 100 are known
+  const all = Array.from({ length: 600 }, (_, i) => (i + 1) * 60);
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    asked.push(url);
+    const q = new URL(url).searchParams;
+    const max = Number(q.get('max_ts') ?? Infinity);
+    const listens = all.filter((t) => t < max).reverse().slice(0, Number(q.get('count')))
+      .map((t) => ({ listened_at: t, track_metadata: { track_name: `s${t}`, artist_name: 'a' } }));
+    return Response.json({ payload: { listens } });
+  });
+  const got = new Set<number>();
+  let state: unknown = { until: 6000 };
+  for (let i = 0; i < 4; i++) {
+    const pull = await music.pull({} as Secrets, state);
+    pull.listens!.forEach((l) => got.add(l.at));
+    state = pull.state;
+  }
+  expect(state).toEqual({ until: 36000 });
+  expect([...got].filter((t) => t > 6_000_000)).toHaveLength(500);
+  asked.length = 0;
+  await music.pull({} as Secrets, state);
+  expect(asked).toHaveLength(1);
+  vi.unstubAllGlobals();
 });

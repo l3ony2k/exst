@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { dayOf } from '../src/days.ts';
 import { FOLD_NOTE, foldSql, month, overview, save, toRows, versionOf } from '../src/store.ts';
 import { syncNext, wait } from '../src/sync.ts';
@@ -91,6 +91,20 @@ test('a look through everything: what is on no shelf twice is emptied, what move
   expect(await gone()).toEqual(['neodb:w0:done']);
 });
 
+test('an older page: what is gone from it twice is emptied, the rest stays, nothing is added, and a fault empties nothing', async () => {
+  await save(db, 'status', { entries: Array.from({ length: 30 }, (_, i) => entry(i)) }, 1);
+  const ids = Array.from({ length: 8 }, (_, i) => `status:${i + 11}`);
+  const past = (list: string[]) => save(db, 'status', { entries: [], past: { from: entry(10).at, to: entry(19).at, ids: list } }, 2);
+  const gone = async () => (await month(db, '2026-01')).filter((e) => e.gone).map((e) => e.id);
+  await past([...ids.slice(1), 'status:900']);
+  expect(await gone()).toEqual([]);
+  await past(ids.slice(1));
+  expect(await gone()).toEqual(['status:11']);
+  expect(await month(db, '2026-01')).toHaveLength(30);
+  for (let i = 0; i < 3; i++) await save(db, 'status', { entries: [], completeSince: at - 1 }, 3);
+  expect(await gone()).toEqual(['status:11']);
+});
+
 test('held entries never come in, nor do replies to them', async () => {
   await db.prepare("INSERT INTO held VALUES ('status:1')").run();
   await save(db, 'status', { entries: [entry(1), entry(2, { parent: 'status:1' }), entry(3)] }, 1);
@@ -103,6 +117,20 @@ test('plays add up over visits', async () => {
   expect(await save(db, 'music', { entries: [], listens: [play(1), play(2)] }, 2)).toBe(0);
   await save(db, 'music', { entries: [], listens: [play(2), play(3)] }, 3);
   expect((await month(db, '2026-01'))[0]!.music!.plays).toBe(3);
+});
+
+test('a cover that is found late still reaches its day, and one that fails does not hold up the others', async () => {
+  const play = (n: number) => ({ at: at + n, track: `s${n}`, artist: 'A', url: null, album: `a${n}` });
+  let down = true;
+  vi.stubGlobal('fetch', async (url: string) =>
+    down || url.includes('a1') ? new Response('', { status: 404 }) : Response.json({ thumbnail_url: `https://i.scdn.co/image/ab67616d00001e02${'a'.repeat(24)}` }));
+  const visit = (now: number) => save(db, 'music', { entries: [], listens: [play(1), play(2)] }, now);
+  await visit(1);
+  down = false;
+  expect(await visit(2)).toBe(1);
+  expect((await month(db, '2026-01'))[0]!.music!.tracks.map((t) => !!t.cover).sort()).toEqual([false, true]);
+  expect(await visit(3)).toBe(0);
+  vi.unstubAllGlobals();
 });
 
 test('a source that fails waits longer and does not hold up the others', async () => {

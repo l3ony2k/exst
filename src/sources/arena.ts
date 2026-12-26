@@ -38,17 +38,29 @@ export function fromBlock(b: Block): Entry | null {
   };
 }
 
+const oldest = (data: Block[]) => (data.length ? Date.parse(data.at(-1)!.connection.connected_at) : undefined);
+
+/** Every visit also reads one older page, to notice what was deleted there. This is where that is. */
+interface Step { page: number; at: number }
+
 export const arena: Source = {
   id: 'arena',
   every: 30,
-  async pull({ ARENA_ACCESS_TOKEN }) {
-    const { data } = await getJson<{ data: Block[] }>(
-      'https://api.are.na/v3/channels/journaling-and-healing/contents?per=25&sort=created_at_desc',
+  async pull({ ARENA_ACCESS_TOKEN }, state) {
+    const open = async (page: number) => (await getJson<{ data: Block[] }>(
+      `https://api.are.na/v3/channels/journaling-and-healing/contents?per=25&page=${page}&sort=created_at_desc`,
       ARENA_ACCESS_TOKEN,
-    );
+    )).data;
+    const data = await open(1);
+    const since = oldest(data);
+    const step = (state as Step | null | undefined) ?? (since ? { page: 2, at: since } : undefined);
+    const older = step ? await open(step.page) : [];
+    const from = oldest(older);
     return {
       entries: data.map(fromBlock).filter((e) => e !== null),
-      completeSince: data.length ? Date.parse(data.at(-1)!.connection.connected_at) : undefined,
+      completeSince: since,
+      past: step && from ? { from, to: step.at, ids: older.map(fromBlock).flatMap((e) => e?.id ?? []) } : undefined,
+      state: step && from ? { page: step.page + 1, at: from } satisfies Step : null,
     };
   },
 };

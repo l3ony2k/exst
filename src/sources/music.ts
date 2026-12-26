@@ -49,13 +49,30 @@ export function dayOfMusic(day: string, listens: Listen[]): Entry {
   };
 }
 
+/** Everything up to `until` is here. After a long break there is more than one page since then: `back` is how far down it has been read. In seconds. */
+interface Reached { until: number; back?: number }
+
 export const music: Source = {
   id: 'music',
   every: 10,
-  async pull() {
-    const { payload } = await getJson<{ payload: { listens: RawListen[] } }>(
-      'https://api.listenbrainz.org/1/user/lok/listens?count=50',
-    );
-    return { entries: [], listens: payload.listens.map(fromListen) };
+  async pull(_, state) {
+    const open = async (query: string) =>
+      (await getJson<{ payload: { listens: RawListen[] } }>(`https://api.listenbrainz.org/1/user/lok/listens?${query}`)).payload.listens;
+    const old = state as Reached | undefined;
+    const top = await open('count=50');
+    if (!top.length) return { entries: [] };
+    const until = old?.until;
+    let back: number | undefined = until === undefined ? undefined : (old?.back ?? top.at(-1)!.listened_at);
+    for (let pages = 0; until !== undefined && back !== undefined && back > until && pages < 2; pages++) {
+      const more = await open(`count=100&max_ts=${back}`);
+      top.push(...more);
+      back = more.at(-1)?.listened_at;
+    }
+    const caught = until === undefined || back === undefined || back <= until;
+    return {
+      entries: [],
+      listens: top.map(fromListen),
+      state: (caught ? { until: top[0]!.listened_at } : { until, back }) satisfies Reached,
+    };
   },
 };

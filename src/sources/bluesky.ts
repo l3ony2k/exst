@@ -100,17 +100,31 @@ export function fromFeedItem({ reason, post }: FeedItem): Entry | null {
   };
 }
 
+const oldest = (feed: FeedItem[]) => {
+  const own = feed.filter((f) => !f.reason).map((f) => Date.parse(f.post.record.createdAt));
+  return own.length ? Math.min(...own) : undefined;
+};
+
+/** Every visit also reads one older page, to notice what was deleted there. This is where that is. */
+interface Step { cursor: string; at: number }
+
 export const bluesky: Source = {
   id: 'bluesky',
   every: 15,
-  async pull() {
-    const { feed } = await getJson<{ feed: FeedItem[] }>(
-      `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${HANDLE}&limit=30&filter=posts_with_replies`,
+  async pull(_, state) {
+    const open = (cursor = '') => getJson<{ feed: FeedItem[]; cursor?: string }>(
+      `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${HANDLE}&limit=30&filter=posts_with_replies${cursor && `&cursor=${encodeURIComponent(cursor)}`}`,
     );
-    const own = feed.filter((f) => !f.reason);
+    const { feed, cursor } = await open();
+    const since = oldest(feed);
+    const step = (state as Step | null | undefined) ?? (cursor && since ? { cursor, at: since } : undefined);
+    const older = step && (await open(step.cursor));
+    const from = older && oldest(older.feed);
     return {
       entries: feed.map(fromFeedItem).filter((e) => e !== null),
-      completeSince: own.length ? Math.min(...own.map((f) => Date.parse(f.post.record.createdAt))) : undefined,
+      completeSince: since,
+      past: step && from ? { from, to: step.at, ids: older!.feed.filter((f) => !f.reason).map((f) => `bluesky:${key(f.post.uri)}`) } : undefined,
+      state: step && older?.cursor ? { cursor: older.cursor, at: from ?? step.at } satisfies Step : null,
     };
   },
 };

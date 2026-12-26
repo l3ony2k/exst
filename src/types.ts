@@ -54,6 +54,8 @@ export interface Pull {
   completeSince?: number;
   /** Ids that still exist there but are not public: not new here, and not deleted either. */
   present?: string[];
+  /** One older page: what there is between two moments, both left out. For deletions only, so nothing on it is new here. */
+  past?: { from: number; to: number; ids: string[] };
   listens?: Listen[];
   /** What to hand to the next visit. */
   state?: unknown;

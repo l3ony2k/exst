@@ -85,7 +85,8 @@ export default {
       return response;
     } catch (error) {
       console.error(error);
-      return json({ error: 'something broke here' }, 'no-store', 500);
+      if (key.includes('/api/')) return json({ error: 'something broke here' }, 'no-store', 500);
+      return new Response('ex.st is having a moment. Try again in a minute.', { status: 500, headers: { ...UNLISTED, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   },
   async scheduled(_controller, env) {

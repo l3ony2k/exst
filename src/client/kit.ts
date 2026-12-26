@@ -87,6 +87,12 @@ document.addEventListener('click', (e) => {
     }
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  const other = at(e, '[data-tab]');
+  if (other) {
+    const to = document.getElementById(`tab-${other.dataset.tab}`)!;
+    to.click();
+    to.focus({ preventScroll: true });
+  }
   const opens = at(e, '[data-dialog]');
   if (opens) {
     const dialog = document.getElementById(opens.dataset.dialog!) as HTMLDialogElement;

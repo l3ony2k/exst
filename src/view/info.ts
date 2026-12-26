@@ -44,8 +44,10 @@ const TABS = { about: 'About', projects: 'Projects', buttons: 'Buttons', status:
 type Tab = keyof typeof TABS;
 
 /** Both pictures are named, and only the one that is shown is fetched. */
-const badges = `<div class="x-badges">${PLACES.map(([to, src, name]) =>
-  `<a href="${esc(to)}"${to.startsWith('http') ? ` ${OUT}` : ''} aria-label="${esc(name)}">${['', '-light'].map((end) => `<img class="on${end || '-dark'}" src="${src}${end}.gif" width="88" height="31" alt="" loading="lazy">`).join('')}</a>`).join('')}</div>`;
+const badge = (src: string) => ['', '-light'].map((end) => `<img class="on${end || '-dark'}" src="${src}${end}.gif" width="88" height="31" alt="" loading="lazy">`).join('');
+/** This site's own comes first: the one that looks like the view it is on. It leads to all of them. */
+const badges = (here: string) => `<div class="x-badges"><button type="button" data-tab="buttons" aria-label="Buttons of ex.st">${badge(`/88x31-${here}`)}</button>${PLACES.map(([to, src, name]) =>
+  `<a href="${esc(to)}"${to.startsWith('http') ? ` ${OUT}` : ''} aria-label="${esc(name)}">${badge(src)}</a>`).join('')}</div>`;
 
 const projects = `<ul class="x-projects">${PROJECTS.map((p) =>
   `<li><img src="/projects/${p.pic}.webp" width="520" height="292" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
@@ -75,9 +77,9 @@ function span(o: Overview, all: Map<SourceId, Map<number, number>>): [number, nu
   return [parts(toNum(o.start)).y, parts(last).y];
 }
 
-export function info(brand: string, o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number): string {
+export function info(here: string, brand: string, o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number): string {
   const inside: Record<Tab, string> = {
-    about: `<div class="x-say">${ABOUT.map((p) => `<p>${p}</p>`).join('')}</div>${badges}<div class="x-big">${brand}</div>`,
+    about: `<div class="x-say">${ABOUT.map((p) => `<p>${p}</p>`).join('')}</div>${badges(here)}<div class="x-big">${brand}</div>`,
     projects,
     buttons,
     status: status(o, all, total, each),
