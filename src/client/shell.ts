@@ -92,7 +92,7 @@ export function shell(view: View) {
   theme();
   take();
   // When each source was last read
-  document.querySelector('[data-dialog="about"]')!.addEventListener('click', () => {
+  document.querySelector('[data-dialog="info"]')!.addEventListener('click', () => {
     document.querySelectorAll<HTMLElement>('[data-checked]').forEach((e) => {
       const min = Math.max(0, Math.round((Date.now() - Number(e.dataset.checked)) / 60_000));
       e.textContent = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 2880 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} d ago`;
@@ -115,13 +115,13 @@ export function shell(view: View) {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('x-live')));
 }
 
-/** The badges under About: a press copies one, as HTML to paste or as the address of the picture. */
+/** The badges under Info: a press copies one, as HTML to paste or as the address of the picture. */
 function take() {
-  $('about').addEventListener('click', async (e) => {
+  $('info').addEventListener('click', async (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-take]');
     if (!b) return;
     const src = `https://ex.st/${b.dataset.take}`;
-    const link = $('about').querySelector<HTMLInputElement>('[name=take]:checked')!.value === 'link';
+    const link = $('info').querySelector<HTMLInputElement>('[name=take]:checked')!.value === 'link';
     const text = link ? src : `<a href="https://ex.st"><img src="${src}" width="88" height="31" alt="ex.st"></a>`;
     b.textContent = (await copy(text, b)) ? 'Copied' : 'Failed';
     clearTimeout(Number(b.dataset.timer));

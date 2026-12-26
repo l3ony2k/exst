@@ -15,7 +15,7 @@ One Cloudflare Worker with a D1 database. Every two minutes it visits at most on
 | `src/client/` | what runs in the browser: one file and one stylesheet per view. `lok/` is a copy of lok-design-system |
 | `migrations/` | database tables |
 | `scripts/` | the one-time import of old entries, and `fold.ts` |
-| `src/view/about.ts` | the five tabs of About: the words, the projects, the badges. `npm run deploy` refuses while `DRAFTS` names a tab |
+| `src/view/info.ts` | the four tabs of Info: the words, the projects, the badges. `npm run deploy` refuses while `DRAFTS` names a tab |
 | `scripts/badges.py`, `scripts/og.mjs` | draw the 88x31 badges and `public/og.png`, pixel by pixel |
 
 ## Rules

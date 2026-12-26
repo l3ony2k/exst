@@ -5,7 +5,7 @@
 Every picture is a grid of these six greys, and one green light. Each is also made in light, by the
 colours of the light ones there. The ones to take have short addresses, the first being the default:
 88x31.gif, 88x31-light.gif, then 88x31-cat.gif, 88x31-cat-light.gif and so on. The one for the address
-i@ex.st is only shown under About; its other two drawings are kept in scripts/spare.
+i@ex.st is only shown under Info; its other two drawings are kept in scripts/spare.
 """
 import subprocess, tempfile
 from pathlib import Path

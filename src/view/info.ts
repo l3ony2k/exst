@@ -1,4 +1,4 @@
-// About: five tabs. All that they say is here, apart from the numbers under Status.
+// Info: four tabs. All that they say is here, apart from the numbers under Status.
 import type { Overview, SourceId } from '../types.ts';
 import { perYear } from './calendar.ts';
 import { CROSS, KEYS, mark, SRC } from './render.ts';
@@ -14,17 +14,12 @@ declare global {
  * The tabs whose words lok has not written yet. They are marked as drafts while developing, and
  * `npm run deploy` refuses to run as long as one is named here. Take a name out once the words are lok's own.
  */
-export const DRAFTS: readonly Tab[] = ['this', 'me', 'projects'];
+export const DRAFTS: readonly Tab[] = ['about', 'projects'];
 
 /** One paragraph each, as HTML. The first is set larger. */
-const THIS = [
-  'This is <i>exist</i> with the i missing. Only its dot is left.',
-  'It gathers what I leave around the web, one day at a time, and that is how the i gets filled in.',
-];
-
-/** From lok.computer, where lok wrote it. */
-const ME = [
-  "Hello there, and welcome! I'm Leon / Lok, a curious soul who finds joy in exploring every corner of the web. I'm not a designer or developer, I just love creating and tinkering digital / physical things.",
+const ABOUT = [
+  "I treasure memories, and I don't want mine scattered all over the web. So I made a place that brings them together.",
+  "I'm Leon / Lok. I like exploring every corner of the web, and I love creating and tinkering with digital / physical things.",
 ];
 
 /** 88 by 31 each: where it goes, its picture, which has a `-light` one beside it, and what it says. */
@@ -34,7 +29,7 @@ const PLACES = [
   ['https://l3on.site', '/badges/l3on-site', 'l3on.site'],
 ] as const;
 
-/** The words are from lok.computer too. Pictures are 520 by 292, in public/projects. */
+/** The words are from lok.computer. Pictures are 520 by 292, in public/projects. */
 const PROJECTS = [
   { name: 'lok.computer', pic: 'computer', site: 'https://lok.computer', repo: 'lok-computer', say: 'A mini desktop-like environment with modular apps including are.na browser, weather app, and more.' },
   { name: 'are.na blocks canvas', pic: 'canvas', site: 'https://abc.lok.computer', repo: 'are.na-blocks-canvas', say: 'A visual tool for exploring are.na blocks in a canvas interface. Allows you to interact with are.na blocks in a more spatial and intuitive way.' },
@@ -45,11 +40,8 @@ const PROJECTS = [
 /** The badges to take, each also in light. The first is the default. */
 const BUTTONS = ['88x31', '88x31-dots', '88x31-tape', '88x31-cat'];
 
-/** On a phone what is in the <span> is left out: the title says it already. */
-const TABS = { this: '<span>About </span>this', me: '<span>About </span>me', projects: 'Projects', buttons: 'Buttons', status: 'Status' };
+const TABS = { about: 'About', projects: 'Projects', buttons: 'Buttons', status: 'Status' };
 type Tab = keyof typeof TABS;
-
-const says = (all: string[]) => `<div class="x-say">${all.map((p) => `<p>${p}</p>`).join('')}</div>`;
 
 /** Both pictures are named, and only the one that is shown is fetched. */
 const badges = `<div class="x-badges">${PLACES.map(([to, src, name]) =>
@@ -83,17 +75,16 @@ function span(o: Overview, all: Map<SourceId, Map<number, number>>): [number, nu
   return [parts(toNum(o.start)).y, parts(last).y];
 }
 
-export function about(brand: string, o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number): string {
+export function info(brand: string, o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number): string {
   const inside: Record<Tab, string> = {
-    this: `<div class="x-big">${brand}</div>${says(THIS)}`,
-    me: says(ME) + badges,
+    about: `<div class="x-big">${brand}</div><div class="x-say">${ABOUT.map((p) => `<p>${p}</p>`).join('')}</div>${badges}`,
     projects,
     buttons,
     status: status(o, all, total, each),
   };
   const names = Object.keys(TABS) as Tab[];
   const draft = (t: Tab) => (import.meta.env.DEV && DRAFTS.includes(t) ? '<p class="x-draft">Draft. lok has to write this before it goes live.</p>' : '');
-  return `<dialog class="lok-dialog x-about" id="about" aria-labelledby="about-t"><h2 class="lok-window-title"><span class="lok-cut" id="about-t">About</span><button class="lok-btn lok-btn-icon" data-close aria-label="Close">${CROSS}</button></h2>
-<div class="lok-tabs" role="tablist" aria-label="About">${names.map((t, i) => `<button class="lok-tab" type="button" role="tab" id="tab-${t}" aria-controls="about-${t}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${TABS[t]}</button>`).join('')}</div>
-${names.map((t, i) => `<div class="x-room" role="tabpanel" id="about-${t}" aria-labelledby="tab-${t}" tabindex="0"${i ? ' hidden' : ''}>${draft(t)}${inside[t]}</div>`).join('\n')}</dialog>`;
+  return `<dialog class="lok-dialog x-info" id="info" aria-labelledby="info-t"><h2 class="lok-window-title"><span class="lok-cut" id="info-t">Info</span><button class="lok-btn lok-btn-icon" data-close aria-label="Close">${CROSS}</button></h2>
+<div class="lok-tabs" role="tablist" aria-label="Info">${names.map((t, i) => `<button class="lok-tab" type="button" role="tab" id="tab-${t}" aria-controls="info-${t}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${TABS[t]}</button>`).join('')}</div>
+${names.map((t, i) => `<div class="x-room" role="tabpanel" id="info-${t}" aria-labelledby="tab-${t}" tabindex="0"${i ? ' hidden' : ''}>${draft(t)}${inside[t]}</div>`).join('\n')}</dialog>`;
 }

@@ -12,7 +12,7 @@
 .x-mark i::after{height:.53em;bottom:0;transform:scaleY(0);transform-origin:bottom}
 :is(a,button,h1):hover>.x-mark i::before,.x-mark:hover i::before{transform:translateY(-.66em)}
 :is(a,button,h1):hover>.x-mark i::after,.x-mark:hover i::after{transform:none}
-/* the name is a title that can be pressed; only the word About, in the thread, looks like a button */
+/* the name is a title that can be pressed; only the word Info, in the thread, looks like a button */
 .x-brand .x-mark{font-size:16px}body:not(.at-top) .x-brand,.x-brand:not(:has(.x-ask)){padding-inline:0;color:var(--lok-text);background:none;border-color:transparent;box-shadow:none}
 .lok-btn[aria-current]{color:var(--lok-text);background:var(--lok-control-on)}
 .x-lead{display:flex;align-items:baseline;gap:8px;min-width:0}
@@ -115,14 +115,14 @@ a:hover>.x-out{translate:1px -1px}
 .x-hint{position:fixed;z-index:20;box-sizing:border-box;max-width:min(360px,calc(100vw - 16px));padding:7px 10px 8px;font-size:13px;line-height:20px;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu);pointer-events:none}
 .x-hint small{display:block;font-size:11px;line-height:16px;color:var(--lok-muted)}
 .x-hint p{display:flex;align-items:center;gap:7px;margin:2px 0 0}.x-hint p>span:not([class]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.x-hint :is(.x-ico,.x-more){flex:none}.x-hint .x-more{margin:0}
-/* about: tabs over panels. As tall for one as for another, so that nothing jumps */
-.x-about{width:min(600px,calc(100vw - 24px));height:min(620px,calc(100dvh - 32px));max-height:none;padding:0}
-.x-about .lok-tabs{flex:none}.x-about .lok-tab{font:inherit;line-height:1;flex-shrink:0}
+/* info: tabs over panels. As tall for one as for another, so that nothing jumps */
+.x-info{width:min(600px,calc(100vw - 24px));height:min(620px,calc(100dvh - 32px));max-height:none;padding:0}
+.x-info .lok-tabs{flex:none}.x-info .lok-tab{font:inherit;line-height:1;flex-shrink:0}
 .x-room{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;outline:0}.x-room[hidden]{display:none}.x-room:focus-visible{box-shadow:inset 0 0 0 2px var(--lok-focus)}
 .x-room h3{margin:0;font-size:inherit;font-weight:600}
 .x-draft{margin:0;padding:6px 24px;font-size:12px;line-height:20px;color:var(--lok-bg);background:var(--lok-text)}
 .x-big{display:grid;place-items:center;height:168px;font-size:76px;border-bottom:1px solid var(--lok-line-inner);background:radial-gradient(circle,var(--lok-dot) 1px,transparent 1px) center/20px 20px var(--lok-bg)}
-.x-about[open] .x-big i::before{animation:x-dot 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}.x-about[open] .x-big i::after{animation:x-stem 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}
+.x-info[open] .x-big i::before{animation:x-dot 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}.x-info[open] .x-big i::after{animation:x-stem 3.2s .5s cubic-bezier(.2,.8,.2,1) 1}
 @keyframes x-dot{12%,82%{transform:translateY(-.66em)}}@keyframes x-stem{12%,82%{transform:none}}
 .x-say{padding:20px 24px 4px;line-height:1.7}.x-say p{margin:0 0 12px;color:var(--lok-muted)}.x-say p:first-child{font-size:16px;color:var(--lok-text)}
 /* status: the whole in three figures, then a line for every source */
@@ -141,8 +141,8 @@ a:hover>.x-out{translate:1px -1px}
 /* the badges to take: dark and light beside each other */
 .x-take{padding:20px 24px 24px}.x-take ul{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 0;padding:0;list-style:none}.x-take li{display:flex;align-items:center;gap:10px}.x-take img{display:block;image-rendering:pixelated}.x-take .lok-btn{width:64px;justify-content:center}
 @media(max-width:560px){.x-big{height:132px;font-size:60px}:is(.x-say,.x-take,.x-projects,.x-draft){padding-inline:16px}.x-projects{grid-template-columns:1fr}.x-take ul{gap:16px}.x-take li{flex-wrap:wrap;gap:6px}.x-take .lok-btn{width:88px}
-.x-facts .lok-stat{padding-inline:12px}.x-facts strong{font-size:16px}.x-places{padding-inline:4px}.x-places>p,.x-places a{grid-template-columns:16px minmax(0,1fr) auto 58px;gap:2px 9px}.x-places>p>:last-child{display:none}.x-places a>*{grid-row:1/3}.x-places a>.x-sum{grid-area:1/4}.x-places a>small:last-child{grid-area:2/4}.x-years i{width:8px}.x-years i::before{scale:.68}.x-span{width:calc(var(--y,12)*8px)}.x-about .lok-tab{padding-inline:6px}.x-about .lok-tab>span{display:none}.x-about .lok-tab::first-letter{text-transform:uppercase}}
-@media(max-width:360px){.x-places :is(.x-years,.x-span){display:none}.x-places>p,.x-places a{grid-template-columns:16px minmax(0,1fr) 58px}.x-places a>.x-sum{grid-area:1/3}.x-places a>small:last-child{grid-area:2/3}.x-about .lok-tab{padding-inline:3px}.x-about .lok-tabs{gap:1px}.x-facts .lok-stat{padding-inline:8px}}
+.x-facts .lok-stat{padding-inline:12px}.x-facts strong{font-size:16px}.x-places{padding-inline:4px}.x-places>p,.x-places a{grid-template-columns:16px minmax(0,1fr) auto 58px;gap:2px 9px}.x-places>p>:last-child{display:none}.x-places a>*{grid-row:1/3}.x-places a>.x-sum{grid-area:1/4}.x-places a>small:last-child{grid-area:2/4}.x-years i{width:8px}.x-years i::before{scale:.68}.x-span{width:calc(var(--y,12)*8px)}.x-info .lok-tab{padding-inline:6px}}
+@media(max-width:360px){.x-places :is(.x-years,.x-span){display:none}.x-places>p,.x-places a{grid-template-columns:16px minmax(0,1fr) 58px}.x-places a>.x-sum{grid-area:1/3}.x-places a>small:last-child{grid-area:2/3}.x-info .lok-tab{padding-inline:3px}.x-info .lok-tabs{gap:1px}.x-facts .lok-stat{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.x-big i::before,.x-big i::after{animation:none!important}}
 
 /* what opens grows out of what was pressed, and goes back into it (motion.ts) */

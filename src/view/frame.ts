@@ -1,7 +1,7 @@
 // The page around every view. Top: where you are, how to look at it, what this is.
 // Bottom, near the thumb: which sources, back to today, light or dark.
 import type { Overview, SourceId } from '../types.ts';
-import { about } from './about.ts';
+import { info } from './info.ts';
 import { counts } from './calendar.ts';
 import { icon, KEYS, SRC, mark } from './render.ts';
 import { SPRITE } from './icons.ts';
@@ -31,11 +31,11 @@ export function frame(here: View, o: Overview, all: Map<SourceId, Map<number, nu
   const item = (k: string, name: string, n: number) =>
     `<button class="lok-menu-item" type="button" role="menuitemcheckbox" aria-checked="${!k}" data-k="${k}"><span>${k ? mark(k as SourceId) : ''}${name}</span><small>${n.toLocaleString('en')}</small></button>`;
   return {
-    top: `${SPRITE}<header class="lok-bar lok-bar-fixed x-head"><div class="x-lead"><button class="lok-btn x-brand" type="button" data-dialog="about" aria-label="About ex.st">${here === 'thread' ? '<span class="x-ask" aria-hidden="true">About</span>' : ''}${MARK}</button><div class="x-where"><b></b><span></span><span></span></div></div><span class="lok-spacer"></span>
+    top: `${SPRITE}<header class="lok-bar lok-bar-fixed x-head"><div class="x-lead"><button class="lok-btn x-brand" type="button" data-dialog="info" aria-label="Info">${here === 'thread' ? '<span class="x-ask" aria-hidden="true">Info</span>' : ''}${MARK}</button><div class="x-where"><b></b><span></span><span></span></div></div><span class="lok-spacer"></span>
 <nav class="lok-join" aria-label="View">${views.join('')}</nav></header>`,
     bottom: `<footer class="lok-bar lok-bar-fixed lok-bar-foot"><button class="lok-btn" id="src" type="button" popovertarget="srcs" aria-haspopup="menu"><span>All sources</span>${icon('M4.5 10L8 6.5l3.5 3.5')}</button><span class="lok-spacer"></span>
 ${here === 'thread' ? '<button class="lok-btn" id="closeall" type="button" data-confirm="" hidden>Close all</button>' : ''}<button class="lok-btn" id="today" type="button" aria-label="Today" disabled>${icon(here === 'tape' ? 'M3 8h9M8.5 4.5L12 8l-3.5 3.5' : 'M8 13V4M4.5 7.5L8 4l3.5 3.5')}<span>Today</span></button><button class="lok-btn lok-btn-icon" id="theme" type="button" aria-label="Light or dark">${icon('M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M8 2.5v11M10 4v8M12 5v6')}</button></footer>
 <div class="lok-menu x-srcs" id="srcs" popover role="menu" aria-label="Sources">${item('', 'All sources', total)}<hr>${KEYS.map((k) => item(k, SRC[k].name, each(k))).join('')}</div>
-${about(MARK, o, all, total, each)}`,
+${info(MARK, o, all, total, each)}`,
   };
 }
