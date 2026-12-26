@@ -7,7 +7,8 @@ import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
 import { ease, IN, media, mix, OUT } from './motion.ts';
-import { dragging, makeRail, type Stop } from './rail.ts';
+import { drift, glide, halt, leap, over, twin } from './leap.ts';
+import { dragging, type How, makeRail, type Stop } from './rail.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
@@ -112,14 +113,16 @@ function stopAt(f: number): Stop | undefined {
   return { at: (i + past / m.lines) / months.length, d: i + k ? m.days[k]!.d : TODAY };
 }
 /** While it is dragged, months are not drawn for it: the day is looked for where they are, else the month is enough. */
-function goRail(d: number, dragged: boolean) {
-  if (!dragged) { rest(0); return go(d); }
+function goRail(d: number, how: How) {
+  if (how === 'press') { rest(500); return leapTo(d); }
+  halt();
+  if (how === 'end') { rest(0); return go(d); }
   rest(120);
   if (d >= TODAY) return go(d);
   const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
   goTo(() => dayIn(i, d));
 }
-const rail = makeRail(stopAt, goRail);
+const rail = makeRail(stopAt, goRail, (d) => { const m = months.find((x) => x.days.at(-1)!.d <= d); if (m) load(m.key).catch(() => {}); });
 
 // Open rows: id -> card beside the thread (wide) or null (opened in place)
 interface Card extends Want { el: HTMLElement; path: SVGPathElement; /** where it is, and is going, from the top of the thread */ now: number | null; to: number; from: number; rx: number; rh: number; w: number; x: number; /** how much of it is there, and since when it grows or goes */ p: number; born: number; left: number; /** where the line meets it */ lx: number; ly: number }
@@ -235,7 +238,7 @@ let opens = 0;
 let raf = 0;
 /** Whether the title is still there: it waits with the thread. */
 const atTop = () => threadAt(holds, scrollY).v < 150;
-const threadTop = () => hold.getBoundingClientRect().top + scrollY;
+const threadTop = () => topOf(hold) + scrollY;
 /** Gives the room to the hold that is on or next. Moving on to another one changes nothing that can be seen. */
 function lay(s = scrollY) {
   let i = 0;
@@ -327,7 +330,7 @@ function settle(move: boolean, opened?: string) {
       lay();
       scrollTo({ top: old.v, behavior: 'instant' });
       for (const c of gone) c.now! += scrollY - s;
-      base = threadTop() - (side.getBoundingClientRect().top + scrollY);
+      base = threadTop() - (topOf(side) + scrollY);
     }
     if (gone.size) run();
     return;
@@ -390,7 +393,7 @@ function settle(move: boolean, opened?: string) {
   const t = performance.now();
   // Under way already, they go on to the new places; else they are there at once
   const glide = !calm.matches && (move || t - moves < IN);
-  base = top - (side.getBoundingClientRect().top + scrollY);
+  base = top - (topOf(side) + scrollY);
   cards.forEach((c, i) => {
     c.to = Math.round(plan.spots[i]!.y);
     c.from = c.now === null ? c.to : c.now + jump;
@@ -441,7 +444,7 @@ addEventListener('resize', () => { settle(false); sync(); });
 mode();
 
 const LINE = 80; // what is under this height is "here"
-const topOf = (e: Element) => e.getBoundingClientRect().top;
+const topOf = (e: Element) => e.getBoundingClientRect().top - drift();
 function monthHere() {
   // Blocks are in order, so halve the search
   let low = 0, high = boxes.length;
@@ -466,7 +469,7 @@ function place() {
   setWhere(day(i, el), atTop());
   if (!boxes[i]) return;
   const r = boxes[i].getBoundingClientRect();
-  rail.at((i + clamp((LINE - r.top) / r.height, 0, 1)) / months.length);
+  rail.at((i + clamp((LINE - r.top + drift()) / r.height, 0, 1)) / months.length);
 }
 let waiting = false;
 addEventListener('scroll', () => {
@@ -501,7 +504,52 @@ function go(d: number) {
   goTo(() => dayIn(i, d));
   place();
 }
+/** Goes to a day so that it can be seen which way it is. */
+function leapTo(d: number) {
+  aim++;
+  const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
+  const off = () => (d >= TODAY ? -scrollY : topOf((i < 0 ? boxes.at(-1) : dayIn(i, d)) ?? line) - 60);
+  const far = off();
+  // While cards hold the thread, scrolling does not move it evenly
+  if (!holds.length && Math.abs(far) < innerHeight * 1.5) glide(off, (px) => scrollBy({ top: px, behavior: 'instant' }), () => go(d));
+  else {
+    const key = months[i]?.key;
+    void leap({ el: wrap, axis: 'Y', way: -Math.sign(far), copy, jump: () => go(d), wait: key && !have(key) ? load(key) : undefined });
+  }
+}
+/** What of the thread and of the cards is in the window, in the same place over it. */
+function copy() {
+  const seen = (e: Element) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  const pane = document.createElement('div');
+  pane.className = 'x-old';
+  const w = pane.appendChild(twin(wrap, false));
+  const s = w.appendChild(twin(stick, false));
+  s.style.position = 'relative';
+  const parts = [...stick.querySelectorAll(':scope>.hero,:scope>#line>*')].filter(seen);
+  const l = twin(line, false);
+  for (const e of parts) (e.matches('.hero') ? s : l).append(twin(e));
+  s.append(l);
+  document.body.append(pane);
+  // By its margin, so that dates which stick to the top of the window do so in the copy
+  const first = parts[0];
+  const r = wrap.getBoundingClientRect();
+  Object.assign(w.style, { margin: '0', translate: 'none', transition: 'none', width: `${r.width}px`, boxSizing: 'border-box', position: 'relative', left: `${r.left}px` });
+  const mine = first && (first.matches('.hero') ? s.querySelector('.hero') : l.firstElementChild);
+  if (first && mine) w.style.marginTop = `${topOf(first) - topOf(mine)}px`;
+  if (open.size) {
+    const lines = s.appendChild(twin(svg as SVGElement));
+    over(lines, svg);
+    for (const c of side.children) {
+      if (!seen(c)) continue;
+      const card = w.appendChild(twin(c as HTMLElement));
+      over(card, c);
+      const from = c.querySelector('.in');
+      if (from) card.querySelector('.in')!.scrollTop = from.scrollTop;
+    }
+  }
+  return pane;
+}
 for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => aim++, { passive: true });
 
 $('closeall').addEventListener('confirm', closeAll);
-shell({ draw, day: () => day(), go });
+shell({ draw, day: () => day(), go, leap: leapTo });

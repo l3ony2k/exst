@@ -3,7 +3,8 @@ import type { Row } from '../types.ts';
 import { briefLong, chain, covers, more, opened, SRC, mark } from '../view/render.ts';
 import { barTop, type Block, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
-import { all as all_, have, isPicked, list, load, loaded, lost, onLoad, picked, rowOf, START, TODAY } from './data.ts';
+import { all as all_, have, isPicked, list, load, loaded, lost, monthOf, onLoad, picked, rowOf, START, TODAY } from './data.ts';
+import { glide, halt, leap, twin } from './leap.ts';
 import { peek } from './peek.ts';
 import { $, clamp, hint, setWhere, shell, dayName } from './shell.ts';
 
@@ -446,13 +447,39 @@ function musicAt(e: MouseEvent, bar?: string): string | undefined {
 
 /** How far the tape is scrolled when a place on the map is in the middle, or as near to it as the ends allow. */
 const under = (e: PointerEvent) => clamp((e.clientX / map.clientWidth) * W - tape.clientWidth / 2, 0, W - tape.clientWidth);
-const seek = (e: PointerEvent) => { tape.scrollLeft = under(e); };
+/** Asks for the months that would be in the window. */
+function need(left: number) {
+  const days = [0, 0.5, 1].map((k) => clamp(START + Math.floor((left + tape.clientWidth * k - PAD) / px), START, TODAY));
+  return [...new Set(days.map(monthOf))].filter((k) => !have(k) && list().some((b) => b.key === k)).map((k) => load(k));
+}
+/** Goes there so that it can be seen which way it is. The line of time itself stays. */
+function leapTo(left: number) {
+  const off = () => left - tape.scrollLeft;
+  const there = () => { tape.scrollLeft = left; paint(); };
+  if (Math.abs(off()) < tape.clientWidth * 1.5) return glide(off, (px) => { tape.scrollLeft += px; }, there);
+  const asked = need(left);
+  void leap({
+    el: inn, axis: 'X', way: -Math.sign(off()), jump: there,
+    copy() {
+      const c = twin(tape, false);
+      c.classList.add('x-old');
+      c.append(twin(inn));
+      tape.after(c);
+      c.scrollLeft = tape.scrollLeft;
+      return c;
+    },
+    wait: asked.length ? Promise.all(asked).then(() => arrived) : undefined,
+  });
+}
+let pressed: number | null = null; // where on the map, until the hand moves on
+const over = [$('zoom'), $('down')];
+let waits = 0; // a hand that rests may press: what is there is asked for before
 /** Frames the part of time that a press goes to. */
 function aim(e: PointerEvent | null) {
   const b = map.querySelector('b');
   if (!b) return;
   b.classList.toggle('on', !!e);
-  if (!e) return;
+  if (!e) { clearTimeout(waits); return over.forEach((o) => o.classList.remove('room')); }
   const left = under(e);
   b.style.left = `${(left / W) * 100}%`;
   b.style.width = `${(tape.clientWidth / W) * 100}%`;
@@ -462,14 +489,26 @@ function aim(e: PointerEvent | null) {
   const middle = ((left + tape.clientWidth / 2) / W) * map.clientWidth;
   const half = name.offsetWidth / 2;
   name.style.left = `${clamp(middle, half + 8, map.clientWidth - half - 8) - half - b.offsetLeft - 1}px`;
+  // What is over the map makes room for the name
+  const r = name.getBoundingClientRect();
+  for (const o of over) {
+    const q = o.getBoundingClientRect();
+    o.classList.toggle('room', q.width > 0 && r.left < q.right + 6 && r.right > q.left - 6);
+  }
+  clearTimeout(waits);
+  waits = window.setTimeout(() => need(left).forEach((p) => p.catch(() => {})), 90);
 }
 map.onpointerdown = (e) => {
   if (box.isOpen()) return box.close();
-  map.setPointerCapture(e.pointerId); seek(e); aim(e);
+  map.setPointerCapture(e.pointerId); aim(e);
+  pressed = e.clientX;
+  leapTo(under(e));
+  map.querySelector('u')!.style.left = map.querySelector('b')!.style.left;
 };
 // Only a press that began here moves it, not one that comes by
 map.onpointermove = (e) => {
-  if (map.hasPointerCapture(e.pointerId)) seek(e);
+  // A hand that trembles does not drag
+  if (map.hasPointerCapture(e.pointerId) && (pressed === null || Math.abs(e.clientX - pressed) >= 4)) { pressed = null; halt(); tape.scrollLeft = under(e); }
   aim(box.isOpen() ? null : e);
 };
 map.onpointerup = (e) => { if (e.pointerType !== 'mouse') aim(null); };
@@ -490,6 +529,7 @@ function scale(to: number, middle = (tape.scrollLeft + tape.clientWidth / 2 - PA
 $('zoom').addEventListener('change', (e) => scale(Number((e.target as HTMLInputElement).value)));
 const dayAt = (left: number) => (left >= W - tape.clientWidth - 8 ? TODAY : clamp(START + Math.floor((left + tape.clientWidth / 2 - PAD) / px), START, TODAY));
 const day = () => dayAt(tape.scrollLeft);
+const leftOf = (d: number) => clamp(d >= TODAY ? W : dayX(d) + px / 2 - tape.clientWidth / 2, 0, W - tape.clientWidth);
 let opening = true;
 shell({
   keeps: true,
@@ -510,9 +550,10 @@ shell({
     };
   },
   go(d) {
-    tape.scrollLeft = d >= TODAY ? W : dayX(d) + px / 2 - tape.clientWidth / 2;
+    tape.scrollLeft = leftOf(d);
     from = -1;
     paint();
   },
+  leap: (d) => { box.close(true); leapTo(leftOf(d)); },
 });
 addEventListener('resize', () => { box.close(true); lift = 0; layout(); });

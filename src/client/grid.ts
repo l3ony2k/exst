@@ -5,6 +5,7 @@ import { esc } from '../view/text.ts';
 import { barTop } from '../view/calendar.ts';
 import { all, have, isPicked, list, load, monthOf as keyOf, onLoad, picked, START, TODAY } from './data.ts';
 import { EASE, IN, unfold } from './motion.ts';
+import { glide, halt, leap, twin } from './leap.ts';
 import { makeRail, type Slot } from './rail.ts';
 import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
@@ -22,7 +23,25 @@ let timer = 0;
 const rail = makeRail((f) => {
   const back = Math.min(LAST, Math.floor(f * (LAST + 1)));
   return { at: (back + 0.5) / (LAST + 1), d: TODAY - back };
-}, (d) => scrollTo({ top: (TODAY - d) * CELL, behavior: 'instant' }));
+}, (d, how) => { if (how === 'press') leapTo(d); else { halt(); go(d); } }, (d) => { if (on(d).length) load(keyOf(d)).catch(() => {}); });
+const go = (d: number) => { scrollTo({ top: (TODAY - d) * CELL, behavior: 'instant' }); read(); };
+/** Goes to a day so that it can be seen which way it is. */
+function leapTo(d: number) {
+  const off = () => (TODAY - d) * CELL - scrollY;
+  if (Math.abs(off()) < innerHeight * 1.5) glide(off, (px) => scrollBy({ top: px, behavior: 'instant' }), () => go(d));
+  else void leap({ el: strip, axis: 'Y', way: -Math.sign(off()), copy, jump: () => go(d), wait: on(d).length && !have(keyOf(d)) ? load(keyOf(d)) : undefined });
+}
+/** The months in the window, in the same place. */
+function copy() {
+  const c = twin(strip, false);
+  const r = strip.getBoundingClientRect();
+  const seen = [...strip.querySelectorAll<HTMLElement>('.mo')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter((x) => x.r.bottom > 0 && x.r.top < innerHeight);
+  for (const { e } of seen) c.append(twin(e));
+  c.classList.add('x-old');
+  Object.assign(c.style, { left: `${r.left}px`, width: `${r.width}px`, right: 'auto', padding: `${seen[0]?.r.top ?? 0}px 0 0` });
+  strip.after(c);
+  return c;
+}
 
 const shown = (s: SourceId) => !picked.size || picked.has(s);
 const on = (d: number) => KEYS.filter((s) => shown(s) && all.get(s)!.has(d));
@@ -117,7 +136,7 @@ function turn(d: number, from: number) {
   const to = pane.offsetHeight;
   if (Math.abs(to - from) > 1) size = pane.animate([{ height: `${from}px`, overflow: 'hidden' }, { height: `${to}px`, overflow: 'hidden' }], { duration: IN, easing: EASE });
   for (const el of pane.children) {
-    if (!el.matches('.dt')) el.animate([{ opacity: 0, translate: `0 ${way * 14}px` }, { opacity: 1, translate: '0 0' }], { duration: IN, easing: EASE });
+    if (!el.matches('.dt')) el.animate([{ opacity: 0.4, translate: `0 ${way * 14}px` }, { opacity: 1, translate: '0 0' }], { duration: IN, easing: EASE });
   }
 }
 /** Where the card has to scroll to for a part to start right under its heading, which stays on top. */
@@ -249,6 +268,6 @@ addEventListener('keydown', (e) => {
   scrollTo(0, clamp(back, 0, LAST) * CELL);
 });
 addEventListener('scroll', () => { aim(null); requestAnimationFrame(read); }, { passive: true });
-shell({ keeps: true, draw, day: () => TODAY - Math.max(0, at), go(d) { scrollTo(0, (TODAY - d) * CELL); read(); } });
+shell({ keeps: true, draw, day: () => TODAY - Math.max(0, at), go, leap: leapTo });
 begun = true;
 read();

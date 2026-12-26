@@ -1,5 +1,7 @@
 html,body{height:100%;overflow:hidden}
 #tape{position:fixed;inset:35px 0 91px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom;overscroll-behavior:contain}
+/* over the map, they step up while the name of the day needs the room */
+#zoom,#down{transition:transform .22s cubic-bezier(.2,.8,.2,1)}:is(#zoom,#down).room{transform:translateY(-28px)}
 #tape.drag{cursor:grabbing}
 #in{position:relative;height:100%;overflow:hidden}
 /* everything on the line moves up and down with it; the names of the months stay */

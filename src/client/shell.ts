@@ -27,6 +27,8 @@ interface View {
   go(d: number): void;
   /** After a reload the view finds its day again by itself, not the browser. */
   keeps?: boolean;
+  /** The same, but so that it can be seen which way it is. */
+  leap(d: number): void;
   /** Takes hold of the canvas. Without it the page scrolls. */
   grab?: Grab;
 }
@@ -86,7 +88,7 @@ export function shell(view: View) {
     view.draw();
     view.go(d);
   });
-  $('today').onclick = () => view.go(TODAY);
+  $('today').onclick = () => view.leap(TODAY);
   // Changing the view keeps the day and the sources
   document.querySelectorAll<HTMLAnchorElement>('.x-view').forEach((a) => {
     const keep = () => { a.hash = `${view.day() === TODAY ? '' : toDay(view.day())}${picked.size ? '/' + [...picked] : ''}`; };

@@ -178,3 +178,6 @@ html:has(.rail){scrollbar-width:none}
 .rail b{position:absolute;right:0;width:32px;border-top:1px dashed var(--lok-text);visibility:hidden}.rail b.on{visibility:visible}
 .x-goes{position:absolute;padding:0 6px;font:12px/20px var(--lok-mono);white-space:nowrap;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu);pointer-events:none}.rail .x-goes{right:32px}
 @media(max-width:767px){.rail{width:26px}.rail span{display:none}.rail i{max-width:14px}}
+/* leap.ts: where the page is goes along the rail, or the map, meanwhile */
+.x-leap .rail u{transition:top .48s cubic-bezier(.45,0,.1,1)}.x-leap #map u{transition:left .48s cubic-bezier(.45,0,.1,1)}
+.x-old{pointer-events:none}div.x-old:not(#tape):not(.strip){position:fixed;inset:0;overflow:hidden;z-index:1}.strip.x-old{position:fixed;top:0;height:100vh;overflow:clip;box-sizing:border-box}.x-old .mo,.x-old .month{content-visibility:visible}
