@@ -57,7 +57,7 @@ rect(1117, 498, 23, 37, '#888'); rect(1144, 492, 23, 43, '#888');
 rect(0, 540, W, 90, BAR); rect(0, 540, W, 3, LINE);
 box(24, 557, 150, 58, FILL); box(1118, 557, 58, 58, FILL);
 
-const r = spawnSync('magick', ['svg:-', '-define', 'png:compression-level=9', '-strip', '+dither', '-colors', '16', new URL('../public/og.png', import.meta.url).pathname], {
+const r = spawnSync('magick', ['svg:-', '-define', 'png:compression-level=9', '-strip', '+dither', '-colors', '16', '-depth', '8', '-define', 'png:color-type=0', '-define', 'png:bit-depth=8', new URL('../public/og.png', import.meta.url).pathname], {
   input: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" shape-rendering="crispEdges">${out.join('')}</svg>`, stdio: ['pipe', 'inherit', 'inherit'],
 });
 process.exit(r.status ?? 1);

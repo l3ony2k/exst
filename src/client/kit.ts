@@ -1,5 +1,5 @@
-// The parts of lok-design-system's kit.js that this site uses, and only those: menus, dialogs, tabs, buttons
-// that ask twice, and tips. They behave as they do there; the rest of the kit never has to be sent.
+// The parts of lok-design-system's kit.js that this site uses, and only those: menus, dialogs, tabs and
+// buttons that ask twice. They behave as they do there; the rest of the kit never has to be sent.
 import { grow } from './motion.ts';
 
 const at = <T extends HTMLElement = HTMLElement>(e: Event, sel: string) => (e.target as Element).closest<T>(sel);
@@ -115,25 +115,3 @@ document.addEventListener('click', (e) => {
     b.classList.add('is-armed');
   }
 });
-
-/** Says what a button does, from its `data-tip`: after half a second at rest, and at once for the keyboard. */
-export function tip(b: HTMLElement) {
-  let box: HTMLElement | undefined;
-  let timer = 0;
-  const show = () => {
-    if (!box) document.body.append((box = Object.assign(document.createElement('div'), { className: 'lok-tip', popover: 'manual', role: 'tooltip', id: 'lok-tip' })));
-    box.textContent = b.dataset.tip!;
-    box.showPopover();
-    place(box, b.getBoundingClientRect());
-    b.setAttribute('aria-describedby', 'lok-tip');
-  };
-  const hide = () => {
-    clearTimeout(timer);
-    b.removeAttribute('aria-describedby');
-    if (box?.matches(':popover-open')) box.hidePopover();
-  };
-  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') timer = setTimeout(show, 500); });
-  b.addEventListener('focus', () => { if (b.matches(':focus-visible')) show(); });
-  for (const type of ['pointerleave', 'blur', 'click']) b.addEventListener(type, hide);
-  b.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
-}

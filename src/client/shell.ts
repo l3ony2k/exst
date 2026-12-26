@@ -1,5 +1,5 @@
 import { type Grab, pan } from './pan.ts';
-import { shut, tip } from './kit.ts';
+import { shut } from './kit.ts';
 import { calm, unfold } from './motion.ts';
 import { parts, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
@@ -170,31 +170,30 @@ function missing() {
   addEventListener('online', again);
 }
 
+/** System, light or dark. Only a choice against the system is kept, and the browser's own bars go with it. */
 function theme() {
   const root = document.documentElement;
-  const dark = matchMedia('(prefers-color-scheme:dark)');
-  const system = () => (dark.matches ? 'dark' : 'light');
-  const now = () => root.dataset.theme ?? system();
-  const label = () => {
-    const text = `${now() === 'dark' ? 'Light' : 'Dark'} mode`;
-    $('theme').setAttribute('aria-label', text);
-    $('theme').dataset.tip = text;
+  const items = [...$('themes').querySelectorAll<HTMLElement>('[data-theme-is]')];
+  const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+  const own = bars.map((m) => m.content); // light, dark
+  const show = () => {
+    const now = root.dataset.theme ?? 'system';
+    items.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeIs === now)));
+    bars.forEach((m, i) => { m.content = own[now === 'system' ? i : Number(now === 'dark')]!; });
   };
-  // Back to the system's own side means following the system again
-  $('theme').onclick = () => {
-    const next = now() === 'dark' ? 'light' : 'dark';
-    const follow = next === system();
-    if (follow) delete root.dataset.theme;
-    else root.dataset.theme = next;
+  $('themes').addEventListener('click', (e) => {
+    const to = (e.target as Element).closest<HTMLElement>('[data-theme-is]')?.dataset.themeIs;
+    if (!to) return;
+    if (to === 'system') delete root.dataset.theme;
+    else root.dataset.theme = to;
     try {
-      if (follow) localStorage.removeItem('lok-theme');
-      else localStorage.setItem('lok-theme', next);
+      if (to === 'system') localStorage.removeItem('lok-theme');
+      else localStorage.setItem('lok-theme', to);
     } catch { /* storage may be off */ }
-    label();
-  };
-  dark.addEventListener('change', label);
-  label();
-  tip($('theme'));
+    show();
+    $('themes').hidePopover();
+  });
+  show();
 }
 
 function agoOf(d: number): string {

@@ -21,8 +21,10 @@ const FACE = `<meta name="description" content="${SAY}">
 <link rel="icon" href="/favicon.ico?v=cat" sizes="48x48">
 <link rel="icon" href="/icon-192.png?v=cat" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="ex.st"><meta property="og:title" content="ex.st"><meta property="og:description" content="${SAY}">
-<meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
+<meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme:dark)">
+<link rel="me" href="mailto:i@ex.st"><link rel="me" href="https://rex.cat/@lok"><meta name="fediverse:creator" content="@lok@rex.cat">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ex.st"><meta property="og:description" content="${SAY}">
+<meta property="og:image" content="${SITE}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
 <meta name="twitter:card" content="summary_large_image">`;
 
 /** The browser asks for the newest months at once, until they hold this many lines. The thread comes with them drawn. */
@@ -58,7 +60,7 @@ export async function page(db: D1Database, view: View, template: string, now = D
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
   const slots: Record<string, string> = {
-    head: `${FACE}<meta property="og:url" content="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
+    head: `${FACE}<meta property="og:title" content="${view === 'thread' ? 'ex.st' : `ex.st ${view}`}"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
