@@ -49,6 +49,9 @@ export function onlyUsed(): Plugin {
       const keep = rule.selectors.filter((s) => canMatch(s, used));
       if (!keep.length) rule.remove();
       else if (keep.length < rule.selectors.length) rule.selectors = keep;
+      // "Anything after anything" makes the browser look at all that follows whenever anything is put in, anywhere on
+      // the page: thousands of elements. This says the same, with the same weight, without that.
+      if (rule.selector.includes('>*+*')) rule.selector = rule.selector.replaceAll('>*+*', '>:where(:not(:first-child))');
     },
     AtRuleExit(at) { if (at.nodes && !at.nodes.length) at.remove(); },
   };

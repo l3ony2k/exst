@@ -7,7 +7,7 @@ import { TAKE } from './take.ts';
 import { esc, OUT } from './text.ts';
 
 declare global {
-  interface ImportMetaEnv { DEV: boolean }
+  interface ImportMetaEnv { DEV: boolean; BUILD: string }
   interface ImportMeta { readonly env: ImportMetaEnv }
 }
 

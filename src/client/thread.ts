@@ -7,7 +7,7 @@ import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
 import { ease, IN, media, mix, OUT } from './motion.ts';
-import { drift, glide, halt, leap, over, twin } from './leap.ts';
+import { drift, glide, halt, leap, leaping, over, twin } from './leap.ts';
 import { dragging, type How, makeRail, type Stop } from './rail.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
@@ -40,15 +40,16 @@ const near = new IntersectionObserver((seen) => {
     const box = s.target as HTMLElement;
     if (!s.isIntersecting) passing.delete(box);
     else if (dragging()) passing.add(box);
+    else if (leaping()) { passing.add(box); load(box.dataset.m!).catch(() => {}); rest(100); }
     else { near.unobserve(box); void fill(box); }
   }
 }, { rootMargin: '1800px 0px' });
-/** Months that fly by while the rail is dragged: drawn only where the hand rests. */
+/** Months that fly by while the rail is dragged, drawn only where the hand rests, or that are beside the window during a jump. */
 const passing = new Set<HTMLElement>();
 let resting = 0;
 function rest(ms: number) {
   clearTimeout(resting);
-  resting = setTimeout(() => { for (const box of passing) { near.unobserve(box); void fill(box); } passing.clear(); }, ms);
+  resting = setTimeout(() => { if (leaping()) return rest(60); for (const box of passing) { near.unobserve(box); void fill(box); } passing.clear(); }, ms);
 }
 // Far from here they are put away again, so that a long way through the years stays as light as its beginning
 const around = new Set<Element>();
@@ -321,6 +322,8 @@ function fade(box: HTMLElement) {
 }
 /** Puts the cards in their places. The thread stays where it is in the window; a row just opened gets its card beside it. */
 function settle(move: boolean, opened?: string) {
+  // With no cards there is nothing to place, and to ask where things are would lay out the page for nothing
+  if (!open.size && !gone.size && !holds.length) return;
   const s = scrollY;
   const old = threadAt(holds, s);
   const total = before(holds, holds.length);
@@ -499,9 +502,14 @@ function go(d: number) {
   if (d >= TODAY) { aim++; return scrollTo(0, 0); }
   const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
   if (i < 0) return goTo(() => boxes.at(-1));
-  // What is here already is drawn first, so that the day is found at once
-  for (const k of [i - 1, i, i + 1]) if (boxes[k] && have(months[k]!.key)) void fill(boxes[k]);
+  // It is drawn first, so that the day is found at once; of the others, those that are in the window with it
+  const now = (box: HTMLElement) => { near.unobserve(box); around.add(box); void fill(box); };
+  now(boxes[i]!);
   goTo(() => dayIn(i, d));
+  for (const box of [boxes[i - 1], boxes[i + 1], boxes[i + 2]]) {
+    const r = box?.getBoundingClientRect();
+    if (r && r.bottom > 35 && r.top < innerHeight) now(box!);
+  }
   place();
 }
 /** Goes to a day so that it can be seen which way it is. */
@@ -527,14 +535,20 @@ function copy() {
   s.style.position = 'relative';
   const parts = [...stick.querySelectorAll(':scope>.hero,:scope>#line>*')].filter(seen);
   const l = twin(line, false);
-  for (const e of parts) (e.matches('.hero') ? s : l).append(twin(e));
+  let first: Element | undefined;
+  let mine: Element | undefined;
+  const add = (to: Element, e: Element) => { const c = to.appendChild(twin(e)); if (!mine && !e.matches('.mon')) [first, mine] = [e, c]; };
+  for (const e of parts) {
+    if (!e.matches('.month') || !e.childElementCount) { add(e.matches('.hero') ? s : l, e); continue; }
+    // Of a month only the days that are seen: it can be many windows long
+    const m = l.appendChild(twin(e, false));
+    for (const k of e.children) if (k.matches('.mon') || seen(k)) add(m, k);
+  }
   s.append(l);
   document.body.append(pane);
   // By its margin, so that dates which stick to the top of the window do so in the copy
-  const first = parts[0];
   const r = wrap.getBoundingClientRect();
   Object.assign(w.style, { margin: '0', translate: 'none', transition: 'none', width: `${r.width}px`, boxSizing: 'border-box', position: 'relative', left: `${r.left}px` });
-  const mine = first && (first.matches('.hero') ? s.querySelector('.hero') : l.firstElementChild);
   if (first && mine) w.style.marginTop = `${topOf(first) - topOf(mine)}px`;
   if (open.size) {
     const lines = s.appendChild(twin(svg as SVGElement));

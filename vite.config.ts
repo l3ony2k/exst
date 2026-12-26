@@ -17,6 +17,8 @@ const firstFonts = (): Plugin => ({
 });
 
 export default defineConfig({
+  // Tells one build from another: see keyOf in src/worker.ts
+  define: { 'import.meta.env.BUILD': JSON.stringify(Date.now().toString(36)) },
   plugins: [cloudflare(), firstFonts()],
   css: { postcss: { plugins: [onlyUsed()] } },
   environments: { client: { build: { rollupOptions: { input: ['thread.html', 'grid.html', 'tape.html'] } } } },

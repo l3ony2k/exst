@@ -25,6 +25,8 @@ export function halt() {
   was.pinned.forEach((e) => { e.style.contentVisibility = ''; });
 }
 
+/** While it moves, what is not in the window can wait. */
+export const leaping = () => !!on;
 /** How far down a thing is from its place while it comes in, for what measures the page meanwhile. */
 export const drift = () => (on ? new DOMMatrixReadOnly(getComputedStyle(on.el).transform).m42 : 0);
 

@@ -463,9 +463,15 @@ function leapTo(left: number) {
     copy() {
       const c = twin(tape, false);
       c.classList.add('x-old');
-      c.append(twin(inn));
+      const all = c.appendChild(twin(inn));
+      // Much is drawn ahead on both sides, which the copy does not need
+      const l = tape.scrollLeft;
+      for (const e of all.querySelectorAll<HTMLElement>('[data-key][style]')) {
+        const x = parseFloat(e.style.left);
+        if (x > l + wide || x < l - width - 20) e.remove();
+      }
       tape.after(c);
-      c.scrollLeft = tape.scrollLeft;
+      c.scrollLeft = l;
       return c;
     },
     wait: asked.length ? Promise.all(asked).then(() => arrived) : undefined,

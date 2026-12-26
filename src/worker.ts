@@ -29,9 +29,12 @@ const PAGE_HEADERS = {
 
 const PATHS = new Map(Object.entries(VIEWS).map(([view, v]) => [v.path as string, view as View]));
 
-/** The parts of an address that change the answer. Anything else is dropped, so that it cannot get around the cache. */
+/**
+ * The parts of an address that change the answer. Anything else is dropped, so that it cannot get around the cache.
+ * A page also has the build in it: one kept from before a deploy would ask for scripts that are gone.
+ */
 function keyOf(url: URL): string | null {
-  if (PATHS.has(url.pathname)) return url.origin + url.pathname;
+  if (PATHS.has(url.pathname)) return `${url.origin}${url.pathname}?b=${import.meta.env.BUILD}`;
   const v = url.searchParams.get('v');
   if (/^\/api\/month\/\d{4}-(0[1-9]|1[0-2])$/.test(url.pathname)) return url.origin + url.pathname + (v && /^\d{1,15}$/.test(v) ? `?v=${v}` : '');
   return null;
