@@ -71,7 +71,7 @@ test('a page comes with its newest months drawn, and nothing folded in its HTML'
   expect(seen).toContain('&lt;t1&gt;');
   expect(seen).not.toContain('t2');
   expect(seen).toContain('Folded: heavy');
-  expect(seen).toContain('The last trace was yesterday, on Status. 2 traces since 2026.');
+  expect(seen).toContain('last seen yesterday on Status.<br>2 traces since 2026.');
   expect(html).not.toMatch(/<t1>|<!--/);
 });
 

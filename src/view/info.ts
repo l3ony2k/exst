@@ -15,7 +15,7 @@ declare global {
  * The tabs whose words lok has not written yet. They are marked as drafts while developing, and
  * `npm run deploy` refuses to run as long as one is named here. Take a name out once the words are lok's own.
  */
-export const DRAFTS: readonly Tab[] = ['about'];
+export const DRAFTS: readonly Tab[] = [];
 
 /** One paragraph each, as HTML. */
 const ABOUT = [

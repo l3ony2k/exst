@@ -16,7 +16,7 @@ const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navi
 
 /** The cat, and the picture shown where the address is shared. */
 const SITE = 'https://ex.st';
-const SAY = 'exist, with the i missing. What lok leaves around the web, one day at a time.';
+const SAY = "lok's posts, songs, movies and half-formed thoughts from around the web, on one timeline.";
 const FACE = `<meta name="description" content="${SAY}">
 <link rel="icon" href="/favicon.ico?v=cat" sizes="48x48">
 <link rel="icon" href="/icon-192.png?v=cat" type="image/png" sizes="192x192">

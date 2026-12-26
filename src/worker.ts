@@ -72,7 +72,7 @@ export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method not allowed' }, 'no-store', 405);
     const key = keyOf(new URL(request.url));
-    if (!key) return new Response('Nothing exists here.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': SHORT } });
+    if (!key) return new Response('Nothing here.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': SHORT } });
     const cache = (caches as unknown as { default: Cache }).default;
     try {
       const hit = await cache.match(key);

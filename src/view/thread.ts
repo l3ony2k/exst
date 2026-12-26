@@ -72,11 +72,11 @@ export function yearsOf(list: Block[]) {
   return years;
 }
 
-/** "lok exists." and what was seen last. */
+/** What was seen last. */
 export function heroHtml(last: Row | undefined, total: number, start: string, today: number): string {
-  if (!last) return 'lok exists.';
+  if (!last) return '';
   const ago = today - toNum(last.day);
   const day = ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`;
-  const what = last.music ? `listening to ${esc(last.music.top)}` : `on ${SRC[last.source].name}`;
-  return `lok exists. The last trace was ${day}, ${what}. ${plural(total, 'trace')} since ${start.slice(0, 4)}.`;
+  const what = last.music ? `, listening to ${esc(last.music.top)}` : ` on ${SRC[last.source].name}`;
+  return `last seen ${day}${what}.<br>${plural(total, 'trace')} since ${start.slice(0, 4)}.`;
 }
