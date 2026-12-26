@@ -38,6 +38,7 @@ html,body{height:100%;overflow:hidden}
 #map{position:fixed;left:0;right:0;bottom:35px;height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none}
 #map i{position:absolute;bottom:0;background:var(--lok-line-hover)}
 #map span{position:absolute;top:4px;padding-left:4px;font-size:11px;line-height:12px;color:var(--lok-muted);border-left:1px solid var(--lok-line-inner)}
+#map b{position:absolute;top:0;bottom:0;min-width:4px;box-sizing:border-box;border:1px dashed var(--lok-text);visibility:hidden}#map b.on{visibility:visible}#map .x-goes{top:-30px}
 #map u{position:absolute;top:0;bottom:0;min-width:4px;border:1px solid var(--lok-text);background:color-mix(in srgb,var(--lok-text) 10%,transparent);box-sizing:border-box}
 /* What is open: beside its source, tied to its moment on the axis, while the rest steps back */
 #peek,#read{position:fixed;z-index:7;width:420px;box-sizing:border-box;overflow:hidden;outline:0}#peek.glide{transition:top .28s cubic-bezier(.2,.8,.2,1),left .28s cubic-bezier(.2,.8,.2,1)}#peek[hidden],#read[hidden],#peek [hidden],#pin[hidden],#span[hidden]{display:none}

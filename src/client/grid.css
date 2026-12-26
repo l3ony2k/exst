@@ -1,8 +1,7 @@
 /* --head: the middle of the room between the bars, where the day in view is. It and --left keep to the dots of the ground, so that at rest every square lies on one */
 :root{--lane:60px;--lab:80px;--gap:40px;--head:calc(round(50vh + 4px,20px) + 10px);--strip:calc(var(--lab) + var(--lane)*7);--left:max(20px,round(down,calc((100% - var(--strip) - var(--gap) - 30rem)/2),20px))}
 @media(min-width:1280px){:root{--lane:80px}}
-html{scrollbar-gutter:stable}
-.stage{display:grid;grid-template-columns:var(--strip) minmax(0,30rem);gap:var(--gap);padding:0 24px 0 var(--left);position:relative;z-index:0}
+.stage{display:grid;grid-template-columns:var(--strip) minmax(0,30rem);gap:var(--gap);padding:0 68px 0 var(--left);position:relative;z-index:0}
 .strip{grid-area:1/1;position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
 .lok-page{overflow-x:clip}
 .mo{position:relative;content-visibility:auto}
@@ -23,6 +22,8 @@ html{scrollbar-gutter:stable}
 .pane::before{content:"";position:absolute;z-index:2;left:0;top:calc(var(--head) - 35px - 11px);width:1px;height:22px;background:var(--lok-surface)}
 /* nothing of it is seen before the day is there: then all of it at once */
 .x-live :is(.band,.now,.pane){transition:opacity .2s}body:not(.ready) :is(.band,.now,.pane){opacity:0}
+/* below the names of the columns; on a phone above the card */
+.rail{top:63px}
 /* the day under the pointer; a press goes there */
 .aim{position:absolute;left:0;right:0;height:0;pointer-events:none}
 .aim::before{content:"";position:absolute;z-index:-1;inset:-12px 0 -12px -15px;background:var(--lok-bg);border:1px dashed var(--lok-line-hover)}
@@ -45,7 +46,9 @@ html{scrollbar-gutter:stable}
  .stage{display:block;padding:0 0 0 var(--left)}.strip{width:var(--strip)}
  .pane{position:fixed;inset:auto 0 43px;top:auto;height:50vh;padding:0;justify-content:end;z-index:7}
  .pane .lok-card{height:100%;border-width:1px 0 0;box-shadow:none}
- .heads{top:43px}.heads i:is(i,.slim){display:none}.band{left:0;width:100%;border-inline:0}.aim::before{left:calc(var(--left)*-1);right:-100vw;border-inline:0}.pane::before{display:none}
+ .rail{top:71px;bottom:calc(50vh + 43px)}.heads{top:43px}.heads i:is(i,.slim){display:none}.band{left:0;width:100%;border-inline:0}.aim::before{left:calc(var(--left)*-1);right:-100vw;border-inline:0}.pane::before{display:none}
 }
 /* a day on its way */
 .it>.ghost{height:66px;background:linear-gradient(var(--lok-placeholder) 0 0) 0 6px/86% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 28px/94% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 50px/40% 10px no-repeat}
+/* no room beside the columns */
+@media(max-width:379px){.rail{display:none}}

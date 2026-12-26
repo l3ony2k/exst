@@ -5,7 +5,7 @@ import { barTop, type Block, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all as all_, have, isPicked, list, load, loaded, lost, onLoad, picked, rowOf, START, TODAY } from './data.ts';
 import { peek } from './peek.ts';
-import { $, clamp, hint, setWhere, shell } from './shell.ts';
+import { $, clamp, hint, setWhere, shell, dayName } from './shell.ts';
 
 const tape = $('tape');
 const inn = $('in');
@@ -319,7 +319,7 @@ function drawMap() {
   const max = barTop(bars);
   let h = bars.map((v, i) => `<i style="left:${(i / n) * 100}%;width:max(1px,calc(${100 / n}% - 1px));height:${Math.min(1, v / max) * 34}px"></i>`).join('');
   for (let y = parts(START).y + 1; y <= parts(TODAY).y; y++) h += `<span style="left:${((Date.UTC(y, 0, 1) / DAY - START) / DAYS) * 100}%">${y}</span>`;
-  map.innerHTML = `${h}<u></u>`;
+  map.innerHTML = `${h}<u></u><b><em class="x-goes"></em></b>`;
   frame();
 }
 function frame() {
@@ -444,16 +444,36 @@ function musicAt(e: MouseEvent, bar?: string): string | undefined {
   for (let i = 0; i <= near; i++) for (const o of [d - i, d + i]) if (all_.get('music')?.get(o)) return `music:${toDay(o)}`;
 }
 
-const seek = (e: PointerEvent) => {
-  const r = map.getBoundingClientRect();
-  tape.scrollLeft = ((e.clientX - r.left) / r.width) * W - tape.clientWidth / 2;
-};
+/** How far the tape is scrolled when a place on the map is in the middle, or as near to it as the ends allow. */
+const under = (e: PointerEvent) => clamp((e.clientX / map.clientWidth) * W - tape.clientWidth / 2, 0, W - tape.clientWidth);
+const seek = (e: PointerEvent) => { tape.scrollLeft = under(e); };
+/** Frames the part of time that a press goes to. */
+function aim(e: PointerEvent | null) {
+  const b = map.querySelector('b');
+  if (!b) return;
+  b.classList.toggle('on', !!e);
+  if (!e) return;
+  const left = under(e);
+  b.style.left = `${(left / W) * 100}%`;
+  b.style.width = `${(tape.clientWidth / W) * 100}%`;
+  const name = b.firstElementChild as HTMLElement;
+  name.textContent = dayName(dayAt(left));
+  // At the ends the name stays on the page
+  const middle = ((left + tape.clientWidth / 2) / W) * map.clientWidth;
+  const half = name.offsetWidth / 2;
+  name.style.left = `${clamp(middle, half + 8, map.clientWidth - half - 8) - half - b.offsetLeft - 1}px`;
+}
 map.onpointerdown = (e) => {
   if (box.isOpen()) return box.close();
-  map.setPointerCapture(e.pointerId); seek(e);
+  map.setPointerCapture(e.pointerId); seek(e); aim(e);
 };
 // Only a press that began here moves it, not one that comes by
-map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) seek(e); };
+map.onpointermove = (e) => {
+  if (map.hasPointerCapture(e.pointerId)) seek(e);
+  aim(box.isOpen() ? null : e);
+};
+map.onpointerup = (e) => { if (e.pointerType !== 'mouse') aim(null); };
+map.onpointerleave = map.onpointercancel = () => aim(null);
 const inputs = [...$('zoom').querySelectorAll<HTMLInputElement>('input')];
 const scales = inputs.map((i) => Number(i.value)).sort((a, b) => b - a);
 /** Another scale, around a moment, in days from the start. */
@@ -468,8 +488,8 @@ function scale(to: number, middle = (tape.scrollLeft + tape.clientWidth / 2 - PA
   paint();
 }
 $('zoom').addEventListener('change', (e) => scale(Number((e.target as HTMLInputElement).value)));
-const atEnd = () => tape.scrollLeft >= W - tape.clientWidth - 8;
-const day = () => (atEnd() ? TODAY : clamp(START + Math.floor((tape.scrollLeft + tape.clientWidth / 2 - PAD) / px), START, TODAY));
+const dayAt = (left: number) => (left >= W - tape.clientWidth - 8 ? TODAY : clamp(START + Math.floor((left + tape.clientWidth / 2 - PAD) / px), START, TODAY));
+const day = () => dayAt(tape.scrollLeft);
 let opening = true;
 shell({
   keeps: true,

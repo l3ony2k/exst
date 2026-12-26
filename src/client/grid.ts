@@ -2,8 +2,10 @@ import { parts, timeOf, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, goLink, KEYS, SRC, mark } from '../view/render.ts';
 import { esc } from '../view/text.ts';
-import { all, have, isPicked, load, monthOf as keyOf, onLoad, picked, START, TODAY } from './data.ts';
+import { barTop } from '../view/calendar.ts';
+import { all, have, isPicked, list, load, monthOf as keyOf, onLoad, picked, START, TODAY } from './data.ts';
 import { EASE, IN, unfold } from './motion.ts';
+import { makeRail, type Slot } from './rail.ts';
 import { $, calm, clamp, hint, setWhere, shell, toHere } from './shell.ts';
 
 const CELL = 20; // one day
@@ -17,11 +19,19 @@ let at = -1; // days back from today
 let hit: SourceId | '' = '';
 let timer = 0;
 
+const rail = makeRail((f) => {
+  const back = Math.min(LAST, Math.floor(f * (LAST + 1)));
+  return { at: (back + 0.5) / (LAST + 1), d: TODAY - back };
+}, (d) => scrollTo({ top: (TODAY - d) * CELL, behavior: 'instant' }));
+
 const shown = (s: SourceId) => !picked.size || picked.has(s);
 const on = (d: number) => KEYS.filter((s) => shown(s) && all.get(s)!.has(d));
 
 function draw() {
   let h = '';
+  const full = new Map(list().map((b) => [b.key, b.n]));
+  const max = barTop([...full.values()]);
+  const slots: Slot[] = [];
   for (let back = 0; back <= LAST;) {
     const p = parts(TODAY - back);
     const n = Math.min(p.day, LAST - back + 1);
@@ -37,9 +47,11 @@ function draw() {
     }
     const year = !back || p.m === 11;
     h += `<div class="mo" style="height:${n * CELL}px"><span${year ? ' class="y"' : ''}>${year ? `${p.y} ` : ''}${p.mon}</span>${k}</div>`;
+    slots.push({ top: back / (LAST + 1), size: n / (LAST + 1), n: Math.min(1, (full.get(keyOf(TODAY - back)) ?? 0) / max), y: p.y });
     back += n;
   }
   strip.innerHTML = `${h}<div class="aim" aria-hidden="true" hidden><b></b></div>`;
+  rail.draw(slots);
   at = -1;
   if (begun) read();
 }
@@ -48,6 +60,7 @@ function read() {
   if (back === at) return;
   at = back;
   const d = TODAY - back;
+  rail.at((back + 0.5) / (LAST + 1));
   setWhere(d);
   const p = parts(d);
   now.textContent = `${p.mon} ${two(p.day)}`;

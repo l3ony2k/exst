@@ -1,7 +1,7 @@
 import { type Grab, pan } from './pan.ts';
 import { shut, tip } from './kit.ts';
 import { calm, unfold } from './motion.ts';
-import { parts, toDay, toNum } from '../days.ts';
+import { parts, toDay, toNum, two } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
 import { TAKE } from '../view/take.ts';
@@ -11,6 +11,12 @@ import { handed, handOn, list, load, lost, picked, rowOf, START, TODAY, whenLost
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export { calm, clamp };
+
+/** What is said of a day that a press goes to. */
+export const dayName = (d: number) => {
+  const p = parts(d);
+  return d >= TODAY ? 'Today' : `${p.y} ${p.mon} ${two(p.day)}`;
+};
 
 interface View {
   /** Draws everything again, for the chosen sources. */

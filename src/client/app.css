@@ -168,3 +168,13 @@ body{background:var(--lok-bg)}body::before{content:"";position:fixed;inset:0;z-i
 .x-badges{display:flex;flex-wrap:wrap;gap:8px;padding:8px 24px 24px}.x-badges a{display:block;height:31px}.x-badges a:hover{outline:1px solid var(--lok-text);outline-offset:2px}.x-badges a:focus-visible{outline:2px solid var(--lok-focus);outline-offset:2px}.x-badges img{display:block;image-rendering:pixelated}
 @media(max-width:560px){.x-badges{padding-inline:16px}}
 .on-dark{display:none!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.on-dark){display:block!important}:root:not([data-theme=light]) .on-light{display:none!important}}:root[data-theme=dark] .on-dark{display:block!important}:root[data-theme=dark] .on-light{display:none!important}
+/* rail.ts: all the time there is, at the edge of the window, in place of the scrollbar */
+html:has(.rail){scrollbar-width:none}
+.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;z-index:5}
+.rail i{position:absolute;right:0;background:var(--lok-line-inner)}.rail:hover i{background:var(--lok-line-hover)}
+.rail span{position:absolute;right:26px;font-size:11px;line-height:1;color:var(--lok-muted)}
+.rail u{position:absolute;right:0;width:26px;height:2px;margin-top:-1px;background:var(--lok-text)}
+/* where a press goes: dashed, as it is in every view */
+.rail b{position:absolute;right:0;width:32px;border-top:1px dashed var(--lok-text);visibility:hidden}.rail b.on{visibility:visible}
+.x-goes{position:absolute;padding:0 6px;font:12px/20px var(--lok-mono);white-space:nowrap;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu);pointer-events:none}.rail .x-goes{right:32px}
+@media(max-width:767px){.rail{width:26px}.rail span{display:none}.rail i{max-width:14px}}

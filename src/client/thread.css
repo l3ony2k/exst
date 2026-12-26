@@ -1,4 +1,3 @@
-html{scrollbar-width:none}
 /* what a row, a day and a year take, for months that are not drawn yet */
 :root{--row:34px;--day:14px;--year:96px}
 .month:empty{height:var(--size)}
@@ -84,14 +83,6 @@ html{scrollbar-width:none}
 .side .in.up{mask-image:linear-gradient(transparent,#000 40px)}.side .in.down{mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 .side .in.up.down{mask-image:linear-gradient(transparent,#000 40px calc(100% - 40px),transparent)}
 #closeall{min-width:calc(9ch + 22px);justify-content:center}
-/* six years at the edge of the window */
-.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;z-index:5}
-.rail i{position:absolute;right:0;height:max(1px,calc(100%/var(--n) - 1px));background:var(--lok-line-inner)}
-.rail span{position:absolute;right:26px;font-size:11px;line-height:1;color:var(--lok-muted)}
-.rail u{position:absolute;right:0;width:26px;height:2px;margin-top:-1px;background:var(--lok-text)}
-.rail:hover i{background:var(--lok-line-hover)}
-.rail em{position:absolute;right:32px;margin-top:-11px;padding:0 6px;font-style:normal;font-size:12px;line-height:20px;white-space:nowrap;color:var(--lok-text);background:var(--lok-raised);border:1px solid var(--lok-line-outer);box-shadow:var(--lok-shadow-menu);opacity:0;pointer-events:none}
-.rail:hover em,.rail.drag em{opacity:1}
 @media(max-width:767px){
  :root{--row:40px;--day:50px;--year:76px}
  .wrap{padding:36px 14px 90px 0}.hero{padding:0 0 32px 8px}.hero h1{font-size:44px}
@@ -101,6 +92,5 @@ html{scrollbar-width:none}
  .year{padding:32px 0 12px 30px}.year::before{left:8px}.year::after{top:48px;left:3px;width:11px}
  .inline .rec.open .row{top:43px}.rec::before{left:-17px;top:17px}.s-blog::before{left:-19px}.row{padding:9px 8px}
  .row .s>span,.go{display:none}.row .s{min-width:0}.row{gap:12px}.pic img{width:26px;height:26px;margin-block:-2px}.gap,.end{padding-left:30px}
- .rail{width:26px}.rail span{display:none}.rail i{max-width:14px}
 }
 @media(prefers-reduced-motion:reduce){.body,.in-place{transition:none!important}.wide .wrap{transition:none}}

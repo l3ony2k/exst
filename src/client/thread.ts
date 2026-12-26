@@ -7,10 +7,10 @@ import { blockHtml, lineHtml, yearsOf } from '../view/thread.ts';
 import { arrange, before, threadAt, type Hold, type Want } from './beside.ts';
 import { have, isPicked, list, load, onLoad, picked, rowOf, TODAY } from './data.ts';
 import { ease, IN, media, mix, OUT } from './motion.ts';
+import { dragging, makeRail, type Stop } from './rail.ts';
 import { $, calm, clamp, setWhere, shell, toHere } from './shell.ts';
 
 const line = $('line');
-const rail = $('rail');
 let months: Block[] = [];
 let boxes: HTMLElement[] = [];
 let years = new Map<number, number>();
@@ -38,7 +38,7 @@ const near = new IntersectionObserver((seen) => {
   for (const s of seen) {
     const box = s.target as HTMLElement;
     if (!s.isIntersecting) passing.delete(box);
-    else if (rail.classList.contains('drag')) passing.add(box);
+    else if (dragging()) passing.add(box);
     else { near.unobserve(box); void fill(box); }
   }
 }, { rootMargin: '1800px 0px' });
@@ -96,18 +96,30 @@ function keepPlace(box: HTMLElement, change: () => void) {
 
 function drawRail() {
   const max = barTop(months.map((m) => m.n));
-  let y = 0;
-  let last = -9;
-  rail.style.setProperty('--n', String(months.length));
-  rail.innerHTML = months.map((m, i) => {
-    const top = (i / months.length) * 100;
-    // Years with few months would write over each other
-    const label = m.y !== y && top - last > 2.4;
-    y = m.y;
-    if (label) last = top;
-    return `<i style="top:${top}%;width:${4 + 18 * Math.min(1, m.n / max)}px"></i>${label ? `<span style="top:min(${top}%,100% - 13px)">${m.y}</span>` : ''}`;
-  }).join('') + '<u></u><em></em>';
+  const size = 1 / months.length;
+  rail.draw(months.map((m, i) => ({ top: i * size, size, n: Math.min(1, m.n / max), y: m.y })));
 }
+/** Every month is as long on the rail as another, and in it every day as long as its lines are many. */
+function stopAt(f: number): Stop | undefined {
+  const i = Math.min(Math.floor(f * months.length), months.length - 1);
+  const m = months[i];
+  if (!m) return;
+  let left = (f * months.length - i) * m.lines;
+  let k = 0;
+  let past = 0;
+  while (k < m.days.length - 1 && left >= m.days[k]!.lines) { left -= m.days[k]!.lines; past += m.days[k++]!.lines; }
+  // The newest day is under the title: that is the top of the page
+  return { at: (i + past / m.lines) / months.length, d: i + k ? m.days[k]!.d : TODAY };
+}
+/** While it is dragged, months are not drawn for it: the day is looked for where they are, else the month is enough. */
+function goRail(d: number, dragged: boolean) {
+  if (!dragged) { rest(0); return go(d); }
+  rest(120);
+  if (d >= TODAY) return go(d);
+  const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
+  goTo(() => dayIn(i, d));
+}
+const rail = makeRail(stopAt, goRail);
 
 // Open rows: id -> card beside the thread (wide) or null (opened in place)
 interface Card extends Want { el: HTMLElement; path: SVGPathElement; /** where it is, and is going, from the top of the thread */ now: number | null; to: number; from: number; rx: number; rh: number; w: number; x: number; /** how much of it is there, and since when it grows or goes */ p: number; born: number; left: number; /** where the line meets it */ lx: number; ly: number }
@@ -452,10 +464,9 @@ function place() {
   const el = dayHere(i);
   if (holds.length) keepRef(el);
   setWhere(day(i, el), atTop());
-  const u = rail.querySelector('u');
-  if (!u || !boxes[i]) return;
+  if (!boxes[i]) return;
   const r = boxes[i].getBoundingClientRect();
-  u.style.top = `${((i + clamp((LINE - r.top) / r.height, 0, 1)) / months.length) * 100}%`;
+  rail.at((i + clamp((LINE - r.top) / r.height, 0, 1)) / months.length);
 }
 let waiting = false;
 addEventListener('scroll', () => {
@@ -474,37 +485,23 @@ function goTo(find: () => Element | undefined) {
     const el = me === aim && find();
     if (!el) return;
     const off = topOf(el) - 60;
-    if (Math.abs(off) > 1) { scrollBy(0, off); still = 0; } else still += 1;
+    if (Math.abs(off) > 1) { scrollBy(0, off); still = 0; } else if (!el.matches('.month:not([data-full])')) still += 1;
     if (still < 20 && performance.now() < until) requestAnimationFrame(step);
   };
   step();
 }
-const goMonth = (i: number) => goTo(() => boxes[i]);
+/** A day, or its month as long as that is not drawn. */
+const dayIn = (i: number, d: number) => [...boxes[i]!.querySelectorAll<HTMLElement>('.day')].find((e) => Number(e.dataset.d) <= d) ?? boxes[i];
 function go(d: number) {
   if (d >= TODAY) { aim++; return scrollTo(0, 0); }
   const i = months.findIndex((m) => m.days.at(-1)!.d <= d);
   if (i < 0) return goTo(() => boxes.at(-1));
   // What is here already is drawn first, so that the day is found at once
   for (const k of [i - 1, i, i + 1]) if (boxes[k] && have(months[k]!.key)) void fill(boxes[k]);
-  goTo(() => [...boxes[i]!.querySelectorAll<HTMLElement>('.day')].find((e) => Number(e.dataset.d) <= d) ?? boxes[i]);
+  goTo(() => dayIn(i, d));
   place();
 }
 for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => aim++, { passive: true });
-
-const at = (e: PointerEvent) => {
-  const r = rail.getBoundingClientRect();
-  return { r, i: clamp(Math.floor(((e.clientY - r.top) / r.height) * months.length), 0, months.length - 1) };
-};
-function tip(e: PointerEvent) {
-  const { r, i } = at(e);
-  const em = rail.querySelector('em');
-  if (!em || !months[i]) return;
-  em.textContent = `${months[i].y} ${months[i].mon}`;
-  em.style.top = `${clamp(e.clientY - r.top, 12, r.height - 12)}px`;
-}
-rail.onpointerdown = (e) => { rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); tip(e); goMonth(at(e).i); rest(120); };
-rail.onpointerup = rail.onpointercancel = () => { rail.classList.remove('drag'); rest(0); };
-rail.onpointermove = (e) => { tip(e); if (rail.hasPointerCapture(e.pointerId)) { goMonth(at(e).i); rest(120); } };
 
 $('closeall').addEventListener('confirm', closeAll);
 shell({ draw, day: () => day(), go });
