@@ -19,7 +19,7 @@ export const DRAFTS: readonly Tab[] = ['about'];
 
 /** One paragraph each, as HTML. */
 const ABOUT = [
-  "I'm Leon / Lok. I like exploring every corner of the web, and I love creating and tinkering with digital / physical things. I treasure my memories, and I don't want them scattered all over the web. So I made a place that brings them together.",
+  "hi, i'm lok (or leon). i love wandering around the web and tinkering with things, digital or physical. along the way i've left bits of myself everywhere: posts, songs, movies, half-formed thoughts. i'm a bit sentimental about all of it, so i built this place to keep them together.",
 ];
 
 /** 88 by 31 each: where it goes, its picture, which has a `-light` one beside it, and what it says. */
