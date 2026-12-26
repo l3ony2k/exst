@@ -4,6 +4,7 @@ import { calm, unfold } from './motion.ts';
 import { parts, toDay, toNum } from '../days.ts';
 import type { Row, SourceId } from '../types.ts';
 import { brief, full, KEYS, more, opened, SRC, mark } from '../view/render.ts';
+import { TAKE } from '../view/take.ts';
 import { plural } from '../view/text.ts';
 import { clamp } from './beside.ts';
 import { handed, handOn, list, load, lost, picked, rowOf, START, TODAY, whenLost } from './data.ts';
@@ -115,15 +116,17 @@ export function shell(view: View) {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('x-live')));
 }
 
-/** The badges under Info: a press copies one, as HTML to paste or as the address of the picture. */
+/** The badges under Info: a press copies the line that is shown, either HTML to paste or the address of the picture. */
 function take() {
+  const lines = () => $('info').querySelectorAll<HTMLElement>('[data-file]');
+  $('info').addEventListener('change', (e) => {
+    const kind = (e.target as HTMLInputElement).value as keyof typeof TAKE;
+    for (const l of lines()) { l.textContent = TAKE[kind](l.dataset.file!); l.scrollLeft = 0; }
+  });
   $('info').addEventListener('click', async (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-take]');
     if (!b) return;
-    const src = `https://ex.st/${b.dataset.take}`;
-    const link = $('info').querySelector<HTMLInputElement>('[name=take]:checked')!.value === 'link';
-    const text = link ? src : `<a href="https://ex.st"><img src="${src}" width="88" height="31" alt="ex.st"></a>`;
-    b.textContent = (await copy(text, b)) ? 'Copied' : 'Failed';
+    b.textContent = (await copy(b.previousElementSibling!.textContent!, b)) ? 'Copied' : 'Failed';
     clearTimeout(Number(b.dataset.timer));
     b.dataset.timer = String(setTimeout(() => { b.textContent = 'Copy'; }, 1600));
   });

@@ -3,6 +3,7 @@ import type { Overview, SourceId } from '../types.ts';
 import { perYear } from './calendar.ts';
 import { CROSS, KEYS, mark, SRC } from './render.ts';
 import { parts, toNum } from '../days.ts';
+import { TAKE } from './take.ts';
 import { esc, OUT } from './text.ts';
 
 declare global {
@@ -14,12 +15,11 @@ declare global {
  * The tabs whose words lok has not written yet. They are marked as drafts while developing, and
  * `npm run deploy` refuses to run as long as one is named here. Take a name out once the words are lok's own.
  */
-export const DRAFTS: readonly Tab[] = ['about', 'projects'];
+export const DRAFTS: readonly Tab[] = ['about'];
 
-/** One paragraph each, as HTML. The first is set larger. */
+/** One paragraph each, as HTML. */
 const ABOUT = [
-  "I treasure memories, and I don't want mine scattered all over the web. So I made a place that brings them together.",
-  "I'm Leon / Lok. I like exploring every corner of the web, and I love creating and tinkering with digital / physical things.",
+  "I'm Leon / Lok. I like exploring every corner of the web, and I love creating and tinkering with digital / physical things. I treasure my memories, and I don't want them scattered all over the web. So I made a place that brings them together.",
 ];
 
 /** 88 by 31 each: where it goes, its picture, which has a `-light` one beside it, and what it says. */
@@ -37,8 +37,8 @@ const PROJECTS = [
   { name: 'are.na blocks feed', pic: 'feed', site: 'https://journal.lok.computer', repo: 'are.na-blocks-feed', say: 'A minimalist thoughts feed that displays blocks from your Are.na channel, heavily inspired by thoughts.page.' },
 ];
 
-/** The badges to take, each also in light. The first is the default. */
-const BUTTONS = ['88x31', '88x31-dots', '88x31-tape', '88x31-cat'];
+/** The badges to take, each also in light. The first is the default, then one for every view, then the cat. */
+const BUTTONS = ['88x31', '88x31-thread', '88x31-grid', '88x31-tape', '88x31-cat'];
 
 const TABS = { about: 'About', projects: 'Projects', buttons: 'Buttons', status: 'Status' };
 type Tab = keyof typeof TABS;
@@ -52,7 +52,7 @@ const projects = `<ul class="x-projects">${PROJECTS.map((p) =>
 
 const buttons = `<div class="x-take"><span class="lok-seg" role="radiogroup" aria-label="What to copy"><label><input type="radio" name="take" value="html" checked><span>HTML</span></label><label><input type="radio" name="take" value="link"><span>Image link</span></label></span>
 <ul>${BUTTONS.flatMap((b) => [b, `${b}-light`]).map((b) =>
-  `<li><img src="/${b}.gif" width="88" height="31" alt="${b}" loading="lazy"><button class="lok-btn" type="button" data-take="${b}.gif">Copy</button></li>`).join('')}</ul></div>`;
+  `<li><img src="/${b}.gif" width="88" height="31" alt="${b}" loading="lazy"><code tabindex="0" data-file="${b}.gif">${esc(TAKE.html(`${b}.gif`))}</code><button class="lok-btn" type="button" data-take>Copy</button></li>`).join('')}</ul></div>`;
 
 /** Every source with its years: a square for each, as large as the year was full. */
 function status(o: Overview, all: Map<SourceId, Map<number, number>>, total: number, each: (s: SourceId) => number) {

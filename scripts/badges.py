@@ -132,19 +132,48 @@ def clip(b, x, y, c):
 
 
 def grid():
-    # Days as columns, sources as rows; now and then a new day comes in on the right
+    # Days as rows, the seven sources as columns. The day in the middle is lit, and it stops at every day
     import random
-    r = random.Random(24)
-    days = [[r.choice([0, 0, 1, 2, 3]) for _ in range(3)] for _ in range(24)]
-    for step in range(24):
-        b = Badge(step % 2 == 0)
-        for i in range(9):
-            for j, v in enumerate(days[(step + i) % 24]):
-                x, y = 45 + i * 4, 10 + j * 4
-                if v == 0: b.inside(x + 1, y + 1, '-')
-                else: b.art(x, y, [' +o#'[v] * 3] * 3)
+    r = random.Random(7)
+    days = [[r.choice([0, 0, 0, 1, 2]) for _ in range(7)] for _ in range(14)]
+    for day in range(len(days)):
+        for moved in range(4):
+            b = Badge(day % 2 == 0)
+            for y in range(13, 18):
+                for x in range(43, 83): b.inside(x, y, '+' if y in (13, 17) else '-')
+            for row in range(-1, 5):
+                y = 10 + row * 4 - moved
+                for i, v in enumerate(days[(day + row) % len(days)]):
+                    x = 46 + i * 5
+                    if v: b.art(x, y, [' o#'[v] * 3] * 3)
+                    elif y + 1 not in (13, 17): b.inside(x + 1, y + 1, 'o' if 13 < y + 1 < 17 else '-')
+            b.fill(42, 9, 1, 13, '+')
+            b.name(9)
+            yield b, 5 if moved else 70
+
+
+# What goes by on the line: how long the words are, or 0 for one that is open
+LINES = [17, 11, 0, 14, 19, 9, 0, 16]
+def thread():
+    tall = [4 if n else 12 for n in LINES]
+    loop = sum(tall)
+    for step in range(loop):
+        b = Badge(step // 6 % 2 == 0)
+        for y in range(9, 22): b.inside(47, y, '+')
+        y = 9 - step
+        for n, h in list(zip(LINES, tall)) * 2:
+            if n:
+                b.art(46, y, ['+++', '+ +', '+++'])
+                b.art(52, y + 1, ['#' * n]); b.art(77, y + 1, ['ooo'])
+            else:
+                b.art(46, y, ['###'] * 3)
+                b.art(52, y + 1, ['+' * 28, *['+' + '-' * 26 + '+'] * 8, '+' * 28])
+                b.art(54, y + 3, ['#' * 15]); b.art(54, y + 5, ['#' * 12]); b.art(54, y + 8, ['ooooo'])
+                b.art(72, y + 3, ['oooooo'] * 6)
+            y += h
+        b.fill(42, 9, 1, 13, '+')
         b.name(9)
-        yield b, 50
+        yield b, 12
 
 
 HOP = [(0, 260), (1, 7), (0, 7), (1, 7), (0, 7)]
@@ -178,7 +207,7 @@ def save(path, frames, ink):
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = {
-    'public/88x31': grid, 'public/88x31-dots': dots, 'public/88x31-tape': tape, 'public/88x31-cat': cat,
+    'public/88x31': dots, 'public/88x31-thread': thread, 'public/88x31-grid': grid, 'public/88x31-tape': tape, 'public/88x31-cat': cat,
     'public/badges/email': mail, 'scripts/spare/email-dots': mail_dots, 'scripts/spare/email-cat': mail_cat,
 }
 
