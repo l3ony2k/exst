@@ -6,6 +6,7 @@ export default defineConfig({
   worker: {
     name: 'exst',
     entrypoint,
+    domains: ['ex.st'],
     compatibilityDate: '2026-12-01',
     // Pages are filled in by the Worker; the files they name are served without it.
     assets: { htmlHandling: 'none', runWorkerFirst: ['/', '/grid', '/tape', '/*.html', '/api/*'] },
