@@ -162,15 +162,17 @@ body{background:var(--lok-bg)}body::before{content:"";position:fixed;inset:0;z-i
 @media(prefers-reduced-motion:reduce){.x-srcs[popover],.x-hint{transition:none;animation:none}}
 /* what is on its way: a short wait goes unseen */
 .ghost{animation:x-wait .2s .15s both}@keyframes x-wait{from{opacity:0}}
-#lost{position:fixed;left:50%;bottom:47px;translate:-50%;z-index:8;box-shadow:var(--lok-shadow-menu)}body:has(#tape) #lost{bottom:135px}
+#lost{position:fixed;left:50%;bottom:calc(var(--foot) + 12px);translate:-50%;z-index:8;box-shadow:var(--lok-shadow-menu)}body:has(#tape) #lost{bottom:135px}
 /* the space bar or the middle button has hold of the page */
 .x-pan,.x-pan *{cursor:grab!important;user-select:none!important;-webkit-user-select:none!important}.x-panning,.x-panning *{cursor:grabbing!important}
 .x-badges{display:flex;flex-wrap:wrap;gap:8px;padding:8px 24px 24px}.x-badges>*{display:block;height:31px;padding:0;border:0;background:none;cursor:pointer}.x-badges>:hover{outline:1px solid var(--lok-text);outline-offset:2px}.x-badges>:focus-visible{outline:2px solid var(--lok-focus);outline-offset:2px}.x-badges img{display:block;image-rendering:pixelated}
 @media(max-width:560px){.x-badges{padding-inline:16px}}
 .on-dark{display:none!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.on-dark){display:block!important}:root:not([data-theme=light]) .on-light{display:none!important}}:root[data-theme=dark] .on-dark{display:block!important}:root[data-theme=dark] .on-light{display:none!important}
+/* The room the bars take: they are higher under a thumb, and grow with the edges of a phone */
+:root{--top:calc(var(--lok-bar-h) + var(--lok-safe-t));--foot:calc(var(--lok-bar-h) + var(--lok-safe-b))}
 /* rail.ts: all the time there is, at the edge of the window, in place of the scrollbar */
 html:has(.rail){scrollbar-width:none}
-.rail{position:fixed;right:0;top:35px;bottom:35px;width:56px;touch-action:none;z-index:5}
+.rail{position:fixed;right:0;top:var(--top);bottom:var(--foot);width:56px;touch-action:none;z-index:5}
 .rail i{position:absolute;right:0;background:var(--lok-line-inner)}.rail:hover i{background:var(--lok-line-hover)}
 .rail span{position:absolute;right:26px;font-size:11px;line-height:1;color:var(--lok-muted)}
 .rail u{position:absolute;right:0;width:26px;height:2px;margin-top:-1px;background:var(--lok-text)}

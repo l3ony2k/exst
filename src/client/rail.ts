@@ -60,12 +60,15 @@ export function makeRail(stopAt: (f: number) => Stop | undefined, go: (d: number
     if (!stop) return;
     gone = stop.d;
     go(gone, 'press');
-    here.style.top = `${stop.at * 100}%`;
+    put(stop.at);
   };
   rail.onpointermove = move;
   rail.onpointerup = (e) => { end(); if (e.pointerType !== 'mouse') aim.classList.remove('on'); };
   rail.onpointercancel = () => { end(); aim.classList.remove('on'); };
   rail.onpointerleave = () => { clearTimeout(waits); if (!dragging()) aim.classList.remove('on'); };
+
+  /** The line stays whole at both ends. */
+  const put = (f: number) => { here.style.top = `clamp(1px,${f * 100}%,100% - 1px)`; };
 
   return {
     draw(slots: Slot[]) {
@@ -81,6 +84,6 @@ export function makeRail(stopAt: (f: number) => Stop | undefined, go: (d: number
       }).join('');
       rail.append(here, aim);
     },
-    at(f: number) { here.style.top = `${f * 100}%`; },
+    at: put,
   };
 }

@@ -1,5 +1,5 @@
 /* --head: the middle of the room between the bars, where the day in view is. It and --left keep to the dots of the ground, so that at rest every square lies on one */
-:root{--lane:60px;--lab:80px;--gap:40px;--head:calc(round(50vh + 4px,20px) + 10px);--strip:calc(var(--lab) + var(--lane)*7);--left:max(20px,round(down,calc((100% - var(--strip) - var(--gap) - 30rem)/2),20px))}
+:root{--edge:max(var(--top),var(--foot));--lane:60px;--lab:80px;--gap:40px;--from:calc(var(--top) + 28px);--head:calc(round(50svh + 4px,20px) + 10px);--strip:calc(var(--lab) + var(--lane)*7);--left:max(20px,round(down,calc((100% - var(--strip) - var(--gap) - 30rem)/2),20px))}
 @media(min-width:1280px){:root{--lane:80px}}
 .stage{display:grid;grid-template-columns:var(--strip) minmax(0,30rem);gap:var(--gap);padding:0 68px 0 var(--left);position:relative;z-index:0}
 .strip{grid-area:1/1;position:relative;cursor:grab;touch-action:pan-y pinch-zoom;padding:calc(var(--head) - 10px) 0 calc(100vh - var(--head))}
@@ -13,7 +13,7 @@ html{overflow-anchor:none}
 .k::before{content:"";width:var(--z);height:var(--z);background:var(--lok-text);opacity:var(--o,1)}
 .k:hover::before{outline:1px solid var(--lok-text);outline-offset:2px}
 .k:focus-visible{outline:2px solid var(--lok-focus)}
-.heads{position:fixed;left:var(--left);top:35px;z-index:6;display:flex;width:var(--strip);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
+.heads{position:fixed;left:var(--left);top:var(--top);z-index:6;display:flex;width:var(--strip);padding-left:var(--lab);box-sizing:border-box;height:28px;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
 .heads::before{content:"";position:absolute;inset:0 -2000px -1px;z-index:-1;background:var(--lok-bg);border-bottom:1px solid var(--lok-line-inner)}
 .heads span{transition:color .15s;display:flex;align-items:center;gap:5px;box-sizing:border-box;padding-inline-start:4px;width:var(--lane);font-size:11px;line-height:27px;color:var(--lok-muted);white-space:nowrap}
 .heads i{font-style:normal}.heads .slim{display:none}@media(max-width:1279px){.heads .wide{display:none}.heads .slim{display:inline}}.heads span.on{color:var(--lok-text);font-weight:600}
@@ -21,17 +21,17 @@ html{overflow-anchor:none}
 .band{position:fixed;left:calc(var(--left) - 15px);top:calc(var(--head) - 12px);z-index:-1;box-sizing:border-box;width:calc(var(--strip) + var(--gap) + 16px);height:24px;pointer-events:none;background:var(--lok-surface);border:1px solid var(--lok-line-outer);border-right:0}
 .now{position:fixed;left:var(--left);top:calc(var(--head) - 10px);z-index:4;width:var(--lab);height:20px;pointer-events:none;font-size:12px;line-height:20px;background:var(--lok-surface)}
 /* takes the edge of the card away where the row runs into it */
-.pane::before{content:"";position:absolute;z-index:2;left:0;top:calc(var(--head) - 35px - 11px);width:1px;height:22px;background:var(--lok-surface)}
+.pane::before{content:"";position:absolute;z-index:2;left:0;top:calc(var(--head) - var(--edge) - 11px);width:1px;height:22px;background:var(--lok-surface)}
 /* nothing of it is seen before the day is there: then all of it at once */
 .x-live :is(.band,.now,.pane){transition:opacity .2s}body:not(.ready) :is(.band,.now,.pane){opacity:0}
 /* below the names of the columns; on a phone above the card */
-.rail{top:63px}
+.rail{top:var(--from)}
 /* the day under the pointer; a press goes there */
 .aim{position:absolute;left:0;right:0;height:0;pointer-events:none}
 .aim::before{content:"";position:absolute;z-index:-1;inset:-12px 0 -12px -15px;background:var(--lok-bg);border:1px dashed var(--lok-line-hover)}
 .aim b{position:absolute;z-index:3;left:0;top:-10px;width:var(--lab);font-size:12px;font-weight:400;line-height:20px;background:var(--lok-bg);color:var(--lok-text)}
 .dragging,.dragging *{cursor:grabbing!important}
-.pane{position:sticky;top:35px;height:calc(100vh - 70px);align-self:start;display:flex;flex-direction:column;justify-content:center;padding:44px 0 16px;box-sizing:border-box}
+.pane{position:sticky;top:var(--edge);height:calc(100svh - var(--edge)*2);align-self:start;display:flex;flex-direction:column;justify-content:center;padding:44px 0 16px;box-sizing:border-box}
 .pane .lok-card{scroll-padding-top:45px;max-height:100%;overflow:auto;padding:0;box-sizing:border-box}
 .dt{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;height:45px;box-sizing:border-box;margin:0;padding:0 16px;font-size:16px;background:var(--lok-surface);border-bottom:1px solid var(--lok-line-inner)}
 .it{padding:14px 16px}.it+.it{border-top:1px solid var(--lok-line-inner)}
@@ -43,12 +43,15 @@ html{overflow-anchor:none}
 /* long things show their start, so that the whole day can be seen */
 .it.cut>.x-full{max-height:240px;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}.it .all{margin-top:8px}
 .none{margin:0;padding:32px 16px;color:var(--lok-muted)}
+/* The days above, the day below. The part above has one height, with the browser's own bars there or not (svh), and the
+   day in view is in the middle of it; --cut is where it ends. Only the card below grows and shrinks with those bars */
 @media(max-width:1000px){
- :root{--lane:40px;--lab:60px;--head:calc(round(25vh + 4px,20px) + 10px);--left:max(0px,round(down,calc(50% - 170px),20px))}
+ :root{--lane:40px;--lab:60px;--head:calc(round(var(--from) + (100svh - var(--top))*.18,20px) + 10px);--cut:calc(var(--head)*2 - var(--from));--left:max(0px,round(down,calc(50% - 170px),20px))}
  .stage{display:block;padding:0 0 0 var(--left)}.strip{width:var(--strip)}
- .pane{position:fixed;inset:auto 0 43px;top:auto;height:50vh;padding:0;justify-content:end;z-index:7}
+ .pane{position:fixed;inset:var(--cut) 0 var(--foot);height:auto;align-self:stretch;padding:0;justify-content:end;z-index:7}
  .pane .lok-card{height:100%;border-width:1px 0 0;box-shadow:none}
- .rail{top:71px;bottom:calc(50vh + 43px)}.heads{top:43px}.heads i:is(i,.slim){display:none}.band{left:0;width:100%;border-inline:0}.aim::before{left:calc(var(--left)*-1);right:-100vw;border-inline:0}.pane::before{display:none}
+ .now{box-sizing:border-box;padding-inline-start:max(0px,12px - var(--left))}
+ .rail{bottom:auto;height:calc(var(--cut) - var(--from))}.heads i:is(i,.slim){display:none}.band{left:0;width:100%;border-inline:0}.aim::before{left:calc(var(--left)*-1);right:-100vw;border-inline:0}.pane::before{display:none}
 }
 /* a day on its way */
 .it>.ghost{height:66px;background:linear-gradient(var(--lok-placeholder) 0 0) 0 6px/86% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 28px/94% 10px no-repeat,linear-gradient(var(--lok-placeholder) 0 0) 0 50px/40% 10px no-repeat}

@@ -1,5 +1,5 @@
 html,body{height:100%;overflow:hidden}
-#tape{position:fixed;inset:35px 0 91px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom;overscroll-behavior:contain}
+#tape{position:fixed;inset:var(--top) 0 calc(var(--foot) + 56px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom;overscroll-behavior:contain}
 /* over the map, they step up while the name of the day needs the room */
 #zoom,#down{transition:transform .22s cubic-bezier(.2,.8,.2,1)}:is(#zoom,#down).room{transform:translateY(-28px)}
 #tape.drag{cursor:grabbing}
@@ -9,7 +9,7 @@ html,body{height:100%;overflow:hidden}
 #mid{position:fixed;right:12px;translate:0 -50%;z-index:5;transition:top .28s cubic-bezier(.2,.8,.2,1)}#mid[hidden]{display:none}
 #deck>svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #deck>svg path{fill:none;stroke:color-mix(in srgb,var(--lok-line-outer) 55%,var(--lok-bg))}#deck>svg path.hot{stroke:var(--lok-text);stroke-width:2}
-.away{position:fixed;left:50%;translate:-50%;z-index:5;display:inline-flex;align-items:center;gap:6px}.away[hidden]{display:none}#up{top:68px}#down{bottom:101px}
+.away{position:fixed;left:50%;translate:-50%;z-index:5;display:inline-flex;align-items:center;gap:6px}.away[hidden]{display:none}#up{top:calc(var(--top) + 33px)}#down{bottom:calc(var(--foot) + 66px)}
 /* the box is the one pixel that all is measured from; what shows is three, around it */
 #axis{position:absolute;left:0;right:0;height:1px}#axis::before{content:"";position:absolute;inset:-1px 0;background:light-dark(var(--lok-line-outer),var(--lok-line-hover))}
 .w{opacity:.28;position:absolute;background:var(--lok-text)}
@@ -37,7 +37,7 @@ html,body{height:100%;overflow:hidden}
 .p:hover::before{background:var(--lok-text)}
 .p.gone::before{border-style:dashed}
 .p.many{width:auto;min-width:18px;height:18px;margin:-9px 0 0 -9px;padding:0 4px;font:11px/16px var(--lok-mono);color:var(--lok-text);background:var(--lok-bg);border:1px solid var(--lok-text);box-sizing:border-box}.p.many::before{display:none}.p.many:hover{color:var(--lok-bg);background:var(--lok-text)}
-#map{position:fixed;left:0;right:0;bottom:35px;height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none}
+#map{position:fixed;left:0;right:0;bottom:var(--foot);height:56px;box-sizing:border-box;border-top:1px solid var(--lok-line-inner);background:var(--lok-bg);touch-action:none}
 #map i{position:absolute;bottom:0;background:var(--lok-line-hover)}
 #map span{position:absolute;top:4px;padding-left:4px;font-size:11px;line-height:12px;color:var(--lok-muted);border-left:1px solid var(--lok-line-inner)}
 #map b{position:absolute;top:0;bottom:0;min-width:4px;box-sizing:border-box;border:1px dashed var(--lok-text);visibility:hidden}#map b.on{visibility:visible}#map .x-goes{top:-30px}
@@ -74,15 +74,17 @@ html,body{height:100%;overflow:hidden}
 #span{height:7px;margin-top:-3px;background:var(--lok-text)}
 .w{cursor:pointer}
 /* narrow: from below, as wide as the window */
-#peek.sheet{left:0;right:0;bottom:99px;width:auto;height:calc((100dvh - 142px)*.56);border-width:2px 0 0;box-shadow:none}
+#peek.sheet{left:0;right:0;bottom:calc(var(--foot) + 56px);width:auto;height:calc((100dvh - var(--top) - var(--foot) - 56px)*.56);border-width:2px 0 0;box-shadow:none}
 .peeking~:is(#mid,#up,#down),.sheeted~#zoom{visibility:hidden}
 /* one bar: the way out at the start, the steps at the end */
 .foot{display:flex;flex:none;align-items:center;height:var(--lok-bar-h);box-sizing:border-box;padding-inline-end:5px;border-top:1px solid var(--lok-line-inner);background:var(--lok-sunken)}
 #way{flex:1;min-width:0;align-self:stretch;margin-inline-end:5px}
 #way .x-bar{height:100%;justify-content:flex-start;gap:6px;border:0;background:none}#way .x-bar:hover{background:var(--lok-row-hover)}
 #way .x-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#zoom{position:fixed;right:12px;bottom:101px;z-index:5}
-@media(max-width:767px),(pointer:coarse){#tape{inset:43px 0 99px}#map{bottom:43px}#zoom{bottom:109px}#up{top:76px}#down{bottom:109px}.c,#deck>.ghost{width:180px}}
+#zoom{position:fixed;right:12px;bottom:calc(var(--foot) + 66px);z-index:5}
+/* beside the scales there is no room in the middle */
+@media(max-width:767px){#down{left:12px;translate:none}}
+@media(max-width:767px),(pointer:coarse){.c,#deck>.ghost{width:180px}}
 .c small .x-more{margin-inline:5px 0;font-size:inherit}
 @media(max-width:767px),(pointer:coarse){.one{height:44px}.foot #closer{height:32px}}
 @media(prefers-reduced-motion:reduce){#deck,#mid,#dim{transition:none}#peek.glide,.under{transition:none}}

@@ -18,11 +18,11 @@
 .day{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:24px}
 /* the thread */
 .day::before,.gap::before{content:"";position:absolute;top:0;bottom:0;left:115px;width:1px;background:var(--lok-line-outer)}
-.day>time{position:sticky;top:44px;align-self:start;padding:7px 0;text-align:right;color:var(--lok-muted);font-size:12px;line-height:20px;white-space:nowrap}
+.day>time{position:sticky;top:calc(var(--top) + 9px);align-self:start;padding:7px 0;text-align:right;color:var(--lok-muted);font-size:12px;line-height:20px;white-space:nowrap}
 .day>time b{display:none}
 /* the month, beside the day that is at the top. It takes no room of its own; its height only says where it has to leave */
 .month{margin-inline-start:-24px;padding-inline-start:24px}
-.mon{position:sticky;top:44px;z-index:1;box-sizing:border-box;width:76px;height:34px;margin-inline-start:-24px;padding:7px 0;text-align:right;font-size:12px;line-height:20px;white-space:nowrap;pointer-events:none}.mon+.day{margin-top:-34px}
+.mon{position:sticky;top:calc(var(--top) + 9px);z-index:1;box-sizing:border-box;width:76px;height:34px;margin-inline-start:-24px;padding:7px 0;text-align:right;font-size:12px;line-height:20px;white-space:nowrap;pointer-events:none}.mon+.day{margin-top:-34px}
 .mon b{font-weight:600}
 @media(min-width:768px) and (max-width:830px){.wrap{padding-inline-end:36px}}
 .recs{padding:0 0 14px}
@@ -31,7 +31,7 @@
 .ghost{position:relative;--c:var(--lok-placeholder);--y:calc(var(--row)/2);--bar:linear-gradient(transparent calc(var(--y) - 5px),var(--c) 0 calc(var(--y) + 5px),transparent 0);background:var(--bar) 8px 0/44% calc(var(--row)*3) repeat-y,var(--bar) 8px var(--row)/63% calc(var(--row)*3) repeat-y,var(--bar) 8px calc(var(--row)*2)/31% calc(var(--row)*3) repeat-y,var(--bar) right 8px top 0/64px var(--row) repeat-y}
 .ghost::before{content:"";position:absolute;left:-16px;top:0;bottom:0;width:7px;background:linear-gradient(transparent calc(var(--y) - 4px),var(--lok-line-outer) 0 calc(var(--y) + 3px),transparent 0) 0 0/7px var(--row)}
 .rec::before{content:"";position:absolute;left:-16px;top:13px;width:7px;height:7px;background:var(--lok-bg);border:1px solid var(--lok-line-outer);box-sizing:border-box;z-index:1}
-.inline .rec.open .row{position:sticky;top:35px;z-index:2;background:var(--lok-bg)}.inline .rec.open .row:hover{background:var(--lok-row-hover)}
+.inline .rec.open .row{position:sticky;top:var(--top);z-index:2;background:var(--lok-bg)}.inline .rec.open .row:hover{background:var(--lok-row-hover)}
 .rec.open::before,.rec:hover::before{background:var(--lok-text)}
 .row{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;gap:16px;width:100%;padding:6px 8px;text-align:start;font:inherit;line-height:22px;color:var(--lok-text);background:none;border:0}
 .row:hover{background:var(--lok-row-hover)}
@@ -90,7 +90,7 @@
  .day{display:block;padding-left:22px}.day::before,.gap::before{left:8px}
  .day>time{display:block;position:static;text-align:start;padding:8px 8px 2px}
  .year{padding:32px 0 12px 30px}.year::before{left:8px}.year::after{top:48px;left:3px;width:11px}
- .inline .rec.open .row{top:43px}.rec::before{left:-17px;top:17px}.s-blog::before{left:-19px}.row{padding:9px 8px}
+ .rec::before{left:-17px;top:17px}.s-blog::before{left:-19px}.row{padding:9px 8px}
  .row .s>span,.go{display:none}.row .s{min-width:0}.row{gap:12px}.pic img{width:26px;height:26px;margin-block:-2px}.gap,.end{padding-left:30px}
 }
 @media(prefers-reduced-motion:reduce){.body,.in-place{transition:none!important}.wide .wrap{transition:none}}

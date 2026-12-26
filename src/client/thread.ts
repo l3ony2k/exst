@@ -233,7 +233,8 @@ function show(id: string, fresh = false) {
 }
 // Where the cards go is worked out in beside.ts. A hold is made by the browser itself: the thread is sticky, and
 // the empty room after it is how long it stays. So the page scrolls as ever, by any means, and nothing is in its way.
-const BAR = 35;
+/** How high the bars are: more under a thumb. */
+const BAR = document.querySelector<HTMLElement>('.x-head')!.offsetHeight;
 let holds: Hold[] = [];
 let opens = 0;
 let raf = 0;
@@ -508,7 +509,7 @@ function go(d: number) {
   goTo(() => dayIn(i, d));
   for (const box of [boxes[i - 1], boxes[i + 1], boxes[i + 2]]) {
     const r = box?.getBoundingClientRect();
-    if (r && r.bottom > 35 && r.top < innerHeight) now(box!);
+    if (r && r.bottom > BAR && r.top < innerHeight) now(box!);
   }
   place();
 }
