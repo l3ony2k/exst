@@ -4,7 +4,7 @@ import { briefLong, chain, covers, more, opened, SRC, mark } from '../view/rende
 import { barTop, type Block, counts } from '../view/calendar.ts';
 import { esc } from '../view/text.ts';
 import { all as all_, have, isPicked, list, load, loaded, lost, monthOf, onLoad, picked, rowOf, START, TODAY } from './data.ts';
-import { glide, halt, leap, twin } from './leap.ts';
+import { fling, glide, halt, leap, pace, still, twin } from './leap.ts';
 import { peek } from './peek.ts';
 import { $, clamp, hint, setWhere, shell, dayName } from './shell.ts';
 
@@ -135,6 +135,7 @@ function hold(to = lift, free = false) {
   // It stays where it was put: only a hand moves it, further out or back
   const before = lift;
   const [low, high] = range();
+  const a = tape.scrollLeft; // read before anything is changed
   lift = free ? to : clamp(to, Math.min(low, lift), Math.max(high, lift));
   const mid = $('mid');
   mid.hidden = Math.abs(lift) < 2;
@@ -142,7 +143,6 @@ function hold(to = lift, free = false) {
   inn.style.setProperty('--lift', `${Math.round(lift)}px`);
   box.track(lift - before);
   // Cards that are out of sight, up and down
-  const a = tape.scrollLeft;
   const b = a + wide;
   const out = [0, 0];
   for (const p of cards) {
@@ -337,25 +337,53 @@ tape.addEventListener('scroll', () => { due ||= requestAnimationFrame(() => { du
 let pad = false;
 let known = false;
 let rest = 0;
+// Let go in motion, it goes on for a while. macOS and Windows do that for a pad by sending on what the fingers
+// did; on Linux nothing comes after they leave, so there it is done here.
+const alone = navigator.platform.startsWith('Linux');
+const hand = pace();
+const calmed = () => tape.classList.remove('live');
+let caught = 0; // when a press stopped it in full motion: that press opens nothing
+function toss(time: number, v = hand.now()) {
+  hand.clear();
+  if (!v || box.isOpen()) return false;
+  const [s, end] = [tape.scrollLeft, tape.scrollWidth - tape.clientWidth];
+  let went = 0;
+  // A hand that goes along does not mean the little it goes up or down
+  if (Math.abs(v.y) < Math.abs(v.x) / 4) v.y = 0;
+  const go = fling(v, time, (x, y) => {
+    const to = clamp(s + x, 0, end);
+    tape.scrollLeft = to;
+    const was = lift;
+    if (v.y) hold(lift - (y - went));
+    went = y;
+    return (to === s + x && v.x !== 0) || lift !== was;
+  }, (left) => { rest = window.setTimeout(calmed, 160); if (left > 0.15) caught = performance.now(); });
+  if (go) { clearTimeout(rest); tape.classList.add('live'); }
+  return go;
+}
 tape.addEventListener('wheel', (e) => {
   if (e.ctrlKey) return; // a pinch
+  still();
   if (!tape.classList.contains('live')) pad = known && e.deltaMode === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) <= 3;
   if (e.deltaX && e.deltaY && !e.shiftKey) pad = known = true;
   const unit = e.deltaMode === 1 ? 30 : 1;
+  if (alone && !e.shiftKey && !e.deltaMode && (pad || !e.deltaY)) hand.add(e.timeStamp, e.deltaX, e.deltaY); else hand.clear();
   tape.scrollLeft += (pad || !e.deltaY ? e.deltaX : e.deltaY) * unit;
   if (pad && e.deltaY) hold(lift - e.deltaY);
   tape.classList.add('live');
   clearTimeout(rest);
-  rest = setTimeout(() => tape.classList.remove('live'), 160);
+  const v = hand.now();
+  rest = window.setTimeout(v ? () => { if (!toss(250)) rest = window.setTimeout(calmed, 130); } : calmed, v ? Math.max(24, v.gap * 2) : 160);
   e.preventDefault();
 }, { passive: false });
 // Holding on moves the tape sideways, and up or down where cards are out of sight.
 // With a finger the browser does the first by itself.
-let down: { x: number; y: number; s: number; lift: number; mouse: boolean } | null = null;
+let down: { x: number; y: number; s: number; lift: number; mouse: boolean; px: number; py: number } | null = null;
 let moved = false;
 tape.addEventListener('pointerdown', (e) => {
-  moved = false;
-  if (e.isPrimary && !e.button) down = { x: e.clientX, y: e.clientY, s: tape.scrollLeft, lift, mouse: e.pointerType === 'mouse' };
+  moved = e.timeStamp - caught < 60 && caught > 0;
+  hand.clear();
+  if (e.isPrimary && !e.button) down = { x: e.clientX, y: e.clientY, s: tape.scrollLeft, lift, mouse: e.pointerType === 'mouse', px: e.clientX, py: e.clientY };
 });
 addEventListener('pointermove', (e) => {
   if (!down) return;
@@ -363,8 +391,17 @@ addEventListener('pointermove', (e) => {
   const dy = e.clientY - down.y;
   if (!moved && Math.max(down.mouse ? Math.abs(dx) : 0, Math.abs(dy)) > (down.mouse ? 4 : 8)) { moved = true; tape.classList.add('drag'); }
   if (!moved) return;
-  if (down.mouse) tape.scrollLeft = down.s - dx;
+  if (down.mouse) {
+    hand.add(e.timeStamp, down.px - e.clientX, down.py - e.clientY);
+    [down.px, down.py] = [e.clientX, e.clientY];
+    tape.scrollLeft = down.s - dx;
+  }
   hold(down.lift + dy);
+});
+addEventListener('pointerup', (e) => {
+  const v = down?.mouse && moved ? hand.now(2) : null;
+  // A hand that came to rest before it let go puts the tape down
+  if (v && e.timeStamp - v.t < 50) toss(325, v);
 });
 const letGo = () => { down = null; tape.classList.remove('drag'); };
 for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, letGo);
@@ -562,4 +599,4 @@ shell({
   },
   leap: (d) => { box.close(true); leapTo(leftOf(d)); },
 });
-addEventListener('resize', () => { box.close(true); lift = 0; layout(); });
+addEventListener('resize', () => { halt(); box.close(true); lift = 0; layout(); });

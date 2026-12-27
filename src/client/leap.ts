@@ -7,14 +7,15 @@ const TIME = 480;
 const WAY = 'cubic-bezier(.45,0,.1,1)';
 let on: { el: HTMLElement; all: Animation[]; old: HTMLElement; pinned: HTMLElement[]; clip(): void } | null = null;
 let gliding = 0;
+let landed: ((v: number) => void) | null = null; // told how fast a throw still was when it ended
+let speed = 0;
 let turn = 0; // a jump that waits is made only if nothing else was asked for since
 const root = document.documentElement;
 
 /** Stops where it is. A jump that has not been made yet is not made. */
 export function halt() {
   turn++;
-  cancelAnimationFrame(gliding);
-  gliding = 0;
+  still();
   root.classList.remove('x-leap');
   if (!on) return;
   const was = on;
@@ -23,6 +24,15 @@ export function halt() {
   was.old.remove();
   was.el.style.clipPath = '';
   was.pinned.forEach((e) => { e.style.contentVisibility = ''; });
+}
+
+/** Ends what goes frame by frame, where it is. */
+export function still() {
+  cancelAnimationFrame(gliding);
+  gliding = 0;
+  const tell = landed;
+  landed = null;
+  tell?.(speed);
 }
 
 /** While it moves, what is not in the window can wait. */
@@ -45,6 +55,7 @@ export interface Leap {
 export async function leap({ el, axis, way, copy, jump, wait }: Leap) {
   if (calm.matches) { halt(); return jump(); }
   const me = ++turn;
+  still();
   if (wait) {
     await Promise.race([wait.catch(() => {}), new Promise((r) => setTimeout(r, 220))]);
     if (me !== turn) return;
@@ -102,6 +113,50 @@ export function glide(off: () => number, by: (px: number) => void, done: () => v
     gliding = requestAnimationFrame(step);
   };
   gliding = requestAnimationFrame(step);
+}
+
+/** How fast a hand moves, from what it did in the last moment. */
+export function pace() {
+  let all: { t: number; x: number; y: number }[] = [];
+  return {
+    clear() { all = []; },
+    add(t: number, x: number, y: number) {
+      all.push({ t, x, y });
+      while (all[0]!.t < t - 100) all.shift();
+    },
+    /** In pixels per millisecond, with the usual time between two moves; null if there is too little to tell. */
+    now(least = 3) {
+      const [a, b] = [all[0], all.at(-1)];
+      if (!a || !b || all.length < least || b.t <= a.t) return null;
+      // The first one only says when it began
+      const [x, y] = all.slice(1).reduce((n, m) => [n[0]! + m.x, n[1]! + m.y], [0, 0]);
+      return { x: x! / (b.t - a.t), y: y! / (b.t - a.t), gap: (b.t - a.t) / (all.length - 1), t: b.t };
+    },
+  };
+}
+const SLOW = 0.04;
+/**
+ * Goes on by itself after a hand let go, and comes to rest. One frame at a time, only while it moves.
+ * `by` gets the whole way gone since then and says whether there is more to go.
+ */
+export function fling(v: { x: number; y: number }, time: number, by: (x: number, y: number) => boolean, done: (v: number) => void): boolean {
+  const all = Math.hypot(v.x, v.y);
+  if (calm.matches || all < 0.2) return false;
+  halt();
+  const k = Math.min(1, 4 / all); // no throw is faster than can be followed
+  landed = done;
+  speed = all * k;
+  let start = 0;
+  const step = (t: number) => {
+    start ||= t - 8;
+    const left = Math.exp((start - t) / time);
+    speed = all * k * left;
+    const way = k * time * (1 - left);
+    if (!by(v.x * way, v.y * way) || speed < SLOW) return still();
+    gliding = requestAnimationFrame(step);
+  };
+  gliding = requestAnimationFrame(step);
+  return true;
 }
 
 addEventListener('scroll', () => on?.clip(), { passive: true, capture: true });
