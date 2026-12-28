@@ -16,7 +16,7 @@ const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navi
 
 /** The cat, the picture shown where the address is shared, and a word to Dark Reader: there is a dark side here already. */
 const SITE = 'https://ex.st';
-const SAY = "lok's posts, songs, movies and half-formed thoughts from around the web, on one timeline.";
+const SAY = "my posts, songs, movies and half-formed thoughts from around the web, on one timeline.";
 const FACE = `<meta name="description" content="${SAY}">
 <link rel="icon" href="/favicon.ico?v=cat" sizes="48x48">
 <link rel="icon" href="/icon-192.png?v=cat" type="image/png" sizes="192x192">
@@ -29,7 +29,7 @@ const FACE = `<meta name="description" content="${SAY}">
 <meta name="twitter:card" content="summary_large_image">`;
 
 /**
- * Visits, counted by lok's own Umami: pages only, and only on ex.st. The day in the address is left out. It is async,
+ * Visits, counted by my own Umami: pages only, and only on ex.st. The day in the address is left out. It is async,
  * not defer: the scripts of the page would wait behind it. The content security policy lets it in by these addresses.
  */
 export const STATS = 'https://stats.130170.xyz';

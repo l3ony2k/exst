@@ -2,7 +2,7 @@
 
 ![Thread, Grid and Tape, the three views of ex.st](docs/hero.webp)
 
-*exist* with the i missing. A long timeline of what lok leaves around the web: Fediverse, Bluesky, NeoDB, Are.na, ListenBrainz, status.cafe and a blog.
+*exist* with the i missing. A long timeline of what I leave around the web: Fediverse, Bluesky, NeoDB, Are.na, ListenBrainz, status.cafe and a blog.
 
 One Cloudflare Worker with a D1 database. Every two minutes it visits at most one source, and pages only ever read the database.
 

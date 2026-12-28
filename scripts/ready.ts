@@ -1,4 +1,4 @@
-// Runs before a deploy: words that lok has not written, or read and taken as their own, do not go live.
+// Runs before a deploy: words that I have not written, or read and taken as my own, do not go live.
 import { readFileSync } from 'node:fs';
 
 const file = 'src/view/info.ts';

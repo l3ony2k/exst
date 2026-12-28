@@ -180,7 +180,7 @@ async function saveListens(db: D1Database, listens: Listen[]): Promise<Entry[]> 
 }
 
 /** Said on a fold that has no words of its own. */
-export const FOLD_NOTE = 'Folded by lok. Open to read.';
+export const FOLD_NOTE = 'Folded by me. Open to read.';
 
 /**
  * Two statements: store the choice (null forgets it), then renew the months that show these entries.

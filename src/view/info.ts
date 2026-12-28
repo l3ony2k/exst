@@ -12,8 +12,8 @@ declare global {
 }
 
 /**
- * The tabs whose words lok has not written yet. They are marked as drafts while developing, and
- * `npm run deploy` refuses to run as long as one is named here. Take a name out once the words are lok's own.
+ * The tabs whose words I have not written yet. They are marked as drafts while developing, and
+ * `npm run deploy` refuses to run as long as one is named here. Take a name out once the words are my own.
  */
 export const DRAFTS: readonly Tab[] = [];
 
@@ -85,7 +85,7 @@ export function info(here: string, brand: string, o: Overview, all: Map<SourceId
     status: status(o, all, total, each),
   };
   const names = Object.keys(TABS) as Tab[];
-  const draft = (t: Tab) => (import.meta.env.DEV && DRAFTS.includes(t) ? '<p class="x-draft">Draft. lok has to write this before it goes live.</p>' : '');
+  const draft = (t: Tab) => (import.meta.env.DEV && DRAFTS.includes(t) ? '<p class="x-draft">Draft. I have to write this before it goes live.</p>' : '');
   return `<dialog class="lok-dialog x-info" id="info" aria-labelledby="info-t"><h2 class="lok-window-title"><span class="lok-cut" id="info-t">Info</span><button class="lok-btn lok-btn-icon" data-close aria-label="Close">${CROSS}</button></h2>
 <div class="lok-tabs" role="tablist" aria-label="Info">${names.map((t, i) => `<button class="lok-tab" type="button" role="tab" id="tab-${t}" aria-controls="info-${t}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${TABS[t]}</button>`).join('')}</div>
 ${names.map((t, i) => `<div class="x-room" role="tabpanel" id="info-${t}" aria-labelledby="tab-${t}" tabindex="0"${i ? ' hidden' : ''}>${draft(t)}${inside[t]}</div>`).join('\n')}</dialog>`;
