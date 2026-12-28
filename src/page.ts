@@ -6,10 +6,10 @@ import { frame, headsHtml, MARK, type View, VIEWS } from './view/frame.ts';
 import { heroHtml, lineHtml } from './view/thread.ts';
 
 /**
- * Sets the chosen theme before anything is painted, and lets the page be seen without its script when that takes long.
+ * Sets the chosen theme and colours before anything is painted, and lets the page be seen without its script when that takes long.
  * Its hash is in the content security policy.
  */
-export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.documentElement.dataset.theme=t}catch{}setTimeout(()=>document.querySelector('script[blocking]')?.removeAttribute('blocking'),300)";
+export const THEME = "try{const d=document.documentElement.dataset;for(const k of['theme','color']){const v=localStorage['lok-'+k];if(v)d[k]=v}}catch{}setTimeout(()=>document.querySelector('script[blocking]')?.removeAttribute('blocking'),300)";
 
 /** Lets one view turn into another. In the head, because the browser looks for it before other styles may be there. */
 const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';

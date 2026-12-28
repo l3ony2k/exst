@@ -24,7 +24,7 @@ const PAGE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   // The hash is that of THEME in page.ts; a test keeps the two together.
-  'Content-Security-Policy': `default-src 'none'; script-src 'self' ${STATS}/script.js 'sha256-Hd9JSVckSgelb6cMY/TYmkXtRx+EcLMB/v4WiAmrY/k='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; media-src https: blob:; connect-src 'self' ${STATS}/api/send; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  'Content-Security-Policy': `default-src 'none'; script-src 'self' ${STATS}/script.js 'sha256-DM7Q3Cxmrvdx3RJd/m8ghKR55G0Kny32gG7nqEvuOdY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; media-src https: blob:; connect-src 'self' ${STATS}/api/send; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
 };
 
 const PATHS = new Map(Object.entries(VIEWS).map(([view, v]) => [v.path as string, view as View]));

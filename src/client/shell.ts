@@ -172,29 +172,33 @@ function missing() {
   addEventListener('online', again);
 }
 
-/** System, light or dark. Only a choice against the system is kept, and the browser's own bars go with it. */
+/** System, light or dark, and the colour set. Only what is not the default is kept, and the browser's own bars go with it. */
 function theme() {
   const root = document.documentElement;
-  const items = [...$('themes').querySelectorAll<HTMLElement>('[data-theme-is]')];
+  const items = [...$('themes').querySelectorAll<HTMLElement>('[data-set]')];
   const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
   const own = bars.map((m) => m.content); // light, dark
   const show = () => {
-    const now = root.dataset.theme ?? 'system';
-    items.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeIs === now)));
-    bars.forEach((m, i) => { m.content = own[now === 'system' ? i : Number(now === 'dark')]!; });
+    const now = { theme: root.dataset.theme ?? 'system', color: root.dataset.color ?? 'default' };
+    for (const b of items) b.setAttribute('aria-checked', String(now[b.dataset.set as keyof typeof now] === b.dataset.to));
+    const plain = now.theme === 'system' && now.color === 'default';
+    const bar = plain ? '' : getComputedStyle(document.querySelector('.x-head')!).backgroundColor;
+    bars.forEach((m, i) => { m.content = bar || own[i]!; });
   };
+  // It stays open: one may want to look at a few
   $('themes').addEventListener('click', (e) => {
-    const to = (e.target as Element).closest<HTMLElement>('[data-theme-is]')?.dataset.themeIs;
-    if (!to) return;
-    if (to === 'system') delete root.dataset.theme;
-    else root.dataset.theme = to;
+    const { set, to } = (e.target as Element).closest<HTMLElement>('[data-set]')?.dataset ?? {};
+    if (!set || !to) return;
+    const first = to === 'system' || to === 'default';
+    if (first) delete root.dataset[set];
+    else root.dataset[set] = to;
     try {
-      if (to === 'system') localStorage.removeItem('lok-theme');
-      else localStorage.setItem('lok-theme', to);
+      if (first) localStorage.removeItem(`lok-${set}`);
+      else localStorage.setItem(`lok-${set}`, to);
     } catch { /* storage may be off */ }
     show();
-    $('themes').hidePopover();
   });
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', show);
   show();
 }
 
