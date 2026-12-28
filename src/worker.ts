@@ -29,7 +29,11 @@ const PAGE_HEADERS = {
 
 const PATHS = new Map(Object.entries(VIEWS).map(([view, v]) => [v.path as string, view as View]));
 
-/** The view looked at last, which is where `/` leads. Set here: Safari forgets what a script sets after a week. */
+/**
+ * The view looked at last, which is where `/` leads a browser. Browsers say that they are opening a page; what reads it
+ * for a preview does not, and gets the thread right there, named `ex.st`. So does a very old browser, and it works.
+ * The cookie is set here: Safari forgets what a script sets after a week.
+ */
 const LAST = 'view';
 const remember = (view: View) => `${LAST}=${view}; Path=/; Max-Age=31536000; SameSite=Lax`;
 function home(url: URL, request: Request): Response {
@@ -51,7 +55,7 @@ function seen(response: Response, view: View | undefined): Response {
  * A page also has the build in it: one kept from before a deploy would ask for scripts that are gone.
  */
 function keyOf(url: URL): string | null {
-  if (PATHS.has(url.pathname)) return `${url.origin}${url.pathname}?b=${import.meta.env.BUILD}`;
+  if (url.pathname === '/' || PATHS.has(url.pathname)) return `${url.origin}${url.pathname}?b=${import.meta.env.BUILD}`;
   const v = url.searchParams.get('v');
   if (/^\/api\/month\/\d{4}-(0[1-9]|1[0-2])$/.test(url.pathname)) return url.origin + url.pathname + (v && /^\d{1,15}$/.test(v) ? `?v=${v}` : '');
   return null;
@@ -79,10 +83,11 @@ function templateOf(view: View, env: Env, origin: string) {
 }
 
 async function route(url: URL, env: Env): Promise<Response> {
-  const view = PATHS.get(url.pathname);
+  const bare = url.pathname === '/';
+  const view = bare ? 'thread' : PATHS.get(url.pathname);
   if (view) {
     const { html, link } = await templateOf(view, env, url.origin);
-    return new Response(await page(env.DB, view, html), { headers: { ...PAGE_HEADERS, ...(link && { Link: link }) } });
+    return new Response(await page(env.DB, view, html, Date.now(), bare), { headers: { ...PAGE_HEADERS, ...(link && { Link: link }) } });
   }
   const { rows, current } = await monthAt(env.DB, url.pathname.slice('/api/month/'.length), url.searchParams.get('v'));
   return json(rows, current ? FOREVER : SHORT);
@@ -92,7 +97,7 @@ export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method not allowed' }, 'no-store', 405);
     const url = new URL(request.url);
-    if (url.pathname === '/') return home(url, request);
+    if (url.pathname === '/' && request.headers.get('Sec-Fetch-Mode') === 'navigate') return home(url, request);
     const key = keyOf(url);
     if (!key) return new Response('Nothing here.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': SHORT } });
     const view = PATHS.get(url.pathname);

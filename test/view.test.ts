@@ -144,11 +144,19 @@ test('a long day of songs opens in full on request', () => {
 test('the bare address leads to the view looked at last', async () => {
   const { default: worker } = await import('../src/worker.ts');
   const to = async (cookie?: string) => {
-    const r = await worker.fetch(new Request('https://ex.st/?a=1', { headers: cookie ? { Cookie: cookie } : {} }) as never, {} as never, {} as never);
+    const r = await worker.fetch(new Request('https://ex.st/?a=1', { headers: { 'Sec-Fetch-Mode': 'navigate', ...(cookie && { Cookie: cookie }) } }) as never, {} as never, {} as never);
     return `${r.status} ${r.headers.get('Location')}`;
   };
   expect(await to()).toBe('302 /thread?a=1');
   expect(await to('x=1; view=tape')).toBe('302 /tape?a=1');
   expect(await to('view=toString')).toBe('302 /thread?a=1');
   expect(await to('preview=grid')).toBe('302 /thread?a=1');
+});
+
+test('the bare address is named after the site in a preview', async () => {
+  const html = '<title>ex.st (thread)</title><!--head-->';
+  const bare = await page(testDb(), 'thread', html, Date.now(), true);
+  expect(bare).toContain('<title>ex.st</title>');
+  expect(bare).toContain('<meta property="og:title" content="ex.st"><meta property="og:url" content="https://ex.st/">');
+  expect(await page(testDb(), 'thread', html)).toContain('content="ex.st (thread)"><meta property="og:url" content="https://ex.st/thread">');
 });

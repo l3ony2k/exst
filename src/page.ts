@@ -57,8 +57,11 @@ function derive(o: Overview): Kept {
   return { version: o.version, all, list, total: lines, first };
 }
 
-/** Fills a template, `thread.html` and so on, with the frame, the overview and, for the thread, its newest months. */
-export async function page(db: D1Database, view: View, template: string, now = Date.now()): Promise<string> {
+/**
+ * Fills a template, `thread.html` and so on, with the frame, the overview and, for the thread, its newest months.
+ * `bare` is the page at `/`: only what reads a page for its preview gets that, and there it is named after the site.
+ */
+export async function page(db: D1Database, view: View, template: string, now = Date.now(), bare = false): Promise<string> {
   const o = await overview(db);
   const k = kept?.version === o.version ? kept : (kept = derive(o));
   const thread = view !== 'thread' ? undefined : await (k.thread ??= rowsOf(db, k.first).then((rows) => {
@@ -67,8 +70,10 @@ export async function page(db: D1Database, view: View, template: string, now = D
   }).catch((error: unknown) => { k.thread = undefined; throw error; }));
   const { top, bottom } = frame(view, o, k.all, k.total);
   const asked = k.first.map((key) => `<link rel="preload" as="fetch" crossorigin href="/api/month/${key}?v=${o.months[key]}">`).join('');
+  const name = bare ? 'ex.st' : `ex.st (${view})`;
+  const address = SITE + (bare ? '/' : VIEWS[view].path);
   const slots: Record<string, string> = {
-    head: `${FACE}<meta property="og:title" content="ex.st (${view})"><meta property="og:url" content="${SITE}${VIEWS[view].path}"><link rel="canonical" href="${SITE}${VIEWS[view].path}"><style>${TURN}</style><script>${THEME}</script>${asked}${COUNT}`,
+    head: `${FACE}<meta property="og:title" content="${name}"><meta property="og:url" content="${address}"><link rel="canonical" href="${address}"><style>${TURN}</style><script>${THEME}</script>${asked}${COUNT}`,
     top,
     bottom,
     hero: `<h1>${MARK}</h1><p id="now">${heroHtml(thread?.last, k.total, o.start, toNum(dayOf(now)))}</p>`,
@@ -77,5 +82,5 @@ export async function page(db: D1Database, view: View, template: string, now = D
     data: `<script type="application/json" id="data">${JSON.stringify({ overview: o, first: k.first }).replaceAll('<', '\\u003c')}</script>`,
   };
   // Nothing is shown before the script has put everything in its place, unless that takes long: see THEME
-  return template.replaceAll('<script type="module"', '<script type="module" blocking="render"').replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
+  return template.replace(/<title>.*?<\/title>/, `<title>${name}</title>`).replaceAll('<script type="module"', '<script type="module" blocking="render"').replace(/<!--(\w+)-->/g, (all, name: string) => slots[name] ?? all);
 }
