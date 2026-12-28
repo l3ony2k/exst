@@ -29,12 +29,12 @@ const PLACES = [
   ['https://l3on.site', '/badges/l3on-site', 'l3on.site'],
 ] as const;
 
-/** The words are from lok.computer. Pictures are square, in public/projects. */
+/** The words are those on l3on.site/about, in English, the same as on lok.computer. Pictures are square, in public/projects. */
 const PROJECTS = [
-  { name: 'lok.computer', pic: 'computer', site: 'https://lok.computer', repo: 'lok-computer', say: 'A mini desktop-like environment with modular apps including are.na browser, weather app, and more.' },
-  { name: 'are.na blocks canvas', pic: 'canvas', site: 'https://abc.lok.computer', repo: 'are.na-blocks-canvas', say: 'A visual tool for exploring are.na blocks in a canvas interface. Allows you to interact with are.na blocks in a more spatial and intuitive way.' },
-  { name: 'are.na blocks new tab', pic: 'new-tab', site: 'https://abnt.lok.computer', repo: 'are.na-blocks-new-tab', say: 'A minimalist extension that replaces the new tab page with curated Are.na blocks using your favorite channels and custom settings.' },
-  { name: 'are.na blocks feed', pic: 'feed', site: 'https://journal.lok.computer', repo: 'are.na-blocks-feed', say: 'A minimalist thoughts feed that displays blocks from your Are.na channel, heavily inspired by thoughts.page.' },
+  { name: 'lok.computer', pic: 'computer', site: 'https://lok.computer', repo: 'lok-computer', say: 'A small computer in your browser. Drag the windows around, browse my are.na collection the way you would browse files, and play with some fun little apps. Later I added a lot of retro skins too. There should be plenty to explore. How I wish it were 2008.' },
+  { name: 'are.na blocks canvas', pic: 'canvas', site: 'https://abc.lok.computer', repo: 'are.na-blocks-canvas', say: 'My first are.na project, a more flexible way to browse are.na channels. Spread the blocks out on a canvas to drag and zoom, or tile them into an endless one to scroll through. You can also open several channels side by side, like in a tiling window manager, and sort the blocks in them.' },
+  { name: 'are.na blocks new tab', pic: 'new-tab', site: 'https://abnt.lok.computer', repo: 'are.na-blocks-new-tab', say: 'A browser extension that replaces your new tab page with random blocks from the channels you pick. All your bookmarks sit along the top, within easy reach. It brings back my old mood boards before I forget them, and every refresh can bring a new idea.' },
+  { name: 'are.na blocks feed', pic: 'feed', site: 'https://journal.lok.computer', repo: 'are.na-blocks-feed', say: 'A journal powered by are.na, for my fragments of memory, half-formed thoughts and passing feelings. Inspired by thoughts.page.' },
 ];
 
 /** The badges to take, each also in light. The first is the default, then one for every view, then the cat. */
@@ -50,7 +50,7 @@ const badges = (here: string) => `<div class="x-badges"><button type="button" da
   `<a href="${esc(to)}"${to.startsWith('http') ? ` ${OUT}` : ''} aria-label="${esc(name)}">${badge(src)}</a>`).join('')}</div>`;
 
 const projects = `<ul class="x-projects">${PROJECTS.map((p) =>
-  `<li><img src="/projects/${p.pic}.webp" width="720" height="720" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
+  `<li><img src="/projects/${p.pic}.avif" width="800" height="800" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
 
 const buttons = `<div class="x-take"><span class="lok-seg" role="radiogroup" aria-label="What to copy"><label><input type="radio" name="take" value="html" checked><span>HTML</span></label><label><input type="radio" name="take" value="link"><span>Image link</span></label></span>
 <ul>${BUTTONS.flatMap((b) => [b, `${b}-light`]).map((b) =>
