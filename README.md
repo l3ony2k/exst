@@ -44,3 +44,7 @@ node scripts/backfill.mjs       # download your old posts, slowly
 node scripts/import.ts --local  # load them into a local database
 npm run dev
 ```
+
+## License
+
+The code is [AGPL-3.0-or-later](LICENSE). My words, pictures and badges are mine, and the fonts have [their own licenses](src/client/lok/fonts).
