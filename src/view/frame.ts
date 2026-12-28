@@ -7,7 +7,7 @@ import { icon, KEYS, SRC, mark } from './render.ts';
 import { SPRITE } from './icons.ts';
 
 export const VIEWS = {
-  thread: { name: 'Thread', path: '/', icon: 'M4 2v12M7.5 4H13M7.5 8H13M7.5 12H11' },
+  thread: { name: 'Thread', path: '/thread', icon: 'M4 2v12M7.5 4H13M7.5 8H13M7.5 12H11' },
   grid: { name: 'Grid', path: '/grid', icon: 'M3 3h1v1H3zM8 3h1v1H8zM12 8h1v1h-1zM3 8h1v1H3zM8 12h1v1H8zM12 3h1v1h-1z' },
   tape: { name: 'Tape', path: '/tape', icon: 'M2 8h12M4.5 5.5v5M8 3v10M11.5 6v4' },
 } as const;

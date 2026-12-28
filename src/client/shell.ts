@@ -96,6 +96,8 @@ export function shell(view: View) {
     a.addEventListener('click', () => { keep(); handOn(view.day()); });
   });
   addEventListener('pagehide', () => handOn(view.day()));
+  // Going back shows a kept page without asking the Worker, which otherwise remembers the view for `/`
+  addEventListener('pageshow', (e) => { if (e.persisted) document.cookie = `view=${location.pathname.slice(1)}; Path=/; Max-Age=31536000; SameSite=Lax`; });
   pan(view.grab ?? (() => { const y = scrollY; return (_, dy) => scrollTo({ top: y - dy, behavior: 'instant' }); }));
   missing();
   theme();

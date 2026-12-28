@@ -14,7 +14,7 @@ export const THEME = "try{const t=localStorage['lok-theme'];if(t)document.docume
 /** Lets one view turn into another. In the head, because the browser looks for it before other styles may be there. */
 const TURN = '@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
 
-/** The cat, and the picture shown where the address is shared. */
+/** The cat, the picture shown where the address is shared, and a word to Dark Reader: there is a dark side here already. */
 const SITE = 'https://ex.st';
 const SAY = "lok's posts, songs, movies and half-formed thoughts from around the web, on one timeline.";
 const FACE = `<meta name="description" content="${SAY}">
@@ -23,6 +23,7 @@ const FACE = `<meta name="description" content="${SAY}">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme:dark)">
 <link rel="me" href="mailto:i@ex.st"><link rel="me" href="https://rex.cat/@lok"><meta name="fediverse:creator" content="@lok@rex.cat">
+<meta name="darkreader-lock">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ex.st"><meta property="og:description" content="${SAY}">
 <meta property="og:image" content="${SITE}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A timeline drawn in grey bars, with cards above and below it">
 <meta name="twitter:card" content="summary_large_image">`;

@@ -29,6 +29,23 @@ const PAGE_HEADERS = {
 
 const PATHS = new Map(Object.entries(VIEWS).map(([view, v]) => [v.path as string, view as View]));
 
+/** The view looked at last, which is where `/` leads. Set here: Safari forgets what a script sets after a week. */
+const LAST = 'view';
+const remember = (view: View) => `${LAST}=${view}; Path=/; Max-Age=31536000; SameSite=Lax`;
+function home(url: URL, request: Request): Response {
+  const last = new RegExp(`(?:^|;\\s*)${LAST}=(\\w+)`).exec(request.headers.get('Cookie') ?? '')?.[1];
+  const to = last && Object.hasOwn(VIEWS, last) ? last as View : 'thread';
+  return new Response(null, { status: 302, headers: { ...UNLISTED, Location: VIEWS[to].path + url.search, 'Cache-Control': 'no-store' } });
+}
+
+/** What is kept at the edge is the same for everyone, so the cookie goes on after. */
+function seen(response: Response, view: View | undefined): Response {
+  if (!view) return response;
+  const own = new Response(response.body, response);
+  own.headers.append('Set-Cookie', remember(view));
+  return own;
+}
+
 /**
  * The parts of an address that change the answer. Anything else is dropped, so that it cannot get around the cache.
  * A page also has the build in it: one kept from before a deploy would ask for scripts that are gone.
@@ -74,15 +91,18 @@ async function route(url: URL, env: Env): Promise<Response> {
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method not allowed' }, 'no-store', 405);
-    const key = keyOf(new URL(request.url));
+    const url = new URL(request.url);
+    if (url.pathname === '/') return home(url, request);
+    const key = keyOf(url);
     if (!key) return new Response('Nothing here.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': SHORT } });
+    const view = PATHS.get(url.pathname);
     const cache = (caches as unknown as { default: Cache }).default;
     try {
       const hit = await cache.match(key);
-      if (hit) return hit;
+      if (hit) return seen(hit, view);
       const response = await route(new URL(key), env);
       if (request.method === 'GET') ctx.waitUntil(cache.put(key, response.clone()));
-      return response;
+      return seen(response, view);
     } catch (error) {
       console.error(error);
       if (key.includes('/api/')) return json({ error: 'something broke here' }, 'no-store', 500);

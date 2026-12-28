@@ -9,7 +9,7 @@ export default defineConfig({
     domains: ['ex.st'],
     compatibilityDate: '2026-12-01',
     // Pages are filled in by the Worker; the files they name are served without it.
-    assets: { htmlHandling: 'none', runWorkerFirst: ['/', '/grid', '/tape', '/*.html', '/api/*'] },
+    assets: { htmlHandling: 'none', runWorkerFirst: ['/', '/thread', '/grid', '/tape', '/*.html', '/api/*'] },
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ id: DATABASE }),
