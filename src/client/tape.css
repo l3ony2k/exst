@@ -73,8 +73,9 @@ html,body{height:100%;overflow:hidden}
 #pin.up span{top:-26px}#pin.l span{translate:calc(-100% + 10px)}#pin.r span{translate:-10px}
 #span{height:7px;margin-top:-3px;background:var(--lok-text)}
 .w{cursor:pointer}
-/* narrow: from below, as wide as the window */
+/* narrow: the half its card is in, as wide as the window */
 #peek.sheet{left:0;right:0;bottom:calc(var(--foot) + 56px);width:auto;height:calc((100dvh - var(--top) - var(--foot) - 56px)*.56);border-width:2px 0 0;box-shadow:none}
+#peek.sheet.over{top:calc(var(--top) + 26px);bottom:auto;border-width:0 0 2px}
 .peeking~:is(#mid,#up,#down),.sheeted~#zoom{visibility:hidden}
 /* one bar: the way out at the start, the steps at the end */
 .foot{display:flex;flex:none;align-items:center;height:var(--lok-bar-h);box-sizing:border-box;padding-inline-end:5px;border-top:1px solid var(--lok-line-inner);background:var(--lok-sunken)}

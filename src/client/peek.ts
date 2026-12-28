@@ -9,7 +9,8 @@
  * up, to the corner by the title, and is never on the axis or under the box.
  * A number on the axis opens as a list, which stays. One of the list opens beside it, at the end of a line of
  * its own, or, where there is no room, under its own line in the list.
- * On a narrow screen the box goes to the lower half, and its moment comes to the middle of the upper one.
+ * On a narrow screen the box takes the half its card is in, above the axis or below it, as wide as the window.
+ * The axis and the tape move only as far as it takes to keep the moment in view in what is left.
  */
 import { parts, toNum, two } from '../days.ts';
 import type { Row } from '../types.ts';
@@ -72,7 +73,7 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
   let lane = LANE; // and how far from it
   let turned = 0; // when it last changed that
   let foot: number | null = null; // while stepping, the buttons stay under the hand
-  let was = 0; // the lift before the lower half was taken
+  let was = 0; // the lift before one half was taken
   let sheet = false;
   let own = false; // the line is being moved from here
   let sliding = 0;
@@ -151,15 +152,23 @@ export function peek(tape: HTMLElement, deck: HTMLElement, axis: HTMLElement, on
     if (now && !sheet) was = on.lift();
     sheet = now;
     box.classList.toggle('sheet', sheet);
+    if (!sheet) box.classList.remove('over');
     tape.classList.toggle('sheeted', sheet);
     if (sheet) {
       across = false;
-      below = true;
+      const c = cardOf();
+      const y = lineRest();
+      // Stepping, it stays where it is, whichever side the next card is on
+      if (!stay) below = !c || tape.offsetTop + (c.t + c.b) / 2 > y;
+      box.classList.toggle('over', !below);
       box.style.left = box.style.top = box.style.maxHeight = '';
       tall = box.offsetHeight;
-      const room = tape.clientHeight - tall; // the box ends where the tape does
-      move(on.lift() + tape.offsetTop + (34 + room) / 2 - lineRest());
-      return slide(ends(x - wide / 2));
+      const high = tape.offsetTop + (below ? 34 : box.offsetTop - tape.offsetTop + tall);
+      const low = tape.offsetTop + tape.clientHeight - (below ? tall : 0);
+      // Room for the line on the side of the box, and for the date on the other
+      move(on.lift() + clamp(y, high + 30, low - 30) - y);
+      slot = clamp(slot, half + EDGE + 30, wide - half - EDGE - 30);
+      return slide(ends(x - slot));
     }
     const had = across;
     upright();
