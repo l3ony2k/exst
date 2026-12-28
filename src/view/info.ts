@@ -29,7 +29,7 @@ const PLACES = [
   ['https://l3on.site', '/badges/l3on-site', 'l3on.site'],
 ] as const;
 
-/** The words are from lok.computer. Pictures are 520 by 292, in public/projects. */
+/** The words are from lok.computer. Pictures are square, in public/projects. */
 const PROJECTS = [
   { name: 'lok.computer', pic: 'computer', site: 'https://lok.computer', repo: 'lok-computer', say: 'A mini desktop-like environment with modular apps including are.na browser, weather app, and more.' },
   { name: 'are.na blocks canvas', pic: 'canvas', site: 'https://abc.lok.computer', repo: 'are.na-blocks-canvas', say: 'A visual tool for exploring are.na blocks in a canvas interface. Allows you to interact with are.na blocks in a more spatial and intuitive way.' },
@@ -50,7 +50,7 @@ const badges = (here: string) => `<div class="x-badges"><button type="button" da
   `<a href="${esc(to)}"${to.startsWith('http') ? ` ${OUT}` : ''} aria-label="${esc(name)}">${badge(src)}</a>`).join('')}</div>`;
 
 const projects = `<ul class="x-projects">${PROJECTS.map((p) =>
-  `<li><img src="/projects/${p.pic}.webp" width="520" height="292" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
+  `<li><img src="/projects/${p.pic}.webp" width="720" height="720" alt="" loading="lazy"><div><h3>${p.name}</h3><p>${p.say}</p><span class="lok-join"><a class="lok-btn" href="${p.site}" ${OUT}>Visit</a><a class="lok-btn" href="https://github.com/l3ony2k/${p.repo}" ${OUT}>Code</a></span></div></li>`).join('')}</ul>`;
 
 const buttons = `<div class="x-take"><span class="lok-seg" role="radiogroup" aria-label="What to copy"><label><input type="radio" name="take" value="html" checked><span>HTML</span></label><label><input type="radio" name="take" value="link"><span>Image link</span></label></span>
 <ul>${BUTTONS.flatMap((b) => [b, `${b}-light`]).map((b) =>
