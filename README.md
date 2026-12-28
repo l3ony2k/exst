@@ -1,8 +1,37 @@
 # ex.st
 
+![Thread, Grid and Tape, the three views of ex.st](docs/hero.webp)
+
 *exist* with the i missing. A long timeline of what lok leaves around the web: Fediverse, Bluesky, NeoDB, Are.na, ListenBrainz, status.cafe and a blog.
 
 One Cloudflare Worker with a D1 database. Every two minutes it visits at most one source, and pages only ever read the database.
+
+## Three views
+
+**Thread**: one line a trace, newest first. Rows open beside the line they came from.
+
+![Thread, with a book and a picture open beside the line](docs/thread.webp)
+
+**Grid**: a row for every day, a column for every source, and the day in the middle opened.
+
+![Grid, open on a day with a blog post](docs/grid.webp)
+
+**Tape**: time runs sideways, with what was posted above the line and what was read, watched or saved below it.
+
+![Tape, at the scale of days](docs/tape.webp)
+
+The same tape at the scale of years, and all three on a phone:
+
+![Tape, at the scale of years](docs/tape-years.webp)
+![The three views on a phone](docs/phones.webp)
+
+Four colour sets, each in dark and light:
+
+![One window cut into the eight colour sets](docs/colors.webp)
+
+The entries in these pictures are made up.
+
+## How it is built
 
 | Path | Holds |
 |---|---|
